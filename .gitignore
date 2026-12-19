@@ -1,14 +1,14 @@
+# Dependências e builds
 node_modules/
-build/
 dist/
-coverage/
-.DS_Store
+dist-electron/
+release/
+
+# Logs e arquivos locais
 *.log
-.env*
-!.env.example
+.DS_Store
+Thumbs.db
 
-release/
-dist/
-
-release/
-dist/
+# Variáveis de ambiente (senhas/chaves)
+.env
+.env.local
