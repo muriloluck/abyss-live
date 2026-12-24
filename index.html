@@ -561,15 +561,83 @@
 
     .participant-item {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      flex-direction: column;
+      align-items: stretch;
       padding: 9px 10px;
       border-radius: var(--radius-sm);
       background-color: transparent;
       border: 1px solid transparent;
       text-align: left;
+    }
+
+    .participant-row-top {
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .participant-stream-box {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 8px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .participant-stream-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #fca5a5;
+    }
+
+    .live-pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #ef4444;
+      flex-shrink: 0;
+      animation: livePulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .participant-stream-app {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    .participant-stream-title {
+      display: block;
+      min-width: 0;
+      flex: 1;
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .participant-item.clickable:hover {
@@ -692,6 +760,32 @@
       color: #86efac;
       letter-spacing: 0.04em;
       text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-meta-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .live-app-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .live-dot-inline {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--live);
+      flex-shrink: 0;
     }
 
     .sidebar-footer {
@@ -1527,6 +1621,8 @@
         roomCode: '',
         displayName: '',
         avatar: DEFAULT_AVATAR,
+        streamTitle: '',
+        streamIcon: null,
         myPeerId: '',
         myPeer: null,
         hubPeer: null,
@@ -1674,6 +1770,47 @@
         else if (mode === 'reconnecting') dom.connDot.classList.add('reconnecting');
         else if (mode === 'error') dom.connDot.classList.add('error');
         dom.connStatusText.textContent = label;
+      }
+
+      function cleanStreamTitle(raw) {
+        if (!raw || typeof raw !== 'string') return '';
+        let cleaned = raw
+          .replace(/\s*[-–—|]\s*(Google Chrome|Mozilla Firefox|Microsoft Edge|Discord|Steam|OBS.*|Visual Studio Code)$/i, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (cleaned.length > 48) cleaned = `${cleaned.slice(0, 45).trim()}...`;
+        return cleaned;
+      }
+
+      function getLiveBadgeText(title) {
+        const clean = cleanStreamTitle(title);
+        return clean ? `Ao vivo: ${clean}` : 'Ao vivo';
+      }
+
+      function getSafeIcon(icon) {
+        return typeof icon === 'string' && icon.startsWith('data:image/') ? icon : null;
+      }
+
+      function buildLiveBadgeHtml(title, icon) {
+        const text = escapeHtml(getLiveBadgeText(title));
+        const safeIcon = getSafeIcon(icon);
+        const iconHtml = safeIcon
+          ? `<img src="${escapeHtml(safeIcon)}" alt="" class="live-app-icon" />`
+          : `<span class="live-dot-inline" aria-hidden="true"></span>`;
+        return `<span class="live-meta-inline">${iconHtml}<span>${text}</span></span>`;
+      }
+
+      function sendCurrentPresence() {
+        try {
+          if (presenceChannel && presenceSubscribed && activeTrackedLobbyId) {
+            Promise.resolve(presenceChannel.track({
+              lobbyId: activeTrackedLobbyId,
+              avatar: getValidAvatar(state.avatar),
+              streamTitle: state.isStreaming ? (cleanStreamTitle(state.streamTitle) || null) : null,
+              streamIcon: state.isStreaming ? getSafeIcon(state.streamIcon) : null
+            })).catch(() => {});
+          }
+        } catch (_) {}
       }
 
       function renderCharacterSelect() {
@@ -2173,7 +2310,9 @@
               name: msg.name || prev.name || 'Jogador',
               avatar: getValidAvatar(msg.avatar, prev.avatar || null),
               isStreaming: Boolean(msg.isStreaming),
-              hasAudio: Boolean(msg.hasAudio)
+              hasAudio: Boolean(msg.hasAudio),
+              streamTitle: typeof msg.streamTitle === 'string' ? cleanStreamTitle(msg.streamTitle) : (prev.streamTitle || ''),
+              streamIcon: msg.streamIcon !== undefined ? getSafeIcon(msg.streamIcon) : (prev.streamIcon || null)
             });
 
             if (!msg.isStreaming) {
@@ -2586,12 +2725,16 @@
         const profile = PROFILES[state.profileKey];
         let stream = null;
         let customAudioSelected = false;
+        let pickedSourceTitle = '';
+        let pickedSourceIcon = null;
 
         if (isElectronApp) {
           const picked = await selectElectronWindowSource();
           if (!picked || !picked.source) return;
 
           const { source: selected, audioPid } = picked;
+          pickedSourceTitle = selected.name ? String(selected.name).trim() : '';
+          pickedSourceIcon = getSafeIcon(selected.appIcon);
           let videoStream = null;
           try {
             // Captura somente vídeo da janela selecionada (zero microfone, zero áudio global)
@@ -2709,6 +2852,9 @@
         state.localHasAudio = hasAudio;
         state.localAudioCustomActive = customAudioSelected;
         state.isStreaming = true;
+        state.streamTitle = pickedSourceTitle || cleanStreamTitle(videoTrack.label) || '';
+        state.streamIcon = pickedSourceIcon;
+        sendCurrentPresence();
 
         dom.localAudioWarning.classList.toggle('hidden', hasAudio || isElectronRuntime);
         if (!hasAudio && !isElectronRuntime) {
@@ -2726,6 +2872,8 @@
         if (me) {
           me.isStreaming = true;
           me.hasAudio = hasAudio;
+          me.streamTitle = state.streamTitle;
+          me.streamIcon = state.streamIcon;
         }
 
         updateBroadcastButtonUI();
@@ -2735,7 +2883,9 @@
           name: state.displayName,
           avatar: getValidAvatar(state.avatar),
           isStreaming: true,
-          hasAudio
+          hasAudio,
+          streamTitle: state.streamTitle,
+          streamIcon: state.streamIcon
         });
 
         // Call all peers currently in the room
@@ -2895,7 +3045,12 @@
         if (me) {
           me.isStreaming = false;
           me.hasAudio = false;
+          me.streamTitle = '';
+          me.streamIcon = null;
         }
+        state.streamTitle = '';
+        state.streamIcon = null;
+        sendCurrentPresence();
 
         updateBroadcastButtonUI();
         broadcastDataToPeers({
@@ -2903,7 +3058,9 @@
           peerId: state.myPeerId,
           name: state.displayName,
           isStreaming: false,
-          hasAudio: false
+          hasAudio: false,
+          streamTitle: null,
+          streamIcon: null
         });
 
         if (state.focusedPeerId === state.myPeerId) {
@@ -2924,12 +3081,16 @@
         let newAudioTrack = null;
         let newElectronAudioCleanup = null;
         let newHasAudio = false;
+        let nextSourceTitle = '';
+        let nextSourceIcon = null;
 
         if (isElectronApp) {
           const picked = await selectElectronWindowSource();
           if (!picked || !picked.source) return; // Cancelado: mantém transmissão atual intacta
 
           const { source: selected, audioPid } = picked;
+          nextSourceTitle = selected.name ? String(selected.name).trim() : '';
+          nextSourceIcon = getSafeIcon(selected.appIcon);
           try {
             newVideoStream = await navigator.mediaDevices.getUserMedia({
               audio: false,
@@ -3055,9 +3216,14 @@
         }
 
         const me = state.peers.get(state.myPeerId);
+        state.streamTitle = nextSourceTitle || cleanStreamTitle(newVideoTrack.label) || state.streamTitle;
+        state.streamIcon = nextSourceIcon;
         if (me) {
           me.hasAudio = newHasAudio;
+          me.streamTitle = state.streamTitle;
+          me.streamIcon = state.streamIcon;
         }
+        sendCurrentPresence();
 
         broadcastDataToPeers({
           type: 'stream-state',
@@ -3065,7 +3231,9 @@
           name: state.displayName,
           avatar: getValidAvatar(state.avatar),
           isStreaming: true,
-          hasAudio: newHasAudio
+          hasAudio: newHasAudio,
+          streamTitle: state.streamTitle,
+          streamIcon: state.streamIcon
         });
 
         updatePlayerOverlayAndMeta();
@@ -3162,7 +3330,12 @@
         const livePeers = [];
         for (const [peerId] of state.remoteStreams.entries()) {
           const p = state.peers.get(peerId);
-          livePeers.push({ peerId, name: p ? p.name : 'Jogador' });
+          livePeers.push({
+            peerId,
+            name: p ? p.name : 'Jogador',
+            streamTitle: p ? p.streamTitle : '',
+            streamIcon: p ? p.streamIcon : null
+          });
         }
 
         if (livePeers.length === 0) {
@@ -3184,7 +3357,7 @@
           card.innerHTML = `
             <div>
               <div class="empty-live-name">${escapeHtml(live.name)}</div>
-              <div class="empty-live-badge">AO VIVO</div>
+              <div class="empty-live-badge">${buildLiveBadgeHtml(live.streamTitle, live.streamIcon)}</div>
             </div>
             <button type="button" class="btn-primary" style="width: auto; height: 34px; padding: 0 14px; font-size: 12px;">Assistir</button>
           `;
@@ -3198,7 +3371,9 @@
         const peer = state.peers.get(state.focusedPeerId);
         const isMe = state.focusedPeerId === state.myPeerId;
         const label = peer ? peer.name : 'Transmissão';
-        dom.focusedName.textContent = isMe ? `${label} (pré-visualização local)` : label;
+        const title = isMe ? state.streamTitle : (peer ? peer.streamTitle : '');
+        const icon = isMe ? state.streamIcon : (peer ? peer.streamIcon : null);
+        dom.focusedName.innerHTML = `<span class="live-meta-inline"><span>${escapeHtml(label)} —</span>${buildLiveBadgeHtml(title, icon)}${isMe ? '<span>(local)</span>' : ''}</span>`;
 
         if (isMe) {
           const hideLocalWarning = state.localHasAudio || state.localAudioCustomActive;
@@ -3290,25 +3465,48 @@
           const initial = (p.name || '?').trim().charAt(0).toUpperCase();
           const validAvatar = getValidAvatar(p.avatar, null);
           const classLabel = validAvatar ? AVATAR_LABELS[validAvatar] : '';
+          const level = Number.isFinite(p.level) ? p.level : 0;
+          const classAndLevel = classLabel ? `${classLabel} · Lvl ${level}` : `Lvl ${level}`;
           const avatarHtml = validAvatar
             ? `<img class="avatar-img" src="./avatars/${validAvatar}.png" alt="${escapeHtml(classLabel)}" title="${escapeHtml(classLabel)}" />`
             : escapeHtml(initial);
-          let subText = 'Conectado';
+
+          let streamBoxHtml = '';
           if (isLive) {
-            const hasAud = isMe ? state.localHasAudio : p.hasAudio;
-            subText = hasAud ? 'Transmitindo · Com áudio' : 'Transmitindo · Sem áudio';
+            const titleStr = isMe ? (state.streamTitle || '') : (p.streamTitle || '');
+            const cleanTitle = cleanStreamTitle(titleStr);
+            const iconStr = getSafeIcon(isMe ? state.streamIcon : (p.streamIcon || null));
+            const appIconHtml = iconStr
+              ? `<img src="${escapeHtml(iconStr)}" alt="" class="live-app-icon" />`
+              : `<span class="live-dot-inline" aria-hidden="true"></span>`;
+            streamBoxHtml = `
+              <span class="participant-stream-box">
+                <span class="participant-stream-status">
+                  <span class="live-pulse-dot" aria-hidden="true"></span>
+                  <span>Transmitindo</span>
+                </span>
+                ${cleanTitle ? `
+                  <span class="participant-stream-app" title="${escapeHtml(cleanTitle)}">
+                    ${appIconHtml}
+                    <span class="participant-stream-title">${escapeHtml(cleanTitle)}</span>
+                  </span>
+                ` : ''}
+              </span>
+            `;
           }
 
           item.innerHTML = `
-            <span class="participant-info">
-              <span class="avatar">${avatarHtml}</span>
-              <span class="participant-text">
-                <span class="participant-name">${escapeHtml(p.name)}${isMe ? ' (Você)' : ''}</span>
-                ${classLabel ? `<span class="participant-class">${escapeHtml(classLabel)}</span>` : ''}
-                <span class="participant-sub ${isLive ? 'live' : ''}">${subText}</span>
+            <span class="participant-row-top">
+              <span class="participant-info" style="min-width: 0; overflow: hidden;">
+                <span class="avatar">${avatarHtml}</span>
+                <span class="participant-text" style="min-width: 0; overflow: hidden;">
+                  <span class="participant-name" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+                  <span class="participant-class" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(classAndLevel)}</span>
+                </span>
               </span>
+              ${isFocused ? '<span class="focus-tag">Em foco</span>' : (isLive ? '<span class="watch-pill">Assistir</span>' : '')}
             </span>
-            ${isFocused ? '<span class="focus-tag">Em foco</span>' : (isLive ? '<span class="watch-pill">Assistir</span>' : '')}
+            ${streamBoxHtml}
           `;
 
           if (isLive) {
@@ -3634,9 +3832,11 @@
       }
 
       // Supabase Realtime Presence (Lobby Counters)
+      let supabaseClient = null;
       let presenceChannel = null;
       let presenceSubscribed = false;
       let activeTrackedLobbyId = null;
+      let quitCleanupPromise = null;
 
       function updateLobbyPresenceBadges() {
         const counts = new Map();
@@ -3666,14 +3866,7 @@
 
       function trackLobbyPresence(lobbyId) {
         activeTrackedLobbyId = PRESET_LOBBIES.has(lobbyId) ? lobbyId : null;
-        try {
-          if (presenceChannel && presenceSubscribed && activeTrackedLobbyId) {
-            Promise.resolve(presenceChannel.track({
-              lobbyId: activeTrackedLobbyId,
-              avatar: getValidAvatar(state.avatar)
-            })).catch(() => {});
-          }
-        } catch (_) {}
+        sendCurrentPresence();
       }
 
       function untrackLobbyPresence() {
@@ -3687,9 +3880,9 @@
 
       function initLobbyPresence() {
         try {
-          const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+          supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
           const clientKey = `abyss-${generateShortCode(8).toLowerCase()}`;
-          presenceChannel = supabase.channel(PRESENCE_CHANNEL_NAME, {
+          presenceChannel = supabaseClient.channel(PRESENCE_CHANNEL_NAME, {
             config: { presence: { key: clientKey } }
           });
 
@@ -3701,15 +3894,85 @@
               try {
                 presenceSubscribed = status === 'SUBSCRIBED';
                 if (presenceSubscribed && activeTrackedLobbyId) {
-                  Promise.resolve(presenceChannel.track({
-                    lobbyId: activeTrackedLobbyId,
-                    avatar: getValidAvatar(state.avatar)
-                  })).catch(() => {});
+                  sendCurrentPresence();
                 }
               } catch (_) {}
             });
         } catch (_) {}
       }
+
+      function disconnectRoomOnQuit() {
+        if (quitCleanupPromise) return quitCleanupPromise;
+        quitCleanupPromise = (async () => {
+          try {
+            if (state.isStreaming || state.localStream) {
+              stopBroadcast();
+            }
+          } catch (_) {}
+
+          try {
+            stopIsolatedProcessAudio();
+          } catch (_) {}
+
+          try {
+            for (const call of state.outgoingCalls.values()) {
+              try { call.close(); } catch (_) {}
+            }
+            state.outgoingCalls.clear();
+            for (const call of state.incomingCalls.values()) {
+              try { call.close(); } catch (_) {}
+            }
+            state.incomingCalls.clear();
+            for (const conn of state.dataConns.values()) {
+              try { conn.close(); } catch (_) {}
+            }
+            state.dataConns.clear();
+            if (state.hubConn) {
+              try { state.hubConn.close(); } catch (_) {}
+              state.hubConn = null;
+            }
+            for (const conn of state.hubClients.values()) {
+              try { conn.close(); } catch (_) {}
+            }
+            state.hubClients.clear();
+            if (state.myPeer && !state.myPeer.destroyed) {
+              try { state.myPeer.destroy(); } catch (_) {}
+            }
+          } catch (_) {}
+
+          try {
+            activeTrackedLobbyId = null;
+            const ch = presenceChannel;
+            const sb = supabaseClient;
+            presenceChannel = null;
+            presenceSubscribed = false;
+            if (ch) {
+              try { await ch.untrack(); } catch (_) {}
+              if (sb && typeof sb.removeChannel === 'function') {
+                try { await sb.removeChannel(ch); } catch (_) {}
+              }
+            }
+            if (sb && typeof sb.removeAllChannels === 'function') {
+              try { await sb.removeAllChannels(); } catch (_) {}
+            }
+          } catch (_) {}
+        })();
+        return quitCleanupPromise;
+      }
+
+      if (window.electronAPI && typeof window.electronAPI.onBeforeQuit === 'function') {
+        window.electronAPI.onBeforeQuit(async () => {
+          await disconnectRoomOnQuit();
+          window.electronAPI?.notifyQuitReady?.();
+        });
+      }
+
+      window.addEventListener('beforeunload', () => {
+        disconnectRoomOnQuit();
+      });
+      window.addEventListener('pagehide', () => {
+        disconnectRoomOnQuit();
+      });
 
       // Init
       loadPreferences();

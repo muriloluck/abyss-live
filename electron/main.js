@@ -19,6 +19,8 @@ let pendingSourceId = null;
 let tray = null;
 let isQuitting = false;
 let isQuittingForUpdate = false;
+let isCleaningUp = false;
+let hasFinishedCleanup = false;
 
 const DEFAULT_SETTINGS = {
   startWithWindows: true,
@@ -267,7 +269,7 @@ ipcMain.handle('capture:get-sources', async () => {
       id: s.id,
       name: s.name,
       thumbnail: s.thumbnail ? s.thumbnail.toDataURL() : '',
-      appIcon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : '',
+      appIcon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.resize({ width: 24, height: 24 }).toDataURL() : null,
       pid: procInfo && procInfo.pid ? procInfo.pid : null,
       processName: procInfo && procInfo.processName ? procInfo.processName : ''
     };
@@ -419,7 +421,20 @@ ipcMain.handle('install-update', () => {
   return { ok: true };
 });
 
-app.whenReady().then(() => {
+const gotTheLock = app.requestSingleInstanceLock();
+
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      if (!mainWindow.isVisible()) mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+
+  app.whenReady().then(() => {
   loadSettings();
   applyStartWithWindows(appSettings.startWithWindows);
   createTray();
@@ -482,10 +497,44 @@ app.whenReady().then(() => {
     }
   });
 });
+}
 
-app.on('before-quit', () => {
+app.on('before-quit', (event) => {
   isQuitting = true;
-  stopActiveAudioCapture();
+  if (hasFinishedCleanup || !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
+    stopActiveAudioCapture();
+    return;
+  }
+
+  if (!isCleaningUp) {
+    event.preventDefault();
+    isCleaningUp = true;
+
+    let finished = false;
+    const finishQuit = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(fallbackTimer);
+      hasFinishedCleanup = true;
+      stopActiveAudioCapture();
+      if (!isQuittingForUpdate) {
+        app.quit();
+      } else {
+        app.quit();
+      }
+    };
+
+    const fallbackTimer = setTimeout(finishQuit, 1000);
+    ipcMain.once('app:quit-ready', finishQuit);
+
+    try {
+      mainWindow.webContents.send('app:before-quit');
+    } catch {
+      finishQuit();
+    }
+  } else {
+    event.preventDefault();
+  }
 });
 
 app.on('window-all-closed', () => {
