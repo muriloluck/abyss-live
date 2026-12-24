@@ -426,6 +426,64 @@
       font-weight: 600;
     }
 
+    .tier-selector-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tier-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 4px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tier-btn:hover:not(:disabled) {
+      border-color: var(--accent-border);
+      background-color: var(--bg-hover);
+    }
+
+    .tier-btn.selected {
+      border-color: var(--accent-border);
+      background-color: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent-border), 0 0 10px rgba(77, 158, 72, 0.35);
+    }
+
+    .tier-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tier-btn.locked {
+      opacity: 0.6;
+    }
+
+    .avatar-locked img {
+      filter: brightness(0.68) saturate(0.75);
+      transition: filter 0.2s ease;
+    }
+
+    .tier-btn-req {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    .tier-btn.selected .tier-btn-req {
+      color: #86efac;
+    }
+
     .character-card:hover {
       border-color: var(--accent-border);
       background-color: var(--bg-hover);
@@ -1797,7 +1855,7 @@
         </div>
         <div id="characterPreviewCard" class="character-preview-card">
           <div class="character-preview-avatar">
-            <img id="characterPreviewImg" src="./avatars/plague-doctor.png" alt="Plague Doctor" />
+            <img id="characterPreviewImg" src="./avatars/bronze/plague_doctor.png" alt="Plague Doctor" />
           </div>
           <div class="character-preview-info">
             <div class="character-preview-top">
@@ -1814,6 +1872,7 @@
             </div>
           </div>
         </div>
+        <div id="tierSelectorRow" class="tier-selector-row" role="radiogroup" aria-label="Selecionar Tier"></div>
         <div id="characterGrid" class="character-grid" role="radiogroup" aria-label="Character Select"></div>
       </div>
 
@@ -2059,28 +2118,77 @@
         profile: 'arenacast_profile',
         volume: 'arenacast_volume',
         muted: 'arenacast_muted',
-        avatar: 'abyss.avatar'
+        avatar: 'abyss.avatar',
+        avatarTier: 'abyss.avatarTier'
       };
 
-      const AVATARS = [
-        { id: 'plague-doctor', label: 'Plague Doctor' },
-        { id: 'golem', label: 'Stone Golem' },
-        { id: 'lich', label: 'Skeleton Lich' },
-        { id: 'orc', label: 'Brutal Orc' },
-        { id: 'demon', label: 'Demon' },
-        { id: 'butcher', label: 'Abomination' },
-        { id: 'goblin', label: 'Goblin Rogue' },
-        { id: 'minotaur', label: 'Minotaur' },
-        { id: 'wraith', label: 'Shadow Wraith' },
-        { id: 'ratman', label: 'Ratman' },
-        { id: 'death-knight', label: 'Dark Paladin' },
-        { id: 'stalker', label: 'Crypt Stalker' }
+      const AVATAR_TIERS = [
+        { id: 'bronze', label: 'Bronze', minLevel: 0 },
+        { id: 'prata', label: 'Prata', minLevel: 5 },
+        { id: 'ouro', label: 'Ouro', minLevel: 10 },
+        { id: 'platina', label: 'Platina', minLevel: 20 }
       ];
+      const AVATAR_TIER_MAP = Object.fromEntries(AVATAR_TIERS.map((t) => [t.id, t]));
+
+      function getHighestUnlockedTier(level) {
+        const lvl = Number.isFinite(Number(level)) ? Math.max(0, Number(level)) : 0;
+        let best = 'bronze';
+        for (const t of AVATAR_TIERS) {
+          if (lvl >= t.minLevel) best = t.id;
+        }
+        return best;
+      }
+
+      function getAllowedTier(tierId, level) {
+        const lvl = Number.isFinite(Number(level)) ? Math.max(0, Number(level)) : 0;
+        const spec = typeof tierId === 'string' ? AVATAR_TIER_MAP[tierId] : null;
+        if (spec && lvl >= spec.minLevel) return spec.id;
+        return getHighestUnlockedTier(lvl);
+      }
+
+      function getRawAvatarSrc(slug, tierId) {
+        const safeSlug = getValidAvatar(slug);
+        const safeTier = typeof tierId === 'string' && AVATAR_TIER_MAP[tierId] ? tierId : 'bronze';
+        return `./avatars/${safeTier}/${safeSlug}.png`;
+      }
+
+      function getAvatarSrc(slug, tierId, level) {
+        const effectiveTier = level === undefined ? (AVATAR_TIER_MAP[tierId] ? tierId : 'bronze') : getAllowedTier(tierId, level);
+        return getRawAvatarSrc(slug, effectiveTier);
+      }
+
+      const AVATARS = [
+        { id: 'plague_doctor', label: 'Plague Doctor' },
+        { id: 'stone_golem', label: 'Stone Golem' },
+        { id: 'skeleton_lich', label: 'Skeleton Lich' },
+        { id: 'orc_brutal', label: 'Brutal Orc' },
+        { id: 'demon', label: 'Demon' },
+        { id: 'abomination', label: 'Abomination' },
+        { id: 'goblin_rogue', label: 'Goblin Rogue' },
+        { id: 'minotaur', label: 'Minotaur' },
+        { id: 'shadow_wraith', label: 'Shadow Wraith' },
+        { id: 'ratman', label: 'Ratman' },
+        { id: 'dark_paladin', label: 'Dark Paladin' },
+        { id: 'crypt_stalker', label: 'Crypt Stalker' }
+      ];
+      const LEGACY_AVATAR_MAP = {
+        'plague-doctor': 'plague_doctor',
+        'golem': 'stone_golem',
+        'lich': 'skeleton_lich',
+        'orc': 'orc_brutal',
+        'butcher': 'abomination',
+        'goblin': 'goblin_rogue',
+        'wraith': 'shadow_wraith',
+        'death-knight': 'dark_paladin',
+        'stalker': 'crypt_stalker'
+      };
       const AVATAR_LABELS = Object.fromEntries(AVATARS.map((a) => [a.id, a.label]));
       const VALID_AVATARS = new Set(AVATARS.map((a) => a.id));
-      const DEFAULT_AVATAR = 'plague-doctor';
+      const DEFAULT_AVATAR = 'plague_doctor';
       function getValidAvatar(id, fallback = DEFAULT_AVATAR) {
-        return typeof id === 'string' && VALID_AVATARS.has(id) ? id : fallback;
+        if (typeof id !== 'string') return fallback;
+        const normalized = LEGACY_AVATAR_MAP[id] || id;
+        return VALID_AVATARS.has(normalized) ? normalized : fallback;
       }
 
       const MAX_PARTICIPANTS = 6;
@@ -2121,6 +2229,8 @@
         roomCode: '',
         displayName: '',
         avatar: DEFAULT_AVATAR,
+        avatarTier: 'bronze',
+        previewTier: 'bronze',
         session: null,
         xp: 0,
         level: 0,
@@ -2438,7 +2548,9 @@
         const av = getValidAvatar(state.avatar);
         const classLabel = AVATAR_LABELS[av] || 'Plague Doctor';
         const info = computeXpBar(state.xp, state.level, true);
-        if (dom.profileModalClassLevel) dom.profileModalClassLevel.textContent = `${classLabel} · Lvl ${info.level}`;
+        const activeTier = getAllowedTier(state.avatarTier, info.level);
+        const tierLabel = AVATAR_TIER_MAP[activeTier]?.label || 'Bronze';
+        if (dom.profileModalClassLevel) dom.profileModalClassLevel.textContent = `${classLabel} (${tierLabel}) · Lvl ${info.level}`;
         if (dom.profileModalXpText) {
           dom.profileModalXpText.innerHTML = `${info.xp} / ${info.nextLevelXp} XP${info.gained > 0 ? ` <span class="xp-session-badge">+${info.gained} XP</span>` : ''}`;
         }
@@ -2784,6 +2896,7 @@
             Promise.resolve(presenceChannel.track({
               lobbyId: activeTrackedLobbyId,
               avatar: getValidAvatar(state.avatar),
+              avatarTier: getAllowedTier(state.avatarTier, state.level),
               level: state.level,
               xp: state.xp,
               xpStatus: state.xpStatus || 'idle',
@@ -2809,31 +2922,73 @@
         state.avatar = current;
         const currentObj = AVATARS.find((a) => a.id === current) || AVATARS[0];
         const xpInfo = computeXpBar(state.xp, state.level, true);
+        const effectiveTier = getAllowedTier(state.avatarTier, xpInfo.level);
+        if (state.avatarTier !== effectiveTier) {
+          state.avatarTier = effectiveTier;
+          localStorage.setItem(STORAGE_KEYS.avatarTier, effectiveTier);
+        }
+        const previewTier = AVATAR_TIER_MAP[state.previewTier] ? state.previewTier : effectiveTier;
+        state.previewTier = previewTier;
+        const previewTierSpec = AVATAR_TIER_MAP[previewTier] || AVATAR_TIER_MAP.bronze;
+        const isPreviewLocked = xpInfo.level < previewTierSpec.minLevel;
         const nick = state.displayName || dom.displayNameInput?.value?.trim() || (state.session ? getDiscordHandle(state.session) : 'Jogador');
 
         if (label && currentObj) label.textContent = `Class: ${currentObj.label}`;
         if (previewImg && currentObj) {
-          previewImg.src = `./avatars/${currentObj.id}.png`;
+          const src = getAvatarSrc(currentObj.id, previewTier);
+          previewImg.src = src;
+          previewImg.onerror = () => { previewImg.src = getAvatarSrc(currentObj.id, 'bronze'); };
           previewImg.alt = currentObj.label;
+          previewImg.parentElement?.classList.toggle('avatar-locked', isPreviewLocked);
         }
         if (previewName) previewName.textContent = nick;
         if (previewLvl) previewLvl.textContent = `Lvl ${xpInfo.level}`;
-        if (previewClass && currentObj) previewClass.textContent = currentObj.label;
+        if (previewClass && currentObj) {
+          previewClass.textContent = isPreviewLocked
+            ? `${currentObj.label} · ${previewTierSpec.label} (Preview · Lvl ${previewTierSpec.minLevel})`
+            : `${currentObj.label} · ${previewTierSpec.label}`;
+        }
         if (previewXpBase) previewXpBase.style.width = `${xpInfo.basePct.toFixed(1)}%`;
         if (previewXpSession) previewXpSession.style.width = `${xpInfo.sessionPct.toFixed(1)}%`;
         if (previewXpText) previewXpText.textContent = `${xpInfo.xp} / ${xpInfo.nextLevelXp} XP`;
+
+        const tierRow = document.getElementById('tierSelectorRow');
+        if (tierRow) {
+          tierRow.innerHTML = '';
+          for (const t of AVATAR_TIERS) {
+            const unlocked = xpInfo.level >= t.minLevel;
+            const tBtn = document.createElement('button');
+            tBtn.type = 'button';
+            tBtn.className = `tier-btn${previewTier === t.id ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
+            tBtn.title = unlocked ? `${t.label} (Desbloqueado)` : `Preview — Requer Lvl ${t.minLevel}`;
+            tBtn.innerHTML = `<span>${unlocked ? '' : '🔒 '}${escapeHtml(t.label)}</span><span class="tier-btn-req">Lvl ${t.minLevel}</span>`;
+            tBtn.addEventListener('click', () => {
+              state.previewTier = t.id;
+              if (unlocked) {
+                state.avatarTier = t.id;
+                localStorage.setItem(STORAGE_KEYS.avatarTier, t.id);
+                renderProfileUI();
+                renderParticipants();
+                sendCurrentPresence();
+              }
+              renderCharacterSelect();
+            });
+            tierRow.appendChild(tBtn);
+          }
+        }
 
         if (!grid) return;
         grid.innerHTML = '';
         for (const av of AVATARS) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `character-card${av.id === current ? ' selected' : ''}`;
+          btn.className = `character-card${av.id === current ? ' selected' : ''}${isPreviewLocked ? ' avatar-locked' : ''}`;
           btn.title = `${av.label} · Lvl ${xpInfo.level}`;
           btn.setAttribute('role', 'radio');
           btn.setAttribute('aria-checked', String(av.id === current));
           btn.setAttribute('aria-label', av.label);
-          btn.innerHTML = `<img src="./avatars/${av.id}.png" alt="${escapeHtml(av.label)}" />${av.id === current ? `<span class="character-lvl-tag">Lvl ${xpInfo.level}</span>` : ''}`;
+          const avSrc = getAvatarSrc(av.id, previewTier);
+          btn.innerHTML = `<img src="${avSrc}" onerror="this.src='${getAvatarSrc(av.id, 'bronze')}'" alt="${escapeHtml(av.label)}" />${av.id === current ? `<span class="character-lvl-tag">Lvl ${xpInfo.level}</span>` : ''}`;
           btn.addEventListener('click', () => {
             state.avatar = av.id;
             localStorage.setItem(STORAGE_KEYS.avatar, av.id);
@@ -2851,6 +3006,8 @@
 
         const savedAvatar = localStorage.getItem(STORAGE_KEYS.avatar);
         state.avatar = getValidAvatar(savedAvatar, DEFAULT_AVATAR);
+        state.avatarTier = localStorage.getItem(STORAGE_KEYS.avatarTier) || 'bronze';
+        state.previewTier = state.avatarTier;
         renderCharacterSelect();
 
         state.profileKey = '720p60';
@@ -4513,8 +4670,10 @@
           const xpStatusBadgeHtml = peerXpStatus === 'streaming'
             ? '<span class="xp-status-pill">Transmitindo · +XP</span>'
             : (peerXpStatus === 'watching' ? '<span class="xp-status-pill">Assistindo · +XP</span>' : '');
+          const peerTier = getAllowedTier(isMe ? state.avatarTier : (p.avatarTier || 'bronze'), xpInfo.level);
+          const avatarSrc = validAvatar ? getAvatarSrc(validAvatar, peerTier, xpInfo.level) : '';
           const avatarHtml = validAvatar
-            ? `<img class="avatar-img" src="./avatars/${validAvatar}.png" alt="${escapeHtml(classLabel)}" title="${escapeHtml(classLabel)}" />`
+            ? `<img class="avatar-img" src="${avatarSrc}" onerror="this.src='${getAvatarSrc(validAvatar, 'bronze')}'" alt="${escapeHtml(classLabel)}" title="${escapeHtml(classLabel)}" />`
             : escapeHtml(initial);
 
           let streamBoxHtml = '';
