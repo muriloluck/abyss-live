@@ -101,6 +101,29 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .castle-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: var(--bg-canvas);
+      background-image: url('./bg-castle.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0.18;
+      filter: brightness(0.75) saturate(0.8);
+      image-rendering: pixelated;
+    }
+
+    .castle-bg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: rgba(11, 14, 15, 0.55);
+    }
+
     /* Lobby View */
     .lobby-screen {
       height: 100%;
@@ -109,17 +132,17 @@
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background-color: var(--bg-canvas);
+      background-color: transparent;
       overflow-y: auto;
     }
 
     .lobby-card {
       width: 100%;
-      max-width: 440px;
-      background-color: var(--bg-surface);
+      max-width: 520px;
+      background-color: rgba(24, 24, 27, 0.94);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 32px;
+      padding: 30px;
     }
 
     .brand-lockup {
@@ -331,8 +354,8 @@
     .character-card {
       position: relative;
       aspect-ratio: 1 / 1;
-      padding: 6px;
-      border-radius: var(--radius-sm);
+      padding: 0;
+      border-radius: 2px;
       background-color: var(--bg-canvas);
       border: 1px solid var(--border-subtle);
       display: flex;
@@ -474,6 +497,150 @@
       transition: filter 0.2s ease;
     }
 
+    /* Tier Frame Animations */
+    @property --tier-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    @keyframes tierShimmer {
+      0% { transform: translateX(-140%) skewX(-22deg); }
+      100% { transform: translateX(240%) skewX(-22deg); }
+    }
+
+    @keyframes goldPulse {
+      0%, 100% { box-shadow: inset 0 0 0 1px #f2cf66, 0 0 8px rgba(242, 207, 102, 0.18); }
+      50% { box-shadow: inset 0 0 0 1px #f2cf66, 0 0 16px rgba(242, 207, 102, 0.42); }
+    }
+
+    @keyframes platinaPulse {
+      0%, 100% { box-shadow: inset 0 0 0 1px #b9f6f0, 0 0 8px rgba(125, 255, 240, 0.25); }
+      50% { box-shadow: inset 0 0 0 1px #b9f6f0, 0 0 20px rgba(125, 255, 240, 0.55); }
+    }
+
+    @keyframes platinaSpin {
+      0% { --tier-angle: 0deg; }
+      100% { --tier-angle: 360deg; }
+    }
+
+    @keyframes selectedSlimePulse {
+      0%, 100% { box-shadow: 0 0 0 1px #4d9e48, 0 0 10px rgba(77, 158, 72, 0.45); }
+      50% { box-shadow: 0 0 0 1px #7dff6b, 0 0 16px rgba(125, 255, 107, 0.55); }
+    }
+
+    .tier-bronze,
+    .tier-prata,
+    .tier-ouro,
+    .tier-platina {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tier-bronze img,
+    .tier-prata img,
+    .tier-ouro img,
+    .tier-platina img,
+    .tier-bronze .character-lvl-tag,
+    .tier-prata .character-lvl-tag,
+    .tier-ouro .character-lvl-tag,
+    .tier-platina .character-lvl-tag {
+      position: relative;
+      z-index: 2;
+    }
+
+    .tier-bronze .character-lvl-tag,
+    .tier-prata .character-lvl-tag,
+    .tier-ouro .character-lvl-tag,
+    .tier-platina .character-lvl-tag {
+      position: absolute;
+    }
+
+    .tier-bronze {
+      border-radius: 2px;
+      border: 1px solid #7a5a3a;
+      box-shadow: inset 0 0 0 1px #b88a5a;
+    }
+
+    .tier-bronze:hover {
+      box-shadow: inset 0 0 0 1px #b88a5a, 0 0 10px rgba(205, 127, 50, 0.28);
+    }
+
+    .tier-prata {
+      border-radius: 2px;
+      border: 1px solid #7f8a94;
+      box-shadow: inset 0 0 0 1px #c8d2dc;
+    }
+
+    .tier-prata::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      width: 55%;
+      background: linear-gradient(90deg, transparent, rgba(226, 232, 240, 0.22), transparent);
+      animation: tierShimmer 4s linear infinite;
+    }
+
+    .tier-ouro {
+      border-radius: 2px;
+      border: 1px solid #b38b2e;
+      box-shadow: inset 0 0 0 1px #f2cf66, 0 0 8px rgba(242, 207, 102, 0.18);
+      animation: goldPulse 3s ease-in-out infinite;
+    }
+
+    .tier-ouro::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      width: 55%;
+      background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.26), transparent);
+      animation: tierShimmer 3s linear infinite;
+    }
+
+    .tier-platina {
+      border-radius: 2px;
+      border: 1px solid #59a69f;
+      box-shadow: inset 0 0 0 1px #b9f6f0, 0 0 8px rgba(125, 255, 240, 0.25);
+      background-image:
+        linear-gradient(var(--bg-canvas), var(--bg-canvas)),
+        conic-gradient(from var(--tier-angle), #b9f6f0, #59a69f, #7dff6b, #59a69f, #b9f6f0);
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+      animation: platinaSpin 4s linear infinite, platinaPulse 3s ease-in-out infinite;
+    }
+
+    .character-card.selected {
+      outline: 2px solid #4d9e48;
+      outline-offset: 1px;
+      animation: selectedSlimePulse 2.5s ease-in-out infinite;
+    }
+
+    .avatar-locked.tier-prata::after,
+    .avatar-locked.tier-ouro::after {
+      animation-duration: 6s;
+      opacity: 0.45;
+    }
+
+    .avatar-locked.tier-ouro,
+    .avatar-locked.tier-platina {
+      animation-duration: 6s;
+      opacity: 0.9;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tier-prata::after,
+      .tier-ouro::after,
+      .tier-ouro,
+      .tier-platina,
+      .character-card.selected {
+        animation: none !important;
+      }
+    }
+
     .tier-btn-req {
       font-family: var(--font-mono);
       font-size: 9px;
@@ -500,6 +667,8 @@
       height: 100%;
       object-fit: contain;
       image-rendering: pixelated;
+      transform: scale(1.06);
+      transform-origin: center bottom;
       pointer-events: none;
     }
 
@@ -1693,6 +1862,10 @@
   </style>
 </head>
 <body>
+  <!-- Background 8-bit Castle -->
+  <div class="castle-bg-layer" aria-hidden="true"></div>
+  <div class="castle-bg-overlay" aria-hidden="true"></div>
+
   <!-- Bloqueio Obrigatório de Versão (Update Gate) -->
   <div id="updateGateOverlay" class="update-gate-overlay" role="dialog" aria-modal="true" aria-label="Atualização obrigatória">
     <div class="update-gate-card">
@@ -1859,17 +2032,16 @@
           </div>
           <div class="character-preview-info">
             <div class="character-preview-top">
-              <span id="characterPreviewName" class="character-preview-name">Jogador</span>
+              <span id="characterPreviewClass" class="character-preview-name" style="color: var(--text-primary); font-weight: 700;">Plague Doctor · Bronze</span>
               <span id="characterPreviewLvl" class="character-preview-lvl">Lvl 0</span>
             </div>
-            <div id="characterPreviewClass" class="character-preview-class">Plague Doctor</div>
-            <span class="xp-bar-track" style="height: 5px; margin-top: 5px;">
+            <div class="xp-meta-row" style="margin-top: 4px; font-size: 12px; color: var(--text-secondary);">
+              <span id="characterPreviewXpText" class="mono" style="color: #86efac; font-weight: 600;">0 / 100 XP</span>
+            </div>
+            <span class="xp-bar-track" style="height: 6px; margin-top: 5px;">
               <span id="characterPreviewXpBase" class="xp-bar-fill" style="width: 0%;"></span>
               <span id="characterPreviewXpSession" class="xp-bar-session" style="width: 0%;"></span>
             </span>
-            <div class="xp-meta-row" style="margin-top: 2px;">
-              <span id="characterPreviewXpText" class="mono">0 / 100 XP</span>
-            </div>
           </div>
         </div>
         <div id="tierSelectorRow" class="tier-selector-row" role="radiogroup" aria-label="Selecionar Tier"></div>
@@ -2488,7 +2660,8 @@
 
       function renderStreamXpMini() {
         if (!dom.streamXpMini) return;
-        dom.streamXpMini.classList.remove('hidden');
+        dom.streamXpMini.classList.remove('hidden', 'tier-bronze', 'tier-prata', 'tier-ouro', 'tier-platina');
+        dom.streamXpMini.classList.add(`tier-${getAllowedTier(state.avatarTier, state.level)}`);
         const info = computeXpBar(state.xp, state.level, true);
         if (dom.streamXpMiniLevel) dom.streamXpMiniLevel.textContent = `Lvl ${info.level}`;
         if (dom.streamXpMiniText) dom.streamXpMiniText.textContent = `${info.xp} / ${info.nextLevelXp} XP`;
@@ -2939,7 +3112,12 @@
           previewImg.src = src;
           previewImg.onerror = () => { previewImg.src = getAvatarSrc(currentObj.id, 'bronze'); };
           previewImg.alt = currentObj.label;
-          previewImg.parentElement?.classList.toggle('avatar-locked', isPreviewLocked);
+          const wrap = previewImg.parentElement;
+          if (wrap) {
+            wrap.classList.remove('tier-bronze', 'tier-prata', 'tier-ouro', 'tier-platina');
+            wrap.classList.add(`tier-${previewTier}`);
+            wrap.classList.toggle('avatar-locked', isPreviewLocked);
+          }
         }
         if (previewName) previewName.textContent = nick;
         if (previewLvl) previewLvl.textContent = `Lvl ${xpInfo.level}`;
@@ -2982,7 +3160,7 @@
         for (const av of AVATARS) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `character-card${av.id === current ? ' selected' : ''}${isPreviewLocked ? ' avatar-locked' : ''}`;
+          btn.className = `character-card tier-${previewTier}${av.id === current ? ' selected' : ''}${isPreviewLocked ? ' avatar-locked' : ''}`;
           btn.title = `${av.label} · Lvl ${xpInfo.level}`;
           btn.setAttribute('role', 'radio');
           btn.setAttribute('aria-checked', String(av.id === current));
