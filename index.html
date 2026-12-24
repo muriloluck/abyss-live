@@ -304,6 +304,79 @@
       color: var(--live);
     }
 
+    /* Character Select */
+    .character-select-section {
+      margin-bottom: 18px;
+    }
+
+    .character-select-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .character-selected-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #4d9e48;
+    }
+
+    .character-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .character-card {
+      aspect-ratio: 1 / 1;
+      padding: 6px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .character-card:hover {
+      border-color: var(--accent-border);
+      background-color: var(--bg-hover);
+    }
+
+    .character-card.selected {
+      border-color: var(--accent-border);
+      background-color: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent-border), 0 0 12px rgba(46, 111, 43, 0.55);
+    }
+
+    .character-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      pointer-events: none;
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      border-radius: 7px;
+      display: block;
+    }
+
+    .participant-class {
+      font-size: 11px;
+      font-weight: 500;
+      color: #4d9e48;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .invite-banner {
       padding: 12px 14px;
       border-radius: var(--radius-sm);
@@ -1122,6 +1195,14 @@
         <input id="displayNameInput" class="input-field" type="text" maxlength="24" placeholder="Como seus amigos vão ver você" autocomplete="nickname" />
       </div>
 
+      <div class="character-select-section">
+        <div class="character-select-header">
+          <span class="form-label" style="margin-bottom: 0;">Character Select</span>
+          <span id="characterSelectedLabel" class="character-selected-label">Class: Plague Doctor</span>
+        </div>
+        <div id="characterGrid" class="character-grid" role="radiogroup" aria-label="Character Select"></div>
+      </div>
+
       <button id="quickJoinBtn" type="button" class="btn-primary hidden">
         Entrar na sala <span id="quickJoinCode" class="mono"></span>
       </button>
@@ -1335,8 +1416,30 @@
         name: 'arenacast_display_name',
         profile: 'arenacast_profile',
         volume: 'arenacast_volume',
-        muted: 'arenacast_muted'
+        muted: 'arenacast_muted',
+        avatar: 'abyss.avatar'
       };
+
+      const AVATARS = [
+        { id: 'plague-doctor', label: 'Plague Doctor' },
+        { id: 'golem', label: 'Stone Golem' },
+        { id: 'lich', label: 'Skeleton Lich' },
+        { id: 'orc', label: 'Brutal Orc' },
+        { id: 'demon', label: 'Demon' },
+        { id: 'butcher', label: 'Abomination' },
+        { id: 'goblin', label: 'Goblin Rogue' },
+        { id: 'minotaur', label: 'Minotaur' },
+        { id: 'wraith', label: 'Shadow Wraith' },
+        { id: 'ratman', label: 'Ratman' },
+        { id: 'death-knight', label: 'Dark Paladin' },
+        { id: 'stalker', label: 'Crypt Stalker' }
+      ];
+      const AVATAR_LABELS = Object.fromEntries(AVATARS.map((a) => [a.id, a.label]));
+      const VALID_AVATARS = new Set(AVATARS.map((a) => a.id));
+      const DEFAULT_AVATAR = 'plague-doctor';
+      function getValidAvatar(id, fallback = DEFAULT_AVATAR) {
+        return typeof id === 'string' && VALID_AVATARS.has(id) ? id : fallback;
+      }
 
       const MAX_PARTICIPANTS = 6;
 
@@ -1360,6 +1463,7 @@
       const state = {
         roomCode: '',
         displayName: '',
+        avatar: DEFAULT_AVATAR,
         myPeerId: '',
         myPeer: null,
         hubPeer: null,
@@ -1504,9 +1608,41 @@
         dom.connStatusText.textContent = label;
       }
 
+      function renderCharacterSelect() {
+        const grid = document.getElementById('characterGrid');
+        const label = document.getElementById('characterSelectedLabel');
+        if (!grid) return;
+        const current = getValidAvatar(state.avatar);
+        state.avatar = current;
+        const currentObj = AVATARS.find((a) => a.id === current);
+        if (label && currentObj) label.textContent = `Class: ${currentObj.label}`;
+
+        grid.innerHTML = '';
+        for (const av of AVATARS) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `character-card${av.id === current ? ' selected' : ''}`;
+          btn.title = av.label;
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', String(av.id === current));
+          btn.setAttribute('aria-label', av.label);
+          btn.innerHTML = `<img src="./avatars/${av.id}.png" alt="${escapeHtml(av.label)}" />`;
+          btn.addEventListener('click', () => {
+            state.avatar = av.id;
+            localStorage.setItem(STORAGE_KEYS.avatar, av.id);
+            renderCharacterSelect();
+          });
+          grid.appendChild(btn);
+        }
+      }
+
       function loadPreferences() {
         const savedName = localStorage.getItem(STORAGE_KEYS.name) || '';
         dom.displayNameInput.value = savedName;
+
+        const savedAvatar = localStorage.getItem(STORAGE_KEYS.avatar);
+        state.avatar = getValidAvatar(savedAvatar, DEFAULT_AVATAR);
+        renderCharacterSelect();
 
         state.profileKey = '720p60';
         dom.profileSelect.value = '720p60';
@@ -1667,6 +1803,7 @@
         state.peers.set(state.myPeerId, {
           peerId: state.myPeerId,
           name: state.displayName,
+          avatar: getValidAvatar(state.avatar),
           isStreaming: false,
           hasAudio: false
         });
@@ -1793,6 +1930,7 @@
             type: 'hub-join',
             peerId: state.myPeerId,
             name: state.displayName,
+            avatar: getValidAvatar(state.avatar),
             isStreaming: state.isStreaming,
             hasAudio: state.localHasAudio
           });
@@ -1854,6 +1992,7 @@
             state.peers.set(clientPeerId, {
               peerId: clientPeerId,
               name: msg.name || 'Jogador',
+              avatar: getValidAvatar(msg.avatar, null),
               isStreaming: Boolean(msg.isStreaming),
               hasAudio: Boolean(msg.hasAudio)
             });
@@ -1902,6 +2041,7 @@
           state.peers.set(p.peerId, {
             peerId: p.peerId,
             name: p.name || (prev && prev.name) || 'Jogador',
+            avatar: getValidAvatar(p.avatar, prev ? prev.avatar : null),
             isStreaming: Boolean(p.isStreaming),
             hasAudio: Boolean(p.hasAudio)
           });
@@ -1943,6 +2083,7 @@
             type: 'peer-hello',
             peerId: state.myPeerId,
             name: state.displayName,
+            avatar: getValidAvatar(state.avatar),
             isStreaming: state.isStreaming,
             hasAudio: state.localHasAudio
           });
@@ -1962,6 +2103,7 @@
             state.peers.set(remoteId, {
               peerId: remoteId,
               name: msg.name || prev.name || 'Jogador',
+              avatar: getValidAvatar(msg.avatar, prev.avatar || null),
               isStreaming: Boolean(msg.isStreaming),
               hasAudio: Boolean(msg.hasAudio)
             });
@@ -2523,6 +2665,7 @@
           type: 'stream-state',
           peerId: state.myPeerId,
           name: state.displayName,
+          avatar: getValidAvatar(state.avatar),
           isStreaming: true,
           hasAudio
         });
@@ -2883,6 +3026,11 @@
           if (!isLive) item.disabled = true;
 
           const initial = (p.name || '?').trim().charAt(0).toUpperCase();
+          const validAvatar = getValidAvatar(p.avatar, null);
+          const classLabel = validAvatar ? AVATAR_LABELS[validAvatar] : '';
+          const avatarHtml = validAvatar
+            ? `<img class="avatar-img" src="./avatars/${validAvatar}.png" alt="${escapeHtml(classLabel)}" title="${escapeHtml(classLabel)}" />`
+            : escapeHtml(initial);
           let subText = 'Conectado';
           if (isLive) {
             const hasAud = isMe ? state.localHasAudio : p.hasAudio;
@@ -2891,9 +3039,10 @@
 
           item.innerHTML = `
             <span class="participant-info">
-              <span class="avatar">${escapeHtml(initial)}</span>
+              <span class="avatar">${avatarHtml}</span>
               <span class="participant-text">
                 <span class="participant-name">${escapeHtml(p.name)}${isMe ? ' (Você)' : ''}</span>
+                ${classLabel ? `<span class="participant-class">${escapeHtml(classLabel)}</span>` : ''}
                 <span class="participant-sub ${isLive ? 'live' : ''}">${subText}</span>
               </span>
             </span>
@@ -3249,7 +3398,10 @@
         activeTrackedLobbyId = PRESET_LOBBIES.has(lobbyId) ? lobbyId : null;
         try {
           if (presenceChannel && presenceSubscribed && activeTrackedLobbyId) {
-            Promise.resolve(presenceChannel.track({ lobbyId: activeTrackedLobbyId })).catch(() => {});
+            Promise.resolve(presenceChannel.track({
+              lobbyId: activeTrackedLobbyId,
+              avatar: getValidAvatar(state.avatar)
+            })).catch(() => {});
           }
         } catch (_) {}
       }
@@ -3279,7 +3431,10 @@
               try {
                 presenceSubscribed = status === 'SUBSCRIBED';
                 if (presenceSubscribed && activeTrackedLobbyId) {
-                  Promise.resolve(presenceChannel.track({ lobbyId: activeTrackedLobbyId })).catch(() => {});
+                  Promise.resolve(presenceChannel.track({
+                    lobbyId: activeTrackedLobbyId,
+                    avatar: getValidAvatar(state.avatar)
+                  })).catch(() => {});
                 }
               } catch (_) {}
             });

@@ -208,7 +208,7 @@ export default function App() {
             color: '#d4d4d8'
           }}
         >
-          v{appVersion || '1.4.0'}
+          v{appVersion || '1.4.2'}
         </span>
         <button
           type="button"
@@ -301,7 +301,7 @@ export default function App() {
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingTop: '8px', borderTop: '1px solid #2a2a30' }}>
             <span style={{ fontSize: '13px', color: '#a1a1aa' }}>
-              Version: <strong style={{ color: '#f4f4f5' }}>v{appVersion || '1.4.0'}</strong>
+              Version: <strong style={{ color: '#f4f4f5' }}>v{appVersion || '1.4.2'}</strong>
             </span>
             <button
               type="button"
