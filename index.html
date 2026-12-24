@@ -296,35 +296,103 @@
       background-color: var(--border-subtle);
     }
 
+    #manualRoomActions {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .lobbies-section-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9aa4a6;
+      margin-bottom: 10px;
+    }
+
     .lobby-presets-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 12px;
     }
 
     .lobby-presets-row .btn-secondary {
       width: 100%;
       height: auto;
-      min-height: 54px;
-      padding: 8px 10px;
+      padding: 14px 10px;
+      border-radius: 8px;
+      background: rgba(15, 19, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
       flex-direction: column;
-      gap: 3px;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s, background-color 0.2s;
     }
 
     .lobby-presets-row .btn-secondary:hover:not(:disabled) {
-      border-color: var(--accent-border);
-      background-color: var(--accent-soft);
+      border-color: #4d9e48;
+      background: rgba(46, 111, 43, 0.18);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(77, 158, 72, 0.18);
+    }
+
+    .lobby-preset-btn.has-online {
+      border-color: rgba(77, 158, 72, 0.55);
+    }
+
+    .lobby-card-icon {
+      width: 20px;
+      height: 20px;
+      color: #6b7578;
+      transition: color 0.2s;
+    }
+
+    .lobby-preset-btn:hover .lobby-card-icon,
+    .lobby-preset-btn.has-online .lobby-card-icon {
+      color: #7dff6b;
+    }
+
+    .lobby-card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #f0f4f5;
+      letter-spacing: 0.02em;
+    }
+
+    .lobby-online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .lobby-online-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #555e61;
+      flex-shrink: 0;
+    }
+
+    .lobby-preset-btn.has-online .lobby-online-dot {
+      background-color: #7dff6b;
+      box-shadow: 0 0 6px rgba(125, 255, 107, 0.6);
     }
 
     .lobby-online-badge {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 0.78rem;
       font-weight: 500;
-      color: var(--text-muted);
+      color: #8b9598;
     }
 
     .lobby-online-badge.has-online {
-      color: var(--live);
+      color: #b8f5b0;
     }
 
     /* Character Select */
@@ -348,18 +416,20 @@
     .character-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 10px;
+      max-width: 400px;
+      margin: 0 auto;
     }
 
     .character-card {
       position: relative;
       aspect-ratio: 1 / 1;
       padding: 0;
-      border-radius: 2px;
+      border-radius: 8px;
       background-color: var(--bg-canvas);
       border: 1px solid var(--border-subtle);
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
       cursor: pointer;
       overflow: hidden;
@@ -393,12 +463,13 @@
     }
 
     .character-preview-avatar {
-      width: 44px;
-      height: 44px;
+      width: 64px;
+      height: 64px;
       border-radius: 8px;
       border: 1px solid #4d9e48;
       background-color: rgba(46, 111, 43, 0.16);
-      padding: 3px;
+      padding: 0;
+      overflow: hidden;
       flex-shrink: 0;
     }
 
@@ -406,6 +477,7 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
+      object-position: center bottom;
       image-rendering: pixelated;
       display: block;
     }
@@ -557,7 +629,7 @@
     }
 
     .tier-bronze {
-      border-radius: 2px;
+      border-radius: 8px;
       border: 1px solid #7a5a3a;
       box-shadow: inset 0 0 0 1px #b88a5a;
     }
@@ -567,7 +639,7 @@
     }
 
     .tier-prata {
-      border-radius: 2px;
+      border-radius: 8px;
       border: 1px solid #7f8a94;
       box-shadow: inset 0 0 0 1px #c8d2dc;
     }
@@ -584,7 +656,7 @@
     }
 
     .tier-ouro {
-      border-radius: 2px;
+      border-radius: 8px;
       border: 1px solid #b38b2e;
       box-shadow: inset 0 0 0 1px #f2cf66, 0 0 8px rgba(242, 207, 102, 0.18);
       animation: goldPulse 3s ease-in-out infinite;
@@ -602,7 +674,7 @@
     }
 
     .tier-platina {
-      border-radius: 2px;
+      border-radius: 8px;
       border: 1px solid #59a69f;
       box-shadow: inset 0 0 0 1px #b9f6f0, 0 0 8px rgba(125, 255, 240, 0.25);
       background-image:
@@ -666,9 +738,9 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
+      object-position: center bottom;
       image-rendering: pixelated;
-      transform: scale(1.06);
-      transform-origin: center bottom;
+      display: block;
       pointer-events: none;
     }
 
@@ -2024,7 +2096,6 @@
       <div class="character-select-section">
         <div class="character-select-header">
           <span class="form-label" style="margin-bottom: 0;">Character Select</span>
-          <span id="characterSelectedLabel" class="character-selected-label">Class: Plague Doctor</span>
         </div>
         <div id="characterPreviewCard" class="character-preview-card">
           <div class="character-preview-avatar">
@@ -2053,18 +2124,47 @@
       </button>
 
       <div id="manualRoomActions">
+        <div class="lobbies-section-title">Salas disponíveis</div>
         <div class="lobby-presets-row">
           <button id="lobby1Btn" type="button" class="btn-secondary lobby-preset-btn" data-lobby-id="abyss-live-lobby1-9x7k">
-            <span>Lobby 1</span>
-            <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby1-9x7k">0 online</span>
+            <svg class="lobby-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="2" />
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49" />
+              <path d="M7.76 16.24a6 6 0 0 1 0-8.49" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              <path d="M4.93 19.07a10 10 0 0 1 0-14.14" />
+            </svg>
+            <span class="lobby-card-title">Lobby 1</span>
+            <span class="lobby-online-pill">
+              <span class="lobby-online-dot" aria-hidden="true"></span>
+              <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby1-9x7k">0 online</span>
+            </span>
           </button>
           <button id="lobby2Btn" type="button" class="btn-secondary lobby-preset-btn" data-lobby-id="abyss-live-lobby2-4m2p">
-            <span>Lobby 2</span>
-            <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby2-4m2p">0 online</span>
+            <svg class="lobby-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+            <span class="lobby-card-title">Lobby 2</span>
+            <span class="lobby-online-pill">
+              <span class="lobby-online-dot" aria-hidden="true"></span>
+              <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby2-4m2p">0 online</span>
+            </span>
           </button>
           <button id="lobby3Btn" type="button" class="btn-secondary lobby-preset-btn" data-lobby-id="abyss-live-lobby3-8r5q">
-            <span>Lobby 3</span>
-            <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby3-8r5q">0 online</span>
+            <svg class="lobby-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="6" y1="12" x2="10" y2="12" />
+              <line x1="8" y1="10" x2="8" y2="14" />
+              <line x1="15" y1="13" x2="15.01" y2="13" />
+              <line x1="18" y1="11" x2="18.01" y2="11" />
+              <rect x="2" y="6" width="20" height="12" rx="2" />
+            </svg>
+            <span class="lobby-card-title">Lobby 3</span>
+            <span class="lobby-online-pill">
+              <span class="lobby-online-dot" aria-hidden="true"></span>
+              <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby3-8r5q">0 online</span>
+            </span>
           </button>
         </div>
       </div>
@@ -5254,6 +5354,7 @@
           const count = counts.get(id) || 0;
           badge.textContent = `${count} online`;
           badge.classList.toggle('has-online', count > 0);
+          badge.closest('.lobby-preset-btn')?.classList.toggle('has-online', count > 0);
         });
       }
 
