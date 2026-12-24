@@ -19,9 +19,17 @@ interface UpdateActionResult {
   error?: string;
 }
 
+interface DesktopSettings {
+  startWithWindows: boolean;
+  minimizeToTray: boolean;
+}
+
 interface ElectronUpdaterAPI {
   isElectron?: boolean;
   getAppVersion?: () => Promise<string>;
+  getSettings?: () => Promise<DesktopSettings>;
+  setStartWithWindows?: (enabled: boolean) => Promise<{ ok: boolean; settings?: DesktopSettings }>;
+  setMinimizeToTray?: (enabled: boolean) => Promise<{ ok: boolean; settings?: DesktopSettings }>;
   checkForUpdates?: () => Promise<UpdateActionResult>;
   downloadUpdate?: () => Promise<UpdateActionResult>;
   installUpdate?: () => Promise<UpdateActionResult>;
@@ -45,6 +53,9 @@ export default function App() {
   const [nextVersion, setNextVersion] = useState<string>('');
   const [progress, setProgress] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [startWithWindows, setStartWithWindows] = useState<boolean>(true);
+  const [minimizeToTray, setMinimizeToTray] = useState<boolean>(false);
 
   useEffect(() => {
     if (!electronAPI) return;
@@ -52,6 +63,12 @@ export default function App() {
     let mounted = true;
     electronAPI.getAppVersion?.().then((ver) => {
       if (mounted && ver) setAppVersion(ver);
+    }).catch(() => {});
+
+    electronAPI.getSettings?.().then((cfg) => {
+      if (!mounted || !cfg) return;
+      setStartWithWindows(Boolean(cfg.startWithWindows));
+      setMinimizeToTray(Boolean(cfg.minimizeToTray));
     }).catch(() => {});
 
     const unsubs = [
@@ -139,26 +156,30 @@ export default function App() {
     }
   })();
 
+  const handleToggleStartWithWindows = async () => {
+    const next = !startWithWindows;
+    setStartWithWindows(next);
+    await electronAPI?.setStartWithWindows?.(next);
+  };
+
+  const handleToggleMinimizeToTray = async () => {
+    const next = !minimizeToTray;
+    setMinimizeToTray(next);
+    await electronAPI?.setMinimizeToTray?.(next);
+  };
+
   const isBusy = status === 'checking' || status === 'downloading';
 
   return (
     <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9999 }}>
-      <div
-        style={{
-          backgroundColor: '#dc2626',
-          color: '#ffffff',
-          padding: '8px 16px',
-          fontWeight: 700,
-          fontSize: '14px'
-        }}
-      >
-        TESTE VISUAL 123
-      </div>
       <header
         style={{
           display: 'flex',
           alignItems: 'center',
+          flexWrap: 'wrap',
           gap: '12px',
+          width: '100%',
+          boxSizing: 'border-box',
           padding: '10px 18px',
           backgroundColor: 'rgba(24, 24, 27, 0.95)',
           borderBottom: '1px solid #2a2a30',
@@ -187,7 +208,7 @@ export default function App() {
             color: '#d4d4d8'
           }}
         >
-          v{appVersion || '0.0.0'}
+          v{appVersion || '1.4.0'}
         </span>
         <button
           type="button"
@@ -197,19 +218,112 @@ export default function App() {
           style={{
             padding: '6px 14px',
             borderRadius: '8px',
-            border: '1px solid rgba(255, 255, 255, 0.14)',
-            backgroundColor: status === 'downloaded' ? '#22c55e' : '#5865f2',
-            color: status === 'downloaded' ? '#09090b' : '#ffffff',
+            border: '1px solid #4d9e48',
+            backgroundColor: status === 'downloaded' ? '#3b8c37' : '#2e6f2b',
+            color: '#ffffff',
             fontSize: '13px',
             fontWeight: 600,
             cursor: isBusy ? 'not-allowed' : 'pointer',
             opacity: isBusy ? 0.65 : 1,
-            boxShadow: '0 2px 8px rgba(88, 101, 242, 0.35)'
+            boxShadow: '0 2px 8px rgba(46, 111, 43, 0.4)'
           }}
         >
           {buttonLabel}
         </button>
+        <button
+          type="button"
+          onClick={() => setSettingsOpen((prev) => !prev)}
+          style={{
+            marginLeft: 'auto',
+            flexShrink: 0,
+            whiteSpace: 'nowrap',
+            padding: '6px 14px',
+            borderRadius: '8px',
+            border: settingsOpen ? '1px solid #4d9e48' : '1px solid #3a3a44',
+            backgroundColor: settingsOpen ? '#2e6f2b' : '#27272c',
+            color: '#f4f4f5',
+            fontSize: '13px',
+            fontWeight: 600,
+            cursor: 'pointer'
+          }}
+        >
+          Settings
+        </button>
       </header>
+
+      {settingsOpen && (
+        <section
+          role="dialog"
+          aria-label="Settings"
+          style={{
+            position: 'fixed',
+            top: '62px',
+            right: '18px',
+            zIndex: 10000,
+            width: 'min(480px, calc(100vw - 36px))',
+            boxSizing: 'border-box',
+            padding: '18px',
+            borderRadius: '12px',
+            backgroundColor: '#18181b',
+            border: '1px solid #2a2a30',
+            color: '#f4f4f5',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px'
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#f4f4f5' }}>
+            Settings
+          </h2>
+
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px', color: '#d4d4d8', cursor: 'pointer' }}>
+            <span>Start with Windows</span>
+            <input
+              type="checkbox"
+              checked={startWithWindows}
+              onChange={handleToggleStartWithWindows}
+              disabled={!electronAPI}
+              style={{ width: '16px', height: '16px', accentColor: '#2e6f2b', cursor: electronAPI ? 'pointer' : 'not-allowed' }}
+            />
+          </label>
+
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px', color: '#d4d4d8', cursor: 'pointer' }}>
+            <span>Minimize to Tray</span>
+            <input
+              type="checkbox"
+              checked={minimizeToTray}
+              onChange={handleToggleMinimizeToTray}
+              disabled={!electronAPI}
+              style={{ width: '16px', height: '16px', accentColor: '#2e6f2b', cursor: electronAPI ? 'pointer' : 'not-allowed' }}
+            />
+          </label>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingTop: '8px', borderTop: '1px solid #2a2a30' }}>
+            <span style={{ fontSize: '13px', color: '#a1a1aa' }}>
+              Version: <strong style={{ color: '#f4f4f5' }}>v{appVersion || '1.4.0'}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={handleUpdateClick}
+              disabled={isBusy}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '8px',
+                border: '1px solid #4d9e48',
+                backgroundColor: status === 'downloaded' ? '#3b8c37' : '#2e6f2b',
+                color: '#ffffff',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: isBusy ? 'not-allowed' : 'pointer',
+                opacity: isBusy ? 0.65 : 1
+              }}
+            >
+              {status === 'idle' ? 'Check for Updates' : buttonLabel}
+            </button>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

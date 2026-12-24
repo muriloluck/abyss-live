@@ -25,9 +25,10 @@
       --text-primary: #f4f4f5;
       --text-secondary: #a1a1aa;
       --text-muted: #71717a;
-      --accent: #5865f2;
-      --accent-hover: #4752c4;
-      --accent-soft: rgba(88, 101, 242, 0.14);
+      --accent: #2e6f2b;
+      --accent-hover: #3b8c37;
+      --accent-border: #4d9e48;
+      --accent-soft: rgba(46, 111, 43, 0.22);
       --live: #22c55e;
       --live-soft: rgba(34, 197, 94, 0.14);
       --warn: #f59e0b;
@@ -58,6 +59,11 @@
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
+    }
+
+    body {
+      padding-top: 56px;
+      box-sizing: border-box;
     }
 
     button, input, select {
@@ -282,6 +288,11 @@
       gap: 3px;
     }
 
+    .lobby-presets-row .btn-secondary:hover:not(:disabled) {
+      border-color: var(--accent-border);
+      background-color: var(--accent-soft);
+    }
+
     .lobby-online-badge {
       font-family: var(--font-mono);
       font-size: 11px;
@@ -297,7 +308,7 @@
       padding: 12px 14px;
       border-radius: var(--radius-sm);
       background-color: var(--accent-soft);
-      border: 1px solid rgba(88, 101, 242, 0.3);
+      border: 1px solid rgba(77, 158, 72, 0.45);
       margin-bottom: 18px;
       display: flex;
       align-items: center;
@@ -313,7 +324,7 @@
     .invite-banner-code {
       font-family: var(--font-mono);
       font-weight: 600;
-      color: #a5b4fc;
+      color: #86efac;
     }
 
     .lobby-error {
@@ -371,6 +382,7 @@
       font-weight: 600;
       color: var(--text-primary);
       letter-spacing: 0.06em;
+      white-space: nowrap;
     }
 
     .header-actions {
@@ -493,7 +505,7 @@
 
     .participant-item.focused {
       background-color: var(--accent-soft);
-      border-color: rgba(88, 101, 242, 0.45);
+      border-color: rgba(77, 158, 72, 0.6);
     }
 
     .participant-info {
@@ -556,7 +568,7 @@
     .focus-tag {
       font-size: 11px;
       font-weight: 600;
-      color: #a5b4fc;
+      color: #86efac;
       flex-shrink: 0;
     }
 
@@ -1098,13 +1110,6 @@
             <p class="brand-subtitle">Transmissão direta de jogos e áudio via P2P</p>
           </div>
         </div>
-        <div class="update-box">
-          <div class="update-controls">
-            <span id="appVersionBadge" class="version-badge">v1.2.0</span>
-            <button id="checkUpdateBtn" type="button" class="update-btn">Check Update</button>
-          </div>
-          <span id="updateStatusText" class="update-status" role="status" aria-live="polite"></span>
-        </div>
       </div>
 
       <div id="inviteBanner" class="invite-banner hidden">
@@ -1122,12 +1127,6 @@
       </button>
 
       <div id="manualRoomActions">
-        <button id="createRoomBtn" type="button" class="btn-primary">
-          Criar nova sala
-        </button>
-
-        <div class="divider">ou entre em um lobby</div>
-
         <div class="lobby-presets-row">
           <button id="lobby1Btn" type="button" class="btn-secondary lobby-preset-btn" data-lobby-id="abyss-live-lobby1-9x7k">
             <span>Lobby 1</span>
@@ -1179,9 +1178,7 @@
           <span>Qualidade da transmissão</span>
         </div>
         <select id="profileSelect" class="profile-select" aria-label="Perfil de transmissão">
-          <option value="720p30">720p · 30 fps (3 Mbps)</option>
-          <option value="720p60" selected>720p · 60 fps (5 Mbps)</option>
-          <option value="1080p60">1080p · 60 fps (8 Mbps)</option>
+          <option value="720p60" selected>720p · 60 fps · 20 Mbps</option>
         </select>
 
         <button id="toggleStreamBtn" type="button" class="btn-primary broadcast-btn">
@@ -1324,6 +1321,14 @@
         'abyss-live-lobby2-4m2p',
         'abyss-live-lobby3-8r5q'
       ]);
+      const PRESET_LOBBY_LABELS = {
+        'abyss-live-lobby1-9x7k': 'Lobby 1',
+        'abyss-live-lobby2-4m2p': 'Lobby 2',
+        'abyss-live-lobby3-8r5q': 'Lobby 3'
+      };
+      function formatRoomLabel(roomId) {
+        return PRESET_LOBBY_LABELS[roomId] || roomId;
+      }
       const PRESENCE_CHANNEL_NAME = 'abyss-lobby-presence';
 
       const STORAGE_KEYS = {
@@ -1336,9 +1341,7 @@
       const MAX_PARTICIPANTS = 6;
 
       const PROFILES = {
-        '720p30': { width: 1280, height: 720, fps: 30, maxBitrate: 3000000, label: '720p 30fps' },
-        '720p60': { width: 1280, height: 720, fps: 60, maxBitrate: 5000000, label: '720p 60fps' },
-        '1080p60': { width: 1920, height: 1080, fps: 60, maxBitrate: 8000000, label: '1080p 60fps' }
+        '720p60': { width: 1280, height: 720, fps: 60, maxBitrate: 20000000, label: '720p 60fps 20Mbps' }
       };
 
       const PEER_OPTIONS = {
@@ -1505,11 +1508,9 @@
         const savedName = localStorage.getItem(STORAGE_KEYS.name) || '';
         dom.displayNameInput.value = savedName;
 
-        const savedProfile = localStorage.getItem(STORAGE_KEYS.profile);
-        if (savedProfile && PROFILES[savedProfile]) {
-          state.profileKey = savedProfile;
-          dom.profileSelect.value = savedProfile;
-        }
+        state.profileKey = '720p60';
+        dom.profileSelect.value = '720p60';
+        localStorage.setItem(STORAGE_KEYS.profile, '720p60');
 
         const savedVol = localStorage.getItem(STORAGE_KEYS.volume);
         if (savedVol !== null) {
@@ -1656,7 +1657,7 @@
 
         dom.lobbyScreen.classList.add('hidden');
         dom.workspaceScreen.classList.remove('hidden');
-        dom.roomCodeHeader.textContent = code;
+        dom.roomCodeHeader.textContent = formatRoomLabel(code);
         setConnectionStatus('reconnecting', 'Conectando...');
 
         const uid = generateShortCode(6).toLowerCase();
@@ -3029,10 +3030,6 @@
       }
 
       // Event Bindings
-      dom.createRoomBtn.addEventListener('click', () => {
-        enterRoom(generateShortCode(6));
-      });
-
       dom.lobby1Btn.addEventListener('click', () => {
         enterRoom('abyss-live-lobby1-9x7k');
       });
@@ -3141,8 +3138,9 @@
       window.addEventListener('beforeunload', handleAppExitCleanup);
       window.addEventListener('pagehide', handleAppExitCleanup);
 
-      // Auto-Update UI
+      // Auto-Update UI (gerenciado exclusivamente pelo header React em src/App.tsx)
       function initAutoUpdaterUI() {
+        if (!dom.checkUpdateBtn || !dom.appVersionBadge || !dom.updateStatusText) return;
         const api = typeof window !== 'undefined' ? window.electronAPI : null;
         let updateState = 'idle';
         let nextVer = '';
@@ -3295,5 +3293,9 @@
       initLobbyPresence();
     })();
   </script>
+  <!-- React Overlay Mount (Header + Settings) -->
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+  <!-- End React Overlay Mount -->
 </body>
 </html>

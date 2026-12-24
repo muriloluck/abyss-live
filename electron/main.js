@@ -1,4 +1,4 @@
-import { app, BrowserWindow, desktopCapturer, ipcMain, session } from 'electron';
+import { app, BrowserWindow, desktopCapturer, ipcMain, Menu, nativeImage, session, Tray } from 'electron';
 import updaterPkg from 'electron-updater';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
@@ -16,6 +16,95 @@ const require = createRequire(import.meta.url);
 let mainWindow = null;
 let activeAudioCapture = null;
 let pendingSourceId = null;
+let tray = null;
+let isQuitting = false;
+
+const DEFAULT_SETTINGS = {
+  startWithWindows: true,
+  minimizeToTray: false
+};
+
+let appSettings = { ...DEFAULT_SETTINGS };
+
+function getSettingsPath() {
+  return path.join(app.getPath('userData'), 'desktop-settings.json');
+}
+
+function loadSettings() {
+  try {
+    const filePath = getSettingsPath();
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      appSettings = {
+        startWithWindows: typeof parsed.startWithWindows === 'boolean' ? parsed.startWithWindows : DEFAULT_SETTINGS.startWithWindows,
+        minimizeToTray: typeof parsed.minimizeToTray === 'boolean' ? parsed.minimizeToTray : DEFAULT_SETTINGS.minimizeToTray
+      };
+    }
+  } catch (err) {
+    console.error('Falha ao carregar configurações:', err);
+  }
+  return appSettings;
+}
+
+function saveSettings(next) {
+  appSettings = { ...appSettings, ...next };
+  try {
+    fs.mkdirSync(app.getPath('userData'), { recursive: true });
+    fs.writeFileSync(getSettingsPath(), JSON.stringify(appSettings, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Falha ao salvar configurações:', err);
+  }
+  return appSettings;
+}
+
+function applyStartWithWindows(enabled) {
+  if (app.isPackaged) {
+    app.setLoginItemSettings({
+      openAtLogin: Boolean(enabled),
+      path: app.getPath('exe')
+    });
+  }
+}
+
+function createTrayIcon() {
+  // Simple 16x16 PNG data URL so the tray icon works without external asset files
+  const iconDataUrl =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAKUlEQVR42mNgGAWjYBSMAiKAwYGBgYHBn4GBgQGJw4AEMDAwMDAwAABkAAH+R38gVQAAAABJRU5ErkJggg==';
+  return nativeImage.createFromDataURL(iconDataUrl);
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray() {
+  if (tray) return tray;
+  tray = new Tray(createTrayIcon());
+  tray.setToolTip('Abyss Live');
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: 'Open',
+      click: () => showMainWindow()
+    },
+    { type: 'separator' },
+    {
+      label: 'Quit',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      }
+    }
+  ]);
+  tray.setContextMenu(contextMenu);
+  tray.on('double-click', () => showMainWindow());
+  return tray;
+}
 
 function loadLoopbackCapture() {
   try {
@@ -132,6 +221,13 @@ function createWindow() {
 
   mainWindow.webContents.on('render-process-gone', () => {
     stopActiveAudioCapture();
+  });
+
+  mainWindow.on('close', (event) => {
+    if (!isQuitting && appSettings.minimizeToTray) {
+      event.preventDefault();
+      mainWindow.hide();
+    }
   });
 
   mainWindow.on('closed', () => {
@@ -263,6 +359,26 @@ ipcMain.handle('get-app-version', () => {
   return app.getVersion();
 });
 
+ipcMain.handle('settings:get', () => {
+  return appSettings;
+});
+
+ipcMain.handle('settings:set-start-with-windows', (_event, enabled) => {
+  const value = Boolean(enabled);
+  saveSettings({ startWithWindows: value });
+  applyStartWithWindows(value);
+  return { ok: true, settings: appSettings };
+});
+
+ipcMain.handle('settings:set-minimize-to-tray', (_event, enabled) => {
+  const value = Boolean(enabled);
+  saveSettings({ minimizeToTray: value });
+  if (value && !tray) {
+    createTray();
+  }
+  return { ok: true, settings: appSettings };
+});
+
 ipcMain.handle('check-for-updates', async () => {
   if (!app.isPackaged) {
     return { ok: false, error: 'Disponível apenas no app empacotado.' };
@@ -301,6 +417,10 @@ ipcMain.handle('install-update', () => {
 });
 
 app.whenReady().then(() => {
+  loadSettings();
+  applyStartWithWindows(appSettings.startWithWindows);
+  createTray();
+
   session.defaultSession.setPermissionCheckHandler((_webContents, permission, _requestingOrigin, details) => {
     if (permission === 'media') {
       return !details?.mediaTypes?.includes('audio');
@@ -361,6 +481,7 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+  isQuitting = true;
   stopActiveAudioCapture();
 });
 
