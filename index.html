@@ -329,6 +329,7 @@
     }
 
     .character-card {
+      position: relative;
       aspect-ratio: 1 / 1;
       padding: 6px;
       border-radius: var(--radius-sm);
@@ -338,6 +339,91 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      overflow: hidden;
+    }
+
+    .character-lvl-tag {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      padding: 0 4px;
+      border-radius: 4px;
+      background-color: rgba(18, 18, 18, 0.88);
+      border: 1px solid #4d9e48;
+      color: #86efac;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.3;
+      pointer-events: none;
+    }
+
+    .character-preview-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .character-preview-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid #4d9e48;
+      background-color: rgba(46, 111, 43, 0.16);
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .character-preview-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .character-preview-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .character-preview-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .character-preview-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .character-preview-lvl {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background-color: rgba(77, 158, 72, 0.18);
+      border: 1px solid #4d9e48;
+      color: #86efac;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .character-preview-class {
+      font-size: 11px;
+      color: #4d9e48;
+      font-weight: 600;
     }
 
     .character-card:hover {
@@ -641,8 +727,8 @@
     }
 
     .xp-bar-track {
-      display: block;
-      height: 4px;
+      display: flex;
+      height: 6px;
       width: 100%;
       background-color: rgba(255, 255, 255, 0.1);
       border-radius: 999px;
@@ -654,8 +740,106 @@
       display: block;
       height: 100%;
       background-color: #4d9e48;
+      transition: width 0.5s ease;
+    }
+
+    .xp-bar-session {
+      display: block;
+      height: 100%;
+      background-color: #7dff6b;
+      box-shadow: 0 0 8px rgba(125, 255, 107, 0.6);
+      transition: width 0.5s ease;
+    }
+
+    .xp-bar-pending {
+      display: block;
+      height: 100%;
+      background-color: rgba(125, 255, 107, 0.35);
+      animation: livePulse 1.4s ease-in-out infinite;
+      transition: width 0.9s linear;
+    }
+
+    .xp-status-pill {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 1px 6px;
       border-radius: 999px;
-      transition: width 300ms ease;
+      font-size: 10px;
+      font-weight: 600;
+      color: #86efac;
+      background-color: rgba(77, 158, 72, 0.16);
+      border: 1px solid rgba(77, 158, 72, 0.4);
+      white-space: nowrap;
+    }
+
+    .xp-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 10px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .xp-session-badge {
+      color: #7dff6b;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .rank-table-wrap {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 8px;
+    }
+
+    .rank-table-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .rank-table-list {
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 4px;
+    }
+
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    .rank-row.current {
+      border-color: #4d9e48;
+      background-color: rgba(77, 158, 72, 0.16);
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    .stream-xp-mini {
+      margin: 0 12px 10px 12px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background-color: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
     }
 
     .profile-top-btn {
@@ -1438,6 +1622,10 @@
         <span id="profileModalXpFill" class="xp-bar-fill" style="width: 0%;"></span>
       </span>
     </div>
+    <div class="rank-table-wrap">
+      <div class="rank-table-title">Ranks e Requisitos</div>
+      <div id="profileRanksList" class="rank-table-list"></div>
+    </div>
     <div style="display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle);">
       <button id="profileRefreshBtn" type="button" class="btn-primary" style="flex: 1; height: 34px; font-size: 12px;">Atualizar perfil</button>
       <button id="profileLogoutBtn" type="button" class="btn-danger" style="height: 34px; padding: 0 14px; font-size: 12px;">Sair</button>
@@ -1511,6 +1699,25 @@
           <span class="form-label" style="margin-bottom: 0;">Character Select</span>
           <span id="characterSelectedLabel" class="character-selected-label">Class: Plague Doctor</span>
         </div>
+        <div id="characterPreviewCard" class="character-preview-card">
+          <div class="character-preview-avatar">
+            <img id="characterPreviewImg" src="./avatars/plague-doctor.png" alt="Plague Doctor" />
+          </div>
+          <div class="character-preview-info">
+            <div class="character-preview-top">
+              <span id="characterPreviewName" class="character-preview-name">Jogador</span>
+              <span id="characterPreviewLvl" class="character-preview-lvl">Lvl 0</span>
+            </div>
+            <div id="characterPreviewClass" class="character-preview-class">Plague Doctor</div>
+            <span class="xp-bar-track" style="height: 5px; margin-top: 5px;">
+              <span id="characterPreviewXpBase" class="xp-bar-fill" style="width: 0%;"></span>
+              <span id="characterPreviewXpSession" class="xp-bar-session" style="width: 0%;"></span>
+            </span>
+            <div class="xp-meta-row" style="margin-top: 2px;">
+              <span id="characterPreviewXpText" class="mono">0 / 100 XP</span>
+            </div>
+          </div>
+        </div>
         <div id="characterGrid" class="character-grid" role="radiogroup" aria-label="Character Select"></div>
       </div>
 
@@ -1570,7 +1777,7 @@
           <span>Qualidade da transmissão</span>
         </div>
         <select id="profileSelect" class="profile-select" aria-label="Perfil de transmissão">
-          <option value="720p60" selected>720p · 60 fps · 20 Mbps</option>
+          <option value="720p60" selected>720p · 60 fps · 10 Mbps</option>
         </select>
 
         <button id="toggleStreamBtn" type="button" class="btn-primary broadcast-btn">
@@ -1603,6 +1810,20 @@
           <span id="participantCount" class="mono">0/6</span>
         </div>
         <div id="participantList" class="participant-list"></div>
+      </div>
+
+      <div id="streamXpMini" class="stream-xp-mini">
+        <div class="xp-meta-row" style="margin-top: 0; margin-bottom: 4px;">
+          <span id="streamXpMiniLevel" class="mono" style="color: #f4f4f5; font-weight: 600;">Lvl 0</span>
+          <span id="streamXpMiniText" class="mono">0 / 100 XP</span>
+          <span id="streamXpMiniGain" class="xp-session-badge hidden">+0 XP</span>
+        </div>
+        <span class="xp-bar-track" style="margin-top: 0;">
+          <span id="streamXpMiniBase" class="xp-bar-fill" style="width: 0%;"></span>
+          <span id="streamXpMiniSession" class="xp-bar-session" style="width: 0%;"></span>
+          <span id="streamXpMiniPending" class="xp-bar-pending" style="width: 0%;"></span>
+        </span>
+        <div id="streamXpMiniCountdown" class="xp-meta-row" style="margin-top: 4px; color: #86efac; font-family: var(--font-mono);"></div>
       </div>
 
       <div class="sidebar-footer">
@@ -1769,8 +1990,23 @@
       const MAX_PARTICIPANTS = 6;
 
       const PROFILES = {
-        '720p60': { width: 1280, height: 720, fps: 60, maxBitrate: 20000000, label: '720p 60fps 20Mbps' }
+        '720p60': { width: 1280, height: 720, fps: 60, maxBitrate: 10000000, label: '720p 60fps 10Mbps' }
       };
+
+      const RANKS_TABLE = [
+        { level: 0, title: 'Iniciante', xp: '0 XP' },
+        { level: 1, title: 'Espectador', xp: '100 XP' },
+        { level: 2, title: 'Aprendiz', xp: '400 XP' },
+        { level: 3, title: 'Vigia', xp: '900 XP' },
+        { level: 4, title: 'Caçador', xp: '1.600 XP' },
+        { level: 5, title: 'Arauto', xp: '2.500 XP' },
+        { level: 6, title: 'Carrasco', xp: '3.600 XP' },
+        { level: 7, title: 'Espectro', xp: '4.900 XP' },
+        { level: 8, title: 'Lâmina Sombria', xp: '6.400 XP' },
+        { level: 9, title: 'Senhor da Névoa', xp: '8.100 XP' },
+        { level: 10, title: 'Lorde do Abismo', xp: '10.000 XP' },
+        { level: 20, title: 'Lendário / Máximo', xp: '40.000 XP' }
+      ];
 
       const PEER_OPTIONS = {
         debug: 0,
@@ -1792,6 +2028,14 @@
         session: null,
         xp: 0,
         level: 0,
+        sessionStartXp: null,
+        sessionGainedXp: 0,
+        sessionXpResetTimer: null,
+        xpCycleSecondsLeft: 300,
+        xpMode: null,
+        xpPendingAmount: 0,
+        xpStatus: 'idle',
+        xpAwardInFlight: false,
         streamXpTimer: null,
         streamTitle: '',
         streamIcon: null,
@@ -1846,6 +2090,14 @@
         profileModalClassLevel: document.getElementById('profileModalClassLevel'),
         profileModalXpText: document.getElementById('profileModalXpText'),
         profileModalXpFill: document.getElementById('profileModalXpFill'),
+        streamXpMini: document.getElementById('streamXpMini'),
+        streamXpMiniLevel: document.getElementById('streamXpMiniLevel'),
+        streamXpMiniText: document.getElementById('streamXpMiniText'),
+        streamXpMiniGain: document.getElementById('streamXpMiniGain'),
+        streamXpMiniBase: document.getElementById('streamXpMiniBase'),
+        streamXpMiniSession: document.getElementById('streamXpMiniSession'),
+        streamXpMiniPending: document.getElementById('streamXpMiniPending'),
+        streamXpMiniCountdown: document.getElementById('streamXpMiniCountdown'),
         profileRefreshBtn: document.getElementById('profileRefreshBtn'),
         profileLogoutBtn: document.getElementById('profileLogoutBtn'),
         authScreen: document.getElementById('authScreen'),
@@ -1992,11 +2244,86 @@
         return meta.user_name || meta.full_name || meta.name || session?.user?.email || 'Discord';
       }
 
+      function formatXpCountdown(secs) {
+        const s = Math.max(0, Math.floor(Number(secs) || 0));
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${mm}:${ss}`;
+      }
+
+      function computeXpBar(xpVal, levelVal, includeSession) {
+        const level = Number.isFinite(Number(levelVal)) ? Math.max(0, Number(levelVal)) : 0;
+        const xp = Number.isFinite(Number(xpVal)) ? Math.max(0, Number(xpVal)) : 0;
+        const prevLevelXp = level * level * 100;
+        const nextLevelXp = (level + 1) * (level + 1) * 100;
+        const range = Math.max(1, nextLevelXp - prevLevelXp);
+        const totalPct = Math.min(100, Math.max(0, ((xp - prevLevelXp) / range) * 100));
+        let basePct = totalPct;
+        let sessionPct = 0;
+        let pendingPct = 0;
+        const gained = includeSession ? Math.max(0, Number(state.sessionGainedXp) || 0) : 0;
+
+        if (includeSession && state.sessionStartXp !== null && gained > 0) {
+          const baseXpInLevel = state.sessionStartXp < prevLevelXp
+            ? 0
+            : Math.max(0, Math.min(nextLevelXp, state.sessionStartXp) - prevLevelXp);
+          basePct = Math.min(100, Math.max(0, (baseXpInLevel / range) * 100));
+          sessionPct = Math.max(0, totalPct - basePct);
+        }
+
+        if (includeSession && state.xpMode !== null && state.xpPendingAmount > 0) {
+          const elapsed = Math.max(0, Math.min(300, 300 - state.xpCycleSecondsLeft));
+          const rawPending = (elapsed / 300) * (state.xpPendingAmount / range) * 100;
+          pendingPct = Math.min(Math.max(0, 100 - totalPct), Math.max(0, rawPending));
+        }
+
+        return { level, xp, prevLevelXp, nextLevelXp, basePct, sessionPct, pendingPct, totalPct, gained };
+      }
+
+      function renderStreamXpMini() {
+        if (!dom.streamXpMini) return;
+        dom.streamXpMini.classList.remove('hidden');
+        const info = computeXpBar(state.xp, state.level, true);
+        if (dom.streamXpMiniLevel) dom.streamXpMiniLevel.textContent = `Lvl ${info.level}`;
+        if (dom.streamXpMiniText) dom.streamXpMiniText.textContent = `${info.xp} / ${info.nextLevelXp} XP`;
+        if (dom.streamXpMiniBase) dom.streamXpMiniBase.style.width = `${info.basePct.toFixed(1)}%`;
+        if (dom.streamXpMiniSession) dom.streamXpMiniSession.style.width = `${info.sessionPct.toFixed(1)}%`;
+        if (dom.streamXpMiniPending) dom.streamXpMiniPending.style.width = `${info.pendingPct.toFixed(1)}%`;
+        if (dom.streamXpMiniGain) {
+          dom.streamXpMiniGain.textContent = `+${info.gained} XP`;
+          dom.streamXpMiniGain.classList.toggle('hidden', info.gained <= 0);
+        }
+        if (dom.streamXpMiniCountdown) {
+          if (state.xpMode !== null && state.xpPendingAmount > 0) {
+            const modeLabel = state.xpMode === 'watching' ? 'Assistindo' : 'Transmitindo';
+            dom.streamXpMiniCountdown.textContent = `${modeLabel} · Próximo +${state.xpPendingAmount} XP em ${formatXpCountdown(state.xpCycleSecondsLeft)}`;
+          } else {
+            dom.streamXpMiniCountdown.textContent = 'Pronto para ganhar XP';
+          }
+        }
+      }
+
+      function renderRanksTable(currentLevel) {
+        const listEl = document.getElementById('profileRanksList');
+        if (!listEl) return;
+        const lvl = Number.isFinite(Number(currentLevel)) ? Math.max(0, Number(currentLevel)) : 0;
+        listEl.innerHTML = '';
+        for (const r of RANKS_TABLE) {
+          const isCurrent = lvl === r.level;
+          const row = document.createElement('div');
+          row.className = `rank-row${isCurrent ? ' current' : ''}`;
+          row.innerHTML = `<span>Lvl ${r.level} — ${escapeHtml(r.title)}</span><span class="mono">${escapeHtml(r.xp)}</span>`;
+          listEl.appendChild(row);
+        }
+      }
+
       function renderProfileUI() {
         if (!dom.profileTopBtn) return;
         if (!state.session) {
           dom.profileTopBtn.classList.add('hidden');
           dom.profileModal?.classList.add('hidden');
+          renderRanksTable(state.level);
+        renderStreamXpMini();
           return;
         }
         dom.profileTopBtn.classList.remove('hidden');
@@ -2014,14 +2341,17 @@
         }
         const av = getValidAvatar(state.avatar);
         const classLabel = AVATAR_LABELS[av] || 'Plague Doctor';
-        const level = Number.isFinite(Number(state.level)) ? Math.max(0, Number(state.level)) : 0;
-        const xp = Number.isFinite(Number(state.xp)) ? Math.max(0, Number(state.xp)) : 0;
-        const prevLevelXp = level * level * 100;
-        const nextLevelXp = (level + 1) * (level + 1) * 100;
-        const pct = Math.min(100, Math.max(0, ((xp - prevLevelXp) / (nextLevelXp - prevLevelXp)) * 100));
-        if (dom.profileModalClassLevel) dom.profileModalClassLevel.textContent = `${classLabel} · Lvl ${level}`;
-        if (dom.profileModalXpText) dom.profileModalXpText.textContent = `${xp} / ${nextLevelXp} XP`;
-        if (dom.profileModalXpFill) dom.profileModalXpFill.style.width = `${pct.toFixed(1)}%`;
+        const info = computeXpBar(state.xp, state.level, true);
+        if (dom.profileModalClassLevel) dom.profileModalClassLevel.textContent = `${classLabel} · Lvl ${info.level}`;
+        if (dom.profileModalXpText) {
+          dom.profileModalXpText.innerHTML = `${info.xp} / ${info.nextLevelXp} XP${info.gained > 0 ? ` <span class="xp-session-badge">+${info.gained} XP</span>` : ''}`;
+        }
+        if (dom.profileModalXpFill) {
+          dom.profileModalXpFill.parentElement.innerHTML = `<span id="profileModalXpFill" class="xp-bar-fill" style="width: ${info.basePct.toFixed(1)}%;"></span><span class="xp-bar-session" style="width: ${info.sessionPct.toFixed(1)}%;"></span><span class="xp-bar-pending" style="width: ${info.pendingPct.toFixed(1)}%;"></span>`;
+          dom.profileModalXpFill = document.getElementById('profileModalXpFill');
+        }
+        renderRanksTable(state.level);
+        renderStreamXpMini();
       }
 
       function showAuthScreen(errorMsg = '') {
@@ -2040,10 +2370,14 @@
         dom.authScreen.classList.add('hidden');
         dom.workspaceScreen.classList.add('hidden');
         dom.lobbyScreen.classList.remove('hidden');
+        renderCharacterSelect();
         renderProfileUI();
         if (dom.authError) {
           dom.authError.textContent = '';
           dom.authError.classList.add('hidden');
+        }
+        if (state.session) {
+          syncRpgProfile();
         }
       }
 
@@ -2157,6 +2491,7 @@
             me.xp = state.xp;
             me.level = state.level;
           }
+          renderCharacterSelect();
           renderProfileUI();
           sendCurrentPresence();
           broadcastDataToPeers({
@@ -2177,6 +2512,62 @@
         }
       }
 
+      function resolveXpActivity() {
+        if (state.isStreaming) {
+          const hasViewers = state.outgoingCalls.size > 0 || state.peers.size > 1;
+          return hasViewers
+            ? { mode: 'stream_viewers', amount: 50, status: 'streaming' }
+            : { mode: 'stream_solo', amount: 25, status: 'streaming' };
+        }
+        if (state.focusedPeerId && state.focusedPeerId !== state.myPeerId && state.remoteStreams.has(state.focusedPeerId)) {
+          return { mode: 'watching', amount: 25, status: 'watching' };
+        }
+        return { mode: null, amount: 0, status: 'idle' };
+      }
+
+      function updateXpMode() {
+        const next = resolveXpActivity();
+        const prevStatus = state.xpStatus;
+        const wasIdle = state.xpMode === null;
+        state.xpMode = next.mode;
+        state.xpPendingAmount = next.amount;
+        state.xpStatus = next.status;
+
+        const me = state.peers.get(state.myPeerId);
+        if (me) me.xpStatus = state.xpStatus;
+
+        if (next.mode === null) {
+          stopStreamXpLoop();
+          state.xpCycleSecondsLeft = 300;
+        } else if (wasIdle || !state.streamXpTimer) {
+          state.xpCycleSecondsLeft = 300;
+          if (state.sessionStartXp === null) {
+            state.sessionStartXp = state.xp;
+            state.sessionGainedXp = 0;
+          }
+          startStreamXpLoop();
+        }
+
+        if (prevStatus !== state.xpStatus) {
+          sendCurrentPresence();
+          broadcastDataToPeers({
+            type: 'stream-state',
+            peerId: state.myPeerId,
+            name: state.displayName,
+            avatar: getValidAvatar(state.avatar),
+            level: state.level,
+            xp: state.xp,
+            xpStatus: state.xpStatus,
+            isStreaming: state.isStreaming,
+            hasAudio: state.localHasAudio,
+            streamTitle: state.streamTitle,
+            streamIcon: state.streamIcon
+          });
+        }
+        renderRanksTable(state.level);
+        renderStreamXpMini();
+      }
+
       function stopStreamXpLoop() {
         if (state.streamXpTimer) {
           clearInterval(state.streamXpTimer);
@@ -2187,48 +2578,82 @@
       function startStreamXpLoop() {
         stopStreamXpLoop();
         state.streamXpTimer = setInterval(async () => {
-          if (!state.isStreaming || !supabaseClient || !state.session) return;
-          const hasViewers = state.outgoingCalls.size > 0 || state.peers.size > 1;
-          const amount = hasViewers ? 50 : 25;
+          if (!supabaseClient || !state.session) return;
+          const next = resolveXpActivity();
+          if (next.mode === null) {
+            updateXpMode();
+            return;
+          }
+          state.xpMode = next.mode;
+          state.xpPendingAmount = next.amount;
+          state.xpStatus = next.status;
+
+          if (state.xpCycleSecondsLeft > 0) {
+            state.xpCycleSecondsLeft -= 1;
+            renderRanksTable(state.level);
+        renderStreamXpMini();
+            if (dom.profileModal && !dom.profileModal.classList.contains('hidden')) {
+              renderProfileUI();
+            }
+            return;
+          }
+
+          if (state.xpAwardInFlight) return;
+          state.xpAwardInFlight = true;
+          const amount = state.xpPendingAmount;
           const prevLevel = state.level;
 
           try {
             const { data, error } = await supabaseClient.rpc('add_auth_stream_xp', {
               p_amount: amount
             });
-            if (error || !data) return;
-            const row = Array.isArray(data) ? data[0] : data;
-            if (!row) return;
-            const newXp = Number.isFinite(Number(row.xp)) ? Math.max(0, Number(row.xp)) : state.xp;
-            const newLevel = Number.isFinite(Number(row.level)) ? Math.max(0, Number(row.level)) : state.level;
-            state.xp = newXp;
-            state.level = newLevel;
+            if (!error && data) {
+              const row = Array.isArray(data) ? data[0] : data;
+              if (row) {
+                const newXp = Number.isFinite(Number(row.xp)) ? Math.max(0, Number(row.xp)) : state.xp;
+                const newLevel = Number.isFinite(Number(row.level)) ? Math.max(0, Number(row.level)) : state.level;
+                state.xp = newXp;
+                state.level = newLevel;
+                if (state.sessionStartXp === null) {
+                  state.sessionStartXp = Math.max(0, newXp - amount);
+                }
+                state.sessionGainedXp = Math.max(0, newXp - state.sessionStartXp);
 
-            const me = state.peers.get(state.myPeerId);
-            if (me) {
-              me.xp = state.xp;
-              me.level = state.level;
-            }
-            sendCurrentPresence();
-            broadcastDataToPeers({
-              type: 'stream-state',
-              peerId: state.myPeerId,
-              name: state.displayName,
-              avatar: getValidAvatar(state.avatar),
-              level: state.level,
-              xp: state.xp,
-              isStreaming: state.isStreaming,
-              hasAudio: state.localHasAudio,
-              streamTitle: state.streamTitle,
-              streamIcon: state.streamIcon
-            });
-            renderParticipants();
+                const me = state.peers.get(state.myPeerId);
+                if (me) {
+                  me.xp = state.xp;
+                  me.level = state.level;
+                  me.xpStatus = state.xpStatus;
+                }
+                renderProfileUI();
+                sendCurrentPresence();
+                broadcastDataToPeers({
+                  type: 'stream-state',
+                  peerId: state.myPeerId,
+                  name: state.displayName,
+                  avatar: getValidAvatar(state.avatar),
+                  level: state.level,
+                  xp: state.xp,
+                  xpStatus: state.xpStatus,
+                  isStreaming: state.isStreaming,
+                  hasAudio: state.localHasAudio,
+                  streamTitle: state.streamTitle,
+                  streamIcon: state.streamIcon
+                });
+                renderParticipants();
 
-            if (newLevel > prevLevel) {
-              showToast(`Level Up! Você alcançou o Lvl ${newLevel}`);
+                showToast(`+${amount} XP ganho!`);
+                if (newLevel > prevLevel) {
+                  showToast(`Level Up! Você alcançou o Lvl ${newLevel}`);
+                }
+              }
             }
           } catch (_) {}
-        }, 300000);
+          state.xpCycleSecondsLeft = 300;
+          state.xpAwardInFlight = false;
+          renderRanksTable(state.level);
+        renderStreamXpMini();
+        }, 1000);
       }
 
       function sendCurrentPresence() {
@@ -2239,6 +2664,7 @@
               avatar: getValidAvatar(state.avatar),
               level: state.level,
               xp: state.xp,
+              xpStatus: state.xpStatus || 'idle',
               streamTitle: state.isStreaming ? (cleanStreamTitle(state.streamTitle) || null) : null,
               streamIcon: state.isStreaming ? getSafeIcon(state.streamIcon) : null
             })).catch(() => {});
@@ -2249,26 +2675,48 @@
       function renderCharacterSelect() {
         const grid = document.getElementById('characterGrid');
         const label = document.getElementById('characterSelectedLabel');
-        if (!grid) return;
+        const previewImg = document.getElementById('characterPreviewImg');
+        const previewName = document.getElementById('characterPreviewName');
+        const previewLvl = document.getElementById('characterPreviewLvl');
+        const previewClass = document.getElementById('characterPreviewClass');
+        const previewXpBase = document.getElementById('characterPreviewXpBase');
+        const previewXpSession = document.getElementById('characterPreviewXpSession');
+        const previewXpText = document.getElementById('characterPreviewXpText');
+
         const current = getValidAvatar(state.avatar);
         state.avatar = current;
-        const currentObj = AVATARS.find((a) => a.id === current);
-        if (label && currentObj) label.textContent = `Class: ${currentObj.label}`;
+        const currentObj = AVATARS.find((a) => a.id === current) || AVATARS[0];
+        const xpInfo = computeXpBar(state.xp, state.level, true);
+        const nick = state.displayName || dom.displayNameInput?.value?.trim() || (state.session ? getDiscordHandle(state.session) : 'Jogador');
 
+        if (label && currentObj) label.textContent = `Class: ${currentObj.label}`;
+        if (previewImg && currentObj) {
+          previewImg.src = `./avatars/${currentObj.id}.png`;
+          previewImg.alt = currentObj.label;
+        }
+        if (previewName) previewName.textContent = nick;
+        if (previewLvl) previewLvl.textContent = `Lvl ${xpInfo.level}`;
+        if (previewClass && currentObj) previewClass.textContent = currentObj.label;
+        if (previewXpBase) previewXpBase.style.width = `${xpInfo.basePct.toFixed(1)}%`;
+        if (previewXpSession) previewXpSession.style.width = `${xpInfo.sessionPct.toFixed(1)}%`;
+        if (previewXpText) previewXpText.textContent = `${xpInfo.xp} / ${xpInfo.nextLevelXp} XP`;
+
+        if (!grid) return;
         grid.innerHTML = '';
         for (const av of AVATARS) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `character-card${av.id === current ? ' selected' : ''}`;
-          btn.title = av.label;
+          btn.title = `${av.label} · Lvl ${xpInfo.level}`;
           btn.setAttribute('role', 'radio');
           btn.setAttribute('aria-checked', String(av.id === current));
           btn.setAttribute('aria-label', av.label);
-          btn.innerHTML = `<img src="./avatars/${av.id}.png" alt="${escapeHtml(av.label)}" />`;
+          btn.innerHTML = `<img src="./avatars/${av.id}.png" alt="${escapeHtml(av.label)}" />${av.id === current ? `<span class="character-lvl-tag">Lvl ${xpInfo.level}</span>` : ''}`;
           btn.addEventListener('click', () => {
             state.avatar = av.id;
             localStorage.setItem(STORAGE_KEYS.avatar, av.id);
             renderCharacterSelect();
+            renderProfileUI();
             syncRpgProfile();
           });
           grid.appendChild(btn);
@@ -2752,6 +3200,7 @@
               avatar: getValidAvatar(msg.avatar, prev.avatar || null),
               level: Number.isFinite(Number(msg.level)) ? Math.max(0, Number(msg.level)) : (prev.level || 0),
               xp: Number.isFinite(Number(msg.xp)) ? Math.max(0, Number(msg.xp)) : (prev.xp || 0),
+              xpStatus: typeof msg.xpStatus === 'string' ? msg.xpStatus : (msg.isStreaming ? 'streaming' : (prev.xpStatus || 'idle')),
               isStreaming: Boolean(msg.isStreaming),
               hasAudio: Boolean(msg.hasAudio),
               streamTitle: typeof msg.streamTitle === 'string' ? cleanStreamTitle(msg.streamTitle) : (prev.streamTitle || ''),
@@ -3295,6 +3744,14 @@
         state.localHasAudio = hasAudio;
         state.localAudioCustomActive = customAudioSelected;
         state.isStreaming = true;
+        if (state.sessionXpResetTimer) {
+          clearTimeout(state.sessionXpResetTimer);
+          state.sessionXpResetTimer = null;
+        }
+        state.sessionStartXp = state.xp;
+        state.sessionGainedXp = 0;
+        renderRanksTable(state.level);
+        renderStreamXpMini();
         state.streamTitle = pickedSourceTitle || cleanStreamTitle(videoTrack.label) || '';
         state.streamIcon = pickedSourceIcon;
         sendCurrentPresence();
@@ -3463,7 +3920,23 @@
       function stopBroadcast() {
         if (!state.isStreaming && !state.localStream) return;
         stopStreamXpLoop();
+        state.xpMode = null;
+        state.xpPendingAmount = 0;
+        state.xpStatus = 'idle';
         state.isStreaming = false;
+        if (state.sessionGainedXp > 0) {
+          showToast(`Sessão encerrada: +${state.sessionGainedXp} XP ganhos`);
+        }
+        if (state.sessionXpResetTimer) clearTimeout(state.sessionXpResetTimer);
+        state.sessionXpResetTimer = setTimeout(() => {
+          state.sessionStartXp = null;
+          state.sessionGainedXp = 0;
+          state.sessionXpResetTimer = null;
+          renderProfileUI();
+          renderParticipants();
+        }, 10000);
+        renderRanksTable(state.level);
+        renderStreamXpMini();
         state.localHasAudio = false;
         state.localAudioCustomActive = false;
 
@@ -3739,6 +4212,7 @@
           dom.focusedName.textContent = 'Nenhuma transmissão selecionada';
           dom.streamTelemetry.textContent = '';
           stopTelemetryLoop();
+          updateXpMode();
           renderParticipants();
           renderStreamSwitcher();
           renderEmptyStage();
@@ -3762,6 +4236,7 @@
         dom.mainVideo.play().catch(() => {});
         updatePlayerOverlayAndMeta();
         startTelemetryLoop();
+        updateXpMode();
         renderParticipants();
         renderStreamSwitcher();
       }
@@ -3910,12 +4385,12 @@
           const initial = (p.name || '?').trim().charAt(0).toUpperCase();
           const validAvatar = getValidAvatar(p.avatar, null);
           const classLabel = validAvatar ? AVATAR_LABELS[validAvatar] : '';
-          const level = Number.isFinite(Number(p.level)) ? Math.max(0, Number(p.level)) : 0;
-          const xp = Number.isFinite(Number(p.xp)) ? Math.max(0, Number(p.xp)) : 0;
-          const prevLevelXp = level * level * 100;
-          const nextLevelXp = (level + 1) * (level + 1) * 100;
-          const pct = Math.min(100, Math.max(0, ((xp - prevLevelXp) / (nextLevelXp - prevLevelXp)) * 100));
-          const classAndLevel = classLabel ? `${classLabel} · Lvl ${level}` : `Lvl ${level}`;
+          const xpInfo = computeXpBar(p.xp, p.level, isMe);
+          const classAndLevel = classLabel ? `${classLabel} · Lvl ${xpInfo.level}` : `Lvl ${xpInfo.level}`;
+          const peerXpStatus = isMe ? state.xpStatus : (p.xpStatus || (isLive ? 'streaming' : 'idle'));
+          const xpStatusBadgeHtml = peerXpStatus === 'streaming'
+            ? '<span class="xp-status-pill">Transmitindo · +XP</span>'
+            : (peerXpStatus === 'watching' ? '<span class="xp-status-pill">Assistindo · +XP</span>' : '');
           const avatarHtml = validAvatar
             ? `<img class="avatar-img" src="./avatars/${validAvatar}.png" alt="${escapeHtml(classLabel)}" title="${escapeHtml(classLabel)}" />`
             : escapeHtml(initial);
@@ -3951,9 +4426,16 @@
                 <span class="participant-text" style="min-width: 0; overflow: hidden;">
                   <span class="participant-name" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
                   <span class="participant-class" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(classAndLevel)}</span>
-                  <span class="xp-bar-track" title="${xp} / ${nextLevelXp} XP">
-                    <span class="xp-bar-fill" style="width: ${pct.toFixed(1)}%;"></span>
+                  <span class="xp-bar-track" title="${xpInfo.xp} / ${xpInfo.nextLevelXp} XP">
+                    <span class="xp-bar-fill" style="width: ${xpInfo.basePct.toFixed(1)}%;"></span>
+                    <span class="xp-bar-session" style="width: ${xpInfo.sessionPct.toFixed(1)}%;"></span>
+                    <span class="xp-bar-pending" style="width: ${xpInfo.pendingPct.toFixed(1)}%;"></span>
                   </span>
+                  <span class="xp-meta-row">
+                    <span class="mono">${xpInfo.xp} / ${xpInfo.nextLevelXp} XP</span>
+                    ${xpInfo.gained > 0 ? `<span class="xp-session-badge">+${xpInfo.gained} XP</span>` : ''}
+                  </span>
+                  ${xpStatusBadgeHtml}
                 </span>
               </span>
               ${isFocused ? '<span class="focus-tag">Em foco</span>' : (isLive ? '<span class="watch-pill">Assistir</span>' : '')}
@@ -4434,6 +4916,9 @@
       initLobbyPresence();
 
       dom.discordLoginBtn?.addEventListener('click', handleDiscordLogin);
+      dom.displayNameInput?.addEventListener('input', () => {
+        renderCharacterSelect();
+      });
       dom.logoutBtn?.addEventListener('click', handleLogout);
       dom.profileLogoutBtn?.addEventListener('click', handleLogout);
       dom.profileTopBtn?.addEventListener('click', () => {
