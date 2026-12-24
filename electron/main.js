@@ -1,4 +1,4 @@
-import { app, BrowserWindow, desktopCapturer, ipcMain, Menu, nativeImage, session, Tray } from 'electron';
+import { app, BrowserWindow, desktopCapturer, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron';
 import updaterPkg from 'electron-updater';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
@@ -226,6 +226,14 @@ function createWindow() {
     stopActiveAudioCapture();
   });
 
+  mainWindow.webContents.on('did-finish-load', () => {
+    if (pendingAuthUrl) {
+      const urlToSend = pendingAuthUrl;
+      pendingAuthUrl = null;
+      mainWindow.webContents.send('auth:callback', urlToSend);
+    }
+  });
+
   mainWindow.on('close', (event) => {
     if (!isQuitting && !isQuittingForUpdate && appSettings.minimizeToTray) {
       event.preventDefault();
@@ -421,17 +429,54 @@ ipcMain.handle('install-update', () => {
   return { ok: true };
 });
 
+let pendingAuthUrl = null;
+
+function dispatchAuthCallback(url) {
+  if (typeof url !== 'string' || !url.startsWith('abysslive://')) return;
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+    mainWindow.webContents.send('auth:callback', url);
+  } else {
+    pendingAuthUrl = url;
+  }
+}
+
+if (process.defaultApp && process.argv.length >= 2) {
+  app.setAsDefaultProtocolClient('abysslive', process.execPath, [path.resolve(process.argv[1])]);
+} else {
+  app.setAsDefaultProtocolClient('abysslive');
+}
+
+ipcMain.handle('shell:open-external', async (_event, url) => {
+  if (typeof url === 'string' && url.startsWith('https://')) {
+    await shell.openExternal(url);
+    return { ok: true };
+  }
+  return { ok: false, error: 'URL inválida.' };
+});
+
 const gotTheLock = app.requestSingleInstanceLock();
 
 if (!gotTheLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, commandLine) => {
+    const authArg = Array.isArray(commandLine) ? commandLine.find((arg) => typeof arg === 'string' && arg.startsWith('abysslive://')) : null;
+    if (authArg) {
+      dispatchAuthCallback(authArg);
+    }
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       if (!mainWindow.isVisible()) mainWindow.show();
       mainWindow.focus();
     }
+  });
+
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    dispatchAuthCallback(url);
   });
 
   app.whenReady().then(() => {

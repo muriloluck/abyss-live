@@ -31,5 +31,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onUpdateDownloaded: (callback) => subscribe('update-downloaded', callback),
   onUpdateError: (callback) => subscribe('update-error', callback),
   onBeforeQuit: (callback) => subscribe('app:before-quit', callback),
-  notifyQuitReady: () => ipcRenderer.send('app:quit-ready')
+  notifyQuitReady: () => ipcRenderer.send('app:quit-ready'),
+  openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
+  onAuthCallback: (callback) => subscribe('auth:callback', callback)
 });

@@ -640,6 +640,96 @@
       text-overflow: ellipsis;
     }
 
+    .xp-bar-track {
+      display: block;
+      height: 4px;
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .xp-bar-fill {
+      display: block;
+      height: 100%;
+      background-color: #4d9e48;
+      border-radius: 999px;
+      transition: width 300ms ease;
+    }
+
+    .profile-top-btn {
+      position: fixed;
+      top: 10px;
+      right: 108px;
+      z-index: 10000;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 33px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background-color: #27272c;
+      border: 1px solid #3a3a44;
+      color: #f4f4f5;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .profile-top-btn:hover {
+      border-color: #4d9e48;
+      background-color: #2f332e;
+    }
+
+    .profile-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #4d9e48;
+      flex-shrink: 0;
+    }
+
+    .profile-modal {
+      position: fixed;
+      top: 62px;
+      right: 18px;
+      z-index: 10001;
+      width: min(360px, calc(100vw - 36px));
+      padding: 18px;
+      border-radius: 12px;
+      background-color: #18181b;
+      border: 1px solid #2a2a30;
+      color: #f4f4f5;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .profile-modal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .profile-discord-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background-color: rgba(77, 158, 72, 0.16);
+      border: 1px solid #4d9e48;
+      color: #86efac;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
     .participant-item.clickable:hover {
       background-color: var(--bg-hover);
     }
@@ -1309,9 +1399,86 @@
   </style>
 </head>
 <body>
-  <!-- Tela de Entrada / Sala -->
-  <main id="lobbyScreen" class="lobby-screen">
-    <section class="lobby-card" aria-label="Entrar ou criar sala">
+  <!-- Botão e Modal de Perfil (Discord Conectado) -->
+  <button id="profileTopBtn" type="button" class="profile-top-btn hidden" title="Perfil conectado via Discord">
+    <span class="profile-status-dot" aria-hidden="true"></span>
+    <span id="profileTopLabel">Perfil</span>
+  </button>
+
+  <section id="profileModal" class="profile-modal hidden" role="dialog" aria-label="Perfil Discord">
+    <div class="profile-modal-row">
+      <strong style="font-size: 14px; color: var(--text-primary);">Perfil</strong>
+      <span class="profile-discord-badge">
+        <span class="profile-status-dot" aria-hidden="true"></span>
+        <span>Conectado via Discord</span>
+      </span>
+    </div>
+    <div class="profile-modal-row">
+      <span>Conta Discord</span>
+      <strong id="profileModalDiscord" style="color: var(--text-primary);">-</strong>
+    </div>
+    <div class="profile-modal-row">
+      <span>User ID</span>
+      <span id="profileModalUserId" class="mono" style="color: var(--text-secondary);">-</span>
+    </div>
+    <div class="profile-modal-row" style="padding-top: 8px; border-top: 1px solid var(--border-subtle);">
+      <span>Nickname</span>
+      <strong id="profileModalNickname" style="color: var(--text-primary);">-</strong>
+    </div>
+    <div class="profile-modal-row">
+      <span>Classe / Nível</span>
+      <strong id="profileModalClassLevel" style="color: #4d9e48;">Plague Doctor · Lvl 0</strong>
+    </div>
+    <div>
+      <div class="profile-modal-row" style="margin-bottom: 4px;">
+        <span>Progresso de XP</span>
+        <span id="profileModalXpText" class="mono" style="color: var(--text-primary);">0 / 100 XP</span>
+      </div>
+      <span class="xp-bar-track" style="height: 6px; margin-top: 0;">
+        <span id="profileModalXpFill" class="xp-bar-fill" style="width: 0%;"></span>
+      </span>
+    </div>
+    <div style="display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle);">
+      <button id="profileRefreshBtn" type="button" class="btn-primary" style="flex: 1; height: 34px; font-size: 12px;">Atualizar perfil</button>
+      <button id="profileLogoutBtn" type="button" class="btn-danger" style="height: 34px; padding: 0 14px; font-size: 12px;">Sair</button>
+    </div>
+  </section>
+
+  <!-- Tela de Login Obrigatória (Discord OAuth) -->
+  <main id="authScreen" class="lobby-screen">
+    <section class="lobby-card" aria-label="Login obrigatório" style="text-align: center;">
+      <div class="brand-lockup" style="justify-content: center; margin-bottom: 18px;">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-primary);">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+        </div>
+        <div style="text-align: left;">
+          <h1 class="brand-title">Abyss Live</h1>
+          <p class="brand-subtitle">Transmissão direta de jogos e áudio via P2P</p>
+        </div>
+      </div>
+
+      <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 22px; line-height: 1.5;">
+        Faça login com sua conta do Discord para acessar os lobbies e salvar seu nível e XP.
+      </p>
+
+      <button id="discordLoginBtn" type="button" class="btn-primary" style="gap: 10px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.11 13.11 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.1.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
+        </svg>
+        <span>Entrar com Discord</span>
+      </button>
+
+      <div id="authError" class="lobby-error hidden" role="alert"></div>
+    </section>
+  </main>
+
+  <!-- Tela de Entrada / Sala (somente após login) -->
+  <main id="lobbyScreen" class="lobby-screen hidden">
+    <section class="lobby-card" aria-label="Entrar em lobby">
       <div class="brand-header">
         <div class="brand-lockup">
           <div class="brand-icon" aria-hidden="true">
@@ -1326,6 +1493,7 @@
             <p class="brand-subtitle">Transmissão direta de jogos e áudio via P2P</p>
           </div>
         </div>
+        <button id="logoutBtn" type="button" class="icon-btn danger" title="Encerrar sessão">Sair</button>
       </div>
 
       <div id="inviteBanner" class="invite-banner hidden">
@@ -1621,6 +1789,10 @@
         roomCode: '',
         displayName: '',
         avatar: DEFAULT_AVATAR,
+        session: null,
+        xp: 0,
+        level: 0,
+        streamXpTimer: null,
         streamTitle: '',
         streamIcon: null,
         myPeerId: '',
@@ -1665,6 +1837,21 @@
 
       // DOM Elements
       const dom = {
+        profileTopBtn: document.getElementById('profileTopBtn'),
+        profileTopLabel: document.getElementById('profileTopLabel'),
+        profileModal: document.getElementById('profileModal'),
+        profileModalDiscord: document.getElementById('profileModalDiscord'),
+        profileModalUserId: document.getElementById('profileModalUserId'),
+        profileModalNickname: document.getElementById('profileModalNickname'),
+        profileModalClassLevel: document.getElementById('profileModalClassLevel'),
+        profileModalXpText: document.getElementById('profileModalXpText'),
+        profileModalXpFill: document.getElementById('profileModalXpFill'),
+        profileRefreshBtn: document.getElementById('profileRefreshBtn'),
+        profileLogoutBtn: document.getElementById('profileLogoutBtn'),
+        authScreen: document.getElementById('authScreen'),
+        discordLoginBtn: document.getElementById('discordLoginBtn'),
+        authError: document.getElementById('authError'),
+        logoutBtn: document.getElementById('logoutBtn'),
         lobbyScreen: document.getElementById('lobbyScreen'),
         workspaceScreen: document.getElementById('workspaceScreen'),
         displayNameInput: document.getElementById('displayNameInput'),
@@ -1800,12 +1987,258 @@
         return `<span class="live-meta-inline">${iconHtml}<span>${text}</span></span>`;
       }
 
+      function getDiscordHandle(session) {
+        const meta = session?.user?.user_metadata || {};
+        return meta.user_name || meta.full_name || meta.name || session?.user?.email || 'Discord';
+      }
+
+      function renderProfileUI() {
+        if (!dom.profileTopBtn) return;
+        if (!state.session) {
+          dom.profileTopBtn.classList.add('hidden');
+          dom.profileModal?.classList.add('hidden');
+          return;
+        }
+        dom.profileTopBtn.classList.remove('hidden');
+        const handle = getDiscordHandle(state.session);
+        if (dom.profileTopLabel) {
+          dom.profileTopLabel.textContent = handle.startsWith('@') ? handle : `@${handle}`;
+        }
+        if (dom.profileModalDiscord) dom.profileModalDiscord.textContent = handle;
+        if (dom.profileModalUserId) {
+          const uid = state.session.user?.id || '';
+          dom.profileModalUserId.textContent = uid ? `${uid.slice(0, 8)}...` : '-';
+        }
+        if (dom.profileModalNickname) {
+          dom.profileModalNickname.textContent = state.displayName || dom.displayNameInput?.value?.trim() || handle;
+        }
+        const av = getValidAvatar(state.avatar);
+        const classLabel = AVATAR_LABELS[av] || 'Plague Doctor';
+        const level = Number.isFinite(Number(state.level)) ? Math.max(0, Number(state.level)) : 0;
+        const xp = Number.isFinite(Number(state.xp)) ? Math.max(0, Number(state.xp)) : 0;
+        const prevLevelXp = level * level * 100;
+        const nextLevelXp = (level + 1) * (level + 1) * 100;
+        const pct = Math.min(100, Math.max(0, ((xp - prevLevelXp) / (nextLevelXp - prevLevelXp)) * 100));
+        if (dom.profileModalClassLevel) dom.profileModalClassLevel.textContent = `${classLabel} · Lvl ${level}`;
+        if (dom.profileModalXpText) dom.profileModalXpText.textContent = `${xp} / ${nextLevelXp} XP`;
+        if (dom.profileModalXpFill) dom.profileModalXpFill.style.width = `${pct.toFixed(1)}%`;
+      }
+
+      function showAuthScreen(errorMsg = '') {
+        state.session = null;
+        renderProfileUI();
+        dom.workspaceScreen.classList.add('hidden');
+        dom.lobbyScreen.classList.add('hidden');
+        dom.authScreen.classList.remove('hidden');
+        if (dom.authError) {
+          dom.authError.textContent = errorMsg;
+          dom.authError.classList.toggle('hidden', !errorMsg);
+        }
+      }
+
+      function showLobbyScreen() {
+        dom.authScreen.classList.add('hidden');
+        dom.workspaceScreen.classList.add('hidden');
+        dom.lobbyScreen.classList.remove('hidden');
+        renderProfileUI();
+        if (dom.authError) {
+          dom.authError.textContent = '';
+          dom.authError.classList.add('hidden');
+        }
+      }
+
+      async function handleDiscordLogin() {
+        if (!supabaseClient) return;
+        if (dom.authError) dom.authError.classList.add('hidden');
+        if (dom.discordLoginBtn) dom.discordLoginBtn.disabled = true;
+        try {
+          const { data, error } = await supabaseClient.auth.signInWithOAuth({
+            provider: 'discord',
+            options: {
+              redirectTo: 'abysslive://auth/callback',
+              skipBrowserRedirect: true
+            }
+          });
+          if (error || !data?.url) {
+            showAuthScreen(error?.message || 'Não foi possível iniciar o login com Discord.');
+            return;
+          }
+          if (window.electronAPI && typeof window.electronAPI.openExternal === 'function') {
+            await window.electronAPI.openExternal(data.url);
+          } else {
+            window.open(data.url, '_blank', 'noopener,noreferrer');
+          }
+        } catch (err) {
+          showAuthScreen(err?.message || 'Erro ao abrir login com Discord.');
+        } finally {
+          if (dom.discordLoginBtn) dom.discordLoginBtn.disabled = false;
+        }
+      }
+
+      async function handleAuthCallback(callbackUrl) {
+        if (!supabaseClient || typeof callbackUrl !== 'string') return;
+        try {
+          const parsed = new URL(callbackUrl);
+          const code = parsed.searchParams.get('code');
+          if (code) {
+            const { data, error } = await supabaseClient.auth.exchangeCodeForSession(code);
+            if (error || !data?.session) {
+              showAuthScreen(error?.message || 'Falha ao validar sessão do Discord.');
+              return;
+            }
+            state.session = data.session;
+            showLobbyScreen();
+            await syncRpgProfile();
+            return;
+          }
+
+          const hash = parsed.hash ? parsed.hash.replace(/^#/, '') : '';
+          const hashParams = new URLSearchParams(hash);
+          const access_token = hashParams.get('access_token');
+          const refresh_token = hashParams.get('refresh_token');
+          if (access_token && refresh_token) {
+            const { data, error } = await supabaseClient.auth.setSession({ access_token, refresh_token });
+            if (error || !data?.session) {
+              showAuthScreen(error?.message || 'Falha ao ativar sessão do Discord.');
+              return;
+            }
+            state.session = data.session;
+            showLobbyScreen();
+            await syncRpgProfile();
+          }
+        } catch (err) {
+          showAuthScreen(err?.message || 'Callback de autenticação inválido.');
+        }
+      }
+
+      async function handleLogout() {
+        try {
+          stopStreamXpLoop();
+          if (state.isStreaming || state.localStream) {
+            stopBroadcast();
+          }
+          if (state.roomCode) {
+            leaveRoom();
+          }
+          untrackLobbyPresence();
+          if (supabaseClient) {
+            await supabaseClient.auth.signOut();
+          }
+        } catch (_) {}
+        state.xp = 0;
+        state.level = 0;
+        showAuthScreen();
+      }
+
+      async function syncRpgProfile() {
+        if (!supabaseClient || !state.session) return;
+        try {
+          const discordName =
+            state.session.user?.user_metadata?.full_name ||
+            state.session.user?.user_metadata?.name ||
+            state.session.user?.user_metadata?.user_name ||
+            'Jogador';
+          const { data, error } = await supabaseClient.rpc('get_or_create_auth_profile', {
+            p_nickname: state.displayName || dom.displayNameInput?.value?.trim() || discordName,
+            p_avatar: getValidAvatar(state.avatar)
+          });
+          if (error) {
+            showToast(`Erro ao carregar perfil/XP: ${error.message}`, true);
+            return;
+          }
+          if (!data) return;
+          const row = Array.isArray(data) ? data[0] : data;
+          if (!row) return;
+          if (Number.isFinite(Number(row.xp))) state.xp = Math.max(0, Number(row.xp));
+          if (Number.isFinite(Number(row.level))) state.level = Math.max(0, Number(row.level));
+
+          const me = state.peers.get(state.myPeerId);
+          if (me) {
+            me.xp = state.xp;
+            me.level = state.level;
+          }
+          renderProfileUI();
+          sendCurrentPresence();
+          broadcastDataToPeers({
+            type: 'stream-state',
+            peerId: state.myPeerId,
+            name: state.displayName,
+            avatar: getValidAvatar(state.avatar),
+            level: state.level,
+            xp: state.xp,
+            isStreaming: state.isStreaming,
+            hasAudio: state.localHasAudio,
+            streamTitle: state.streamTitle,
+            streamIcon: state.streamIcon
+          });
+          renderParticipants();
+        } catch (err) {
+          showToast(`Erro ao carregar perfil/XP: ${err?.message || 'falha desconhecida'}`, true);
+        }
+      }
+
+      function stopStreamXpLoop() {
+        if (state.streamXpTimer) {
+          clearInterval(state.streamXpTimer);
+          state.streamXpTimer = null;
+        }
+      }
+
+      function startStreamXpLoop() {
+        stopStreamXpLoop();
+        state.streamXpTimer = setInterval(async () => {
+          if (!state.isStreaming || !supabaseClient || !state.session) return;
+          const hasViewers = state.outgoingCalls.size > 0 || state.peers.size > 1;
+          const amount = hasViewers ? 50 : 25;
+          const prevLevel = state.level;
+
+          try {
+            const { data, error } = await supabaseClient.rpc('add_auth_stream_xp', {
+              p_amount: amount
+            });
+            if (error || !data) return;
+            const row = Array.isArray(data) ? data[0] : data;
+            if (!row) return;
+            const newXp = Number.isFinite(Number(row.xp)) ? Math.max(0, Number(row.xp)) : state.xp;
+            const newLevel = Number.isFinite(Number(row.level)) ? Math.max(0, Number(row.level)) : state.level;
+            state.xp = newXp;
+            state.level = newLevel;
+
+            const me = state.peers.get(state.myPeerId);
+            if (me) {
+              me.xp = state.xp;
+              me.level = state.level;
+            }
+            sendCurrentPresence();
+            broadcastDataToPeers({
+              type: 'stream-state',
+              peerId: state.myPeerId,
+              name: state.displayName,
+              avatar: getValidAvatar(state.avatar),
+              level: state.level,
+              xp: state.xp,
+              isStreaming: state.isStreaming,
+              hasAudio: state.localHasAudio,
+              streamTitle: state.streamTitle,
+              streamIcon: state.streamIcon
+            });
+            renderParticipants();
+
+            if (newLevel > prevLevel) {
+              showToast(`Level Up! Você alcançou o Lvl ${newLevel}`);
+            }
+          } catch (_) {}
+        }, 300000);
+      }
+
       function sendCurrentPresence() {
         try {
           if (presenceChannel && presenceSubscribed && activeTrackedLobbyId) {
             Promise.resolve(presenceChannel.track({
               lobbyId: activeTrackedLobbyId,
               avatar: getValidAvatar(state.avatar),
+              level: state.level,
+              xp: state.xp,
               streamTitle: state.isStreaming ? (cleanStreamTitle(state.streamTitle) || null) : null,
               streamIcon: state.isStreaming ? getSafeIcon(state.streamIcon) : null
             })).catch(() => {});
@@ -1836,6 +2269,7 @@
             state.avatar = av.id;
             localStorage.setItem(STORAGE_KEYS.avatar, av.id);
             renderCharacterSelect();
+            syncRpgProfile();
           });
           grid.appendChild(btn);
         }
@@ -1967,6 +2401,10 @@
 
       // Room Entry & PeerJS Signaling Mesh
       function enterRoom(targetRoomId) {
+        if (!state.session) {
+          showAuthScreen('Faça login com o Discord para entrar em um lobby.');
+          return;
+        }
         const idToJoin = targetRoomId || state.roomCode;
         console.log('[LOBBY] Entrando:', idToJoin);
 
@@ -2009,6 +2447,8 @@
           peerId: state.myPeerId,
           name: state.displayName,
           avatar: getValidAvatar(state.avatar),
+          level: state.level,
+          xp: state.xp,
           isStreaming: false,
           hasAudio: false
         });
@@ -2017,6 +2457,7 @@
         try {
           trackLobbyPresence(code);
         } catch (_) {}
+        syncRpgProfile();
         try {
           initMyPeer();
         } catch (_) {
@@ -2309,6 +2750,8 @@
               peerId: remoteId,
               name: msg.name || prev.name || 'Jogador',
               avatar: getValidAvatar(msg.avatar, prev.avatar || null),
+              level: Number.isFinite(Number(msg.level)) ? Math.max(0, Number(msg.level)) : (prev.level || 0),
+              xp: Number.isFinite(Number(msg.xp)) ? Math.max(0, Number(msg.xp)) : (prev.xp || 0),
               isStreaming: Boolean(msg.isStreaming),
               hasAudio: Boolean(msg.hasAudio),
               streamTitle: typeof msg.streamTitle === 'string' ? cleanStreamTitle(msg.streamTitle) : (prev.streamTitle || ''),
@@ -2855,6 +3298,7 @@
         state.streamTitle = pickedSourceTitle || cleanStreamTitle(videoTrack.label) || '';
         state.streamIcon = pickedSourceIcon;
         sendCurrentPresence();
+        startStreamXpLoop();
 
         dom.localAudioWarning.classList.toggle('hidden', hasAudio || isElectronRuntime);
         if (!hasAudio && !isElectronRuntime) {
@@ -3018,6 +3462,7 @@
 
       function stopBroadcast() {
         if (!state.isStreaming && !state.localStream) return;
+        stopStreamXpLoop();
         state.isStreaming = false;
         state.localHasAudio = false;
         state.localAudioCustomActive = false;
@@ -3465,7 +3910,11 @@
           const initial = (p.name || '?').trim().charAt(0).toUpperCase();
           const validAvatar = getValidAvatar(p.avatar, null);
           const classLabel = validAvatar ? AVATAR_LABELS[validAvatar] : '';
-          const level = Number.isFinite(p.level) ? p.level : 0;
+          const level = Number.isFinite(Number(p.level)) ? Math.max(0, Number(p.level)) : 0;
+          const xp = Number.isFinite(Number(p.xp)) ? Math.max(0, Number(p.xp)) : 0;
+          const prevLevelXp = level * level * 100;
+          const nextLevelXp = (level + 1) * (level + 1) * 100;
+          const pct = Math.min(100, Math.max(0, ((xp - prevLevelXp) / (nextLevelXp - prevLevelXp)) * 100));
           const classAndLevel = classLabel ? `${classLabel} · Lvl ${level}` : `Lvl ${level}`;
           const avatarHtml = validAvatar
             ? `<img class="avatar-img" src="./avatars/${validAvatar}.png" alt="${escapeHtml(classLabel)}" title="${escapeHtml(classLabel)}" />`
@@ -3502,6 +3951,9 @@
                 <span class="participant-text" style="min-width: 0; overflow: hidden;">
                   <span class="participant-name" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
                   <span class="participant-class" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(classAndLevel)}</span>
+                  <span class="xp-bar-track" title="${xp} / ${nextLevelXp} XP">
+                    <span class="xp-bar-fill" style="width: ${pct.toFixed(1)}%;"></span>
+                  </span>
                 </span>
               </span>
               ${isFocused ? '<span class="focus-tag">Em foco</span>' : (isLive ? '<span class="watch-pill">Assistir</span>' : '')}
@@ -3904,6 +4356,7 @@
       function disconnectRoomOnQuit() {
         if (quitCleanupPromise) return quitCleanupPromise;
         quitCleanupPromise = (async () => {
+          stopStreamXpLoop();
           try {
             if (state.isStreaming || state.localStream) {
               stopBroadcast();
@@ -3979,6 +4432,58 @@
       checkUrlRoomParam();
       initAutoUpdaterUI();
       initLobbyPresence();
+
+      dom.discordLoginBtn?.addEventListener('click', handleDiscordLogin);
+      dom.logoutBtn?.addEventListener('click', handleLogout);
+      dom.profileLogoutBtn?.addEventListener('click', handleLogout);
+      dom.profileTopBtn?.addEventListener('click', () => {
+        renderProfileUI();
+        dom.profileModal?.classList.toggle('hidden');
+      });
+      dom.profileRefreshBtn?.addEventListener('click', async () => {
+        await syncRpgProfile();
+        renderProfileUI();
+        showToast('Perfil e XP atualizados.');
+      });
+
+      if (window.electronAPI && typeof window.electronAPI.onAuthCallback === 'function') {
+        window.electronAPI.onAuthCallback((url) => {
+          handleAuthCallback(url);
+        });
+      }
+
+      (async () => {
+        if (!supabaseClient) {
+          showAuthScreen('Cliente de autenticação indisponível.');
+          return;
+        }
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          state.session = session || null;
+          if (!state.session) {
+            showAuthScreen();
+          } else if (!state.roomCode) {
+            showLobbyScreen();
+            syncRpgProfile();
+          }
+        });
+        try {
+          const { data } = await supabaseClient.auth.getSession();
+          state.session = data?.session || null;
+          if (state.session) {
+            const meta = state.session.user?.user_metadata;
+            const discordName = meta?.full_name || meta?.name || meta?.user_name;
+            if (discordName && !dom.displayNameInput.value.trim()) {
+              dom.displayNameInput.value = discordName;
+            }
+            showLobbyScreen();
+            await syncRpgProfile();
+          } else {
+            showAuthScreen();
+          }
+        } catch (_) {
+          showAuthScreen();
+        }
+      })();
     })();
   </script>
   <!-- React Overlay Mount (Header + Settings) -->
