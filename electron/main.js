@@ -18,6 +18,7 @@ let activeAudioCapture = null;
 let pendingSourceId = null;
 let tray = null;
 let isQuitting = false;
+let isQuittingForUpdate = false;
 
 const DEFAULT_SETTINGS = {
   startWithWindows: true,
@@ -224,7 +225,7 @@ function createWindow() {
   });
 
   mainWindow.on('close', (event) => {
-    if (!isQuitting && appSettings.minimizeToTray) {
+    if (!isQuitting && !isQuittingForUpdate && appSettings.minimizeToTray) {
       event.preventDefault();
       mainWindow.hide();
     }
@@ -411,8 +412,10 @@ ipcMain.handle('install-update', () => {
   if (!app.isPackaged) {
     return { ok: false, error: 'Disponível apenas no app empacotado.' };
   }
+  isQuittingForUpdate = true;
+  isQuitting = true;
   stopActiveAudioCapture();
-  autoUpdater.quitAndInstall();
+  autoUpdater.quitAndInstall(true, true);
   return { ok: true };
 });
 
