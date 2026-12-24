@@ -645,6 +645,55 @@
       flex-shrink: 0;
     }
 
+    .watch-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: var(--accent);
+      border: 1px solid var(--accent-border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .watch-pill:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .empty-live-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+
+    .empty-live-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .empty-live-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-align: left;
+    }
+
+    .empty-live-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: #86efac;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
     .sidebar-footer {
       padding: 12px 16px;
       border-top: 1px solid var(--border-subtle);
@@ -1271,6 +1320,16 @@
           <span id="toggleStreamLabel">Transmitir janela</span>
         </button>
 
+        <button id="switchWindowBtn" type="button" class="btn-secondary broadcast-btn hidden" style="margin-top: 8px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="17 1 21 5 17 9" />
+            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+            <polyline points="7 23 3 19 7 15" />
+            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+          </svg>
+          <span>Trocar Janela</span>
+        </button>
+
         <div id="localAudioWarning" class="audio-warning hidden" role="alert">
           Nenhum áudio de jogo capturado. Marque <strong>Compartilhar áudio</strong> na janela do navegador ou verifique se o sistema suporta áudio de janela.
         </div>
@@ -1320,8 +1379,9 @@
               <polygon points="5 3 19 12 5 21 5 3" />
             </svg>
           </div>
-          <h2 class="empty-title">Aguardando transmissão</h2>
-          <p class="empty-desc">Inicie a captura da janela do seu jogo ou aguarde um amigo transmitir nesta sala.</p>
+          <h2 id="emptyStageTitle" class="empty-title">Aguardando transmissão</h2>
+          <p id="emptyStageDesc" class="empty-desc">Inicie a captura da janela do seu jogo ou aguarde um amigo transmitir nesta sala.</p>
+          <div id="emptyLiveList" class="empty-live-list hidden"></div>
           <button id="emptyStartBtn" type="button" class="btn-primary" style="width: auto; padding: 0 22px;">
             Transmitir janela
           </button>
@@ -1349,6 +1409,9 @@
         </div>
 
         <div class="controls-right">
+          <button id="leaveStreamBtn" type="button" class="icon-btn danger hidden" title="Sair da transmissão sem sair do lobby">
+            <span>Sair da transmissão</span>
+          </button>
           <button id="pipBtn" type="button" class="icon-btn" title="Picture-in-Picture">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="2" y="3" width="20" height="14" rx="2" />
@@ -1526,6 +1589,11 @@
         leaveRoomBtn: document.getElementById('leaveRoomBtn'),
         profileSelect: document.getElementById('profileSelect'),
         toggleStreamBtn: document.getElementById('toggleStreamBtn'),
+        switchWindowBtn: document.getElementById('switchWindowBtn'),
+        leaveStreamBtn: document.getElementById('leaveStreamBtn'),
+        emptyStageTitle: document.getElementById('emptyStageTitle'),
+        emptyStageDesc: document.getElementById('emptyStageDesc'),
+        emptyLiveList: document.getElementById('emptyLiveList'),
         toggleStreamLabel: document.getElementById('toggleStreamLabel'),
         localAudioWarning: document.getElementById('localAudioWarning'),
         participantCount: document.getElementById('participantCount'),
@@ -2768,13 +2836,14 @@
             hasAudio: streamHasAudio
           });
 
-          // Auto-focus incoming stream if nothing or only local preview is focused
-          if (!state.focusedPeerId || state.focusedPeerId === state.myPeerId || state.focusedPeerId === remoteId) {
+          // Não exibe o vídeo automaticamente: só reconecta se o usuário já estava assistindo este stream
+          if (state.focusedPeerId === remoteId) {
             focusStream(remoteId);
           }
 
           renderParticipants();
           renderStreamSwitcher();
+          renderEmptyStage();
         });
 
         call.on('close', () => {
@@ -2838,11 +2907,171 @@
         });
 
         if (state.focusedPeerId === state.myPeerId) {
-          autoSelectFocus();
+          focusStream(null);
         }
 
         renderParticipants();
         renderStreamSwitcher();
+        renderEmptyStage();
+      }
+
+      async function switchWindowBroadcast() {
+        if (!state.isStreaming || !state.localStream) return;
+
+        const profile = PROFILES[state.profileKey];
+        let newVideoStream = null;
+        let newVideoTrack = null;
+        let newAudioTrack = null;
+        let newElectronAudioCleanup = null;
+        let newHasAudio = false;
+
+        if (isElectronApp) {
+          const picked = await selectElectronWindowSource();
+          if (!picked || !picked.source) return; // Cancelado: mantém transmissão atual intacta
+
+          const { source: selected, audioPid } = picked;
+          try {
+            newVideoStream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: {
+                mandatory: {
+                  chromeMediaSource: 'desktop',
+                  chromeMediaSourceId: selected.id,
+                  maxWidth: profile.width,
+                  maxHeight: profile.height,
+                  maxFrameRate: profile.fps
+                }
+              }
+            });
+          } catch (_) {
+            showToast('Não foi possível capturar a nova janela. Transmissão atual mantida.', true);
+            return;
+          }
+
+          newVideoTrack = newVideoStream.getVideoTracks()[0];
+          if (!newVideoTrack) {
+            newVideoStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+            showToast('Nenhuma trilha de vídeo encontrada na nova janela.', true);
+            return;
+          }
+
+          if (audioPid) {
+            const isolatedAudio = await createIsolatedProcessAudioTrack(audioPid);
+            if (isolatedAudio && isolatedAudio.track) {
+              newAudioTrack = isolatedAudio.track;
+              newElectronAudioCleanup = isolatedAudio.cleanup;
+              newHasAudio = true;
+            }
+          } else {
+            stopIsolatedProcessAudio();
+          }
+        } else {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return;
+          try {
+            newVideoStream = await navigator.mediaDevices.getDisplayMedia({
+              video: {
+                width: { ideal: profile.width, max: profile.width },
+                height: { ideal: profile.height, max: profile.height },
+                frameRate: { ideal: profile.fps, max: profile.fps },
+                cursor: 'always'
+              },
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false,
+                channelCount: 2,
+                sampleRate: 48000
+              },
+              systemAudio: 'include',
+              surfaceSwitching: 'include',
+              selfBrowserSurface: 'exclude'
+            });
+          } catch (err) {
+            if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
+              return; // Cancelado: mantém transmissão atual intacta
+            }
+            showToast('Não foi possível trocar de janela. Transmissão atual mantida.', true);
+            return;
+          }
+          newVideoTrack = newVideoStream.getVideoTracks()[0];
+          newAudioTrack = newVideoStream.getAudioTracks()[0] || null;
+          newHasAudio = Boolean(newAudioTrack);
+          if (!newVideoTrack) {
+            newVideoStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+            return;
+          }
+        }
+
+        if ('contentHint' in newVideoTrack) {
+          newVideoTrack.contentHint = 'motion';
+        }
+
+        const oldTracks = state.localStream.getTracks();
+        const oldCleanup = state.electronAudioCleanup;
+
+        // Substitui trilhas de vídeo e áudio nos RTCPeerConnections ativos sem fechar a live
+        for (const call of state.outgoingCalls.values()) {
+          const pc = call.peerConnection;
+          if (!pc) continue;
+          const senders = pc.getSenders();
+          const videoSender = senders.find((s) => s.track && s.track.kind === 'video');
+          if (videoSender) {
+            try { await videoSender.replaceTrack(newVideoTrack); } catch (_) {}
+          }
+          const audioSender = senders.find((s) => s.track && s.track.kind === 'audio');
+          if (audioSender) {
+            try { await audioSender.replaceTrack(newAudioTrack || null); } catch (_) {}
+          } else if (newAudioTrack) {
+            try { pc.addTrack(newAudioTrack, state.localStream); } catch (_) {}
+          }
+          await applyEncodingToPeerConnection(pc, profile);
+        }
+
+        const nextTracks = newAudioTrack ? [newVideoTrack, newAudioTrack] : [newVideoTrack];
+        state.localStream = new MediaStream(nextTracks);
+        state.localHasAudio = newHasAudio;
+        state.localAudioCustomActive = Boolean(newElectronAudioCleanup);
+        state.electronAudioCleanup = newElectronAudioCleanup;
+
+        newVideoTrack.addEventListener('ended', () => {
+          if (state.isStreaming && state.localStream && state.localStream.getVideoTracks()[0] === newVideoTrack) {
+            stopBroadcast();
+          }
+        }, { once: true });
+
+        if (state.focusedPeerId === state.myPeerId) {
+          dom.mainVideo.srcObject = state.localStream;
+          dom.mainVideo.play().catch(() => {});
+        }
+
+        // Encerra trilhas antigas somente após concluir a troca
+        oldTracks.forEach((track) => {
+          if (track !== newVideoTrack && track !== newAudioTrack) {
+            try { track.stop(); } catch (_) {}
+          }
+        });
+        if (oldCleanup && oldCleanup !== newElectronAudioCleanup) {
+          try { oldCleanup(); } catch (_) {}
+        }
+
+        const me = state.peers.get(state.myPeerId);
+        if (me) {
+          me.hasAudio = newHasAudio;
+        }
+
+        broadcastDataToPeers({
+          type: 'stream-state',
+          peerId: state.myPeerId,
+          name: state.displayName,
+          avatar: getValidAvatar(state.avatar),
+          isStreaming: true,
+          hasAudio: newHasAudio
+        });
+
+        updatePlayerOverlayAndMeta();
+        renderParticipants();
+        renderStreamSwitcher();
+        showToast('Janela atualizada sem encerrar a transmissão.');
       }
 
       async function applyProfileChange(newKey) {
@@ -2893,17 +3122,20 @@
           dom.mainVideo.classList.add('hidden');
           dom.emptyStage.classList.remove('hidden');
           dom.remoteNoAudioBadge.classList.add('hidden');
-          dom.focusedName.textContent = 'Nenhuma transmissão ativa';
+          dom.leaveStreamBtn?.classList.add('hidden');
+          dom.focusedName.textContent = 'Nenhuma transmissão selecionada';
           dom.streamTelemetry.textContent = '';
           stopTelemetryLoop();
           renderParticipants();
           renderStreamSwitcher();
+          renderEmptyStage();
           return;
         }
 
         state.focusedPeerId = peerId;
         dom.emptyStage.classList.add('hidden');
         dom.mainVideo.classList.remove('hidden');
+        dom.leaveStreamBtn?.classList.remove('hidden');
         dom.mainVideo.srcObject = targetStream;
 
         // Always mute own local preview to prevent audio echo
@@ -2922,15 +3154,43 @@
       }
 
       function autoSelectFocus() {
-        for (const [peerId] of state.remoteStreams.entries()) {
-          focusStream(peerId);
-          return;
-        }
-        if (state.isStreaming && state.localStream) {
-          focusStream(state.myPeerId);
-          return;
-        }
         focusStream(null);
+      }
+
+      function renderEmptyStage() {
+        if (!dom.emptyLiveList || !dom.emptyStageTitle || !dom.emptyStageDesc) return;
+        const livePeers = [];
+        for (const [peerId] of state.remoteStreams.entries()) {
+          const p = state.peers.get(peerId);
+          livePeers.push({ peerId, name: p ? p.name : 'Jogador' });
+        }
+
+        if (livePeers.length === 0) {
+          dom.emptyStageTitle.textContent = 'Aguardando transmissão';
+          dom.emptyStageDesc.textContent = 'Inicie a captura da janela do seu jogo ou aguarde um amigo transmitir nesta sala.';
+          dom.emptyLiveList.classList.add('hidden');
+          dom.emptyLiveList.innerHTML = '';
+          return;
+        }
+
+        dom.emptyStageTitle.textContent = livePeers.length === 1 ? 'Transmissão ao vivo disponível' : `${livePeers.length} transmissões ao vivo`;
+        dom.emptyStageDesc.textContent = 'Clique em Assistir para abrir o vídeo no player.';
+        dom.emptyLiveList.innerHTML = '';
+        dom.emptyLiveList.classList.remove('hidden');
+
+        for (const live of livePeers) {
+          const card = document.createElement('div');
+          card.className = 'empty-live-card';
+          card.innerHTML = `
+            <div>
+              <div class="empty-live-name">${escapeHtml(live.name)}</div>
+              <div class="empty-live-badge">AO VIVO</div>
+            </div>
+            <button type="button" class="btn-primary" style="width: auto; height: 34px; padding: 0 14px; font-size: 12px;">Assistir</button>
+          `;
+          card.querySelector('button')?.addEventListener('click', () => focusStream(live.peerId));
+          dom.emptyLiveList.appendChild(card);
+        }
       }
 
       function updatePlayerOverlayAndMeta() {
@@ -3001,10 +3261,12 @@
       function updateBroadcastButtonUI() {
         if (state.isStreaming) {
           dom.toggleStreamBtn.className = 'btn-danger broadcast-btn';
-          dom.toggleStreamLabel.textContent = 'Parar transmissão';
+          dom.toggleStreamLabel.textContent = 'Encerrar transmissão';
+          dom.switchWindowBtn?.classList.remove('hidden');
         } else {
           dom.toggleStreamBtn.className = 'btn-primary broadcast-btn';
           dom.toggleStreamLabel.textContent = 'Transmitir janela';
+          dom.switchWindowBtn?.classList.add('hidden');
         }
       }
 
@@ -3046,7 +3308,7 @@
                 <span class="participant-sub ${isLive ? 'live' : ''}">${subText}</span>
               </span>
             </span>
-            ${isFocused ? '<span class="focus-tag">Em foco</span>' : (isLive ? '<span class="focus-tag">Assistir</span>' : '')}
+            ${isFocused ? '<span class="focus-tag">Em foco</span>' : (isLive ? '<span class="watch-pill">Assistir</span>' : '')}
           `;
 
           if (isLive) {
@@ -3227,6 +3489,14 @@
       dom.toggleStreamBtn.addEventListener('click', () => {
         if (state.isStreaming) stopBroadcast();
         else startBroadcast();
+      });
+
+      dom.switchWindowBtn?.addEventListener('click', () => {
+        switchWindowBroadcast();
+      });
+
+      dom.leaveStreamBtn?.addEventListener('click', () => {
+        focusStream(null);
       });
 
       dom.emptyStartBtn.addEventListener('click', () => {
