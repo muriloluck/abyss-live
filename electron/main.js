@@ -7,7 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const { autoUpdater } = updaterPkg;
-autoUpdater.autoDownload = false;
+autoUpdater.autoDownload = true;
+autoUpdater.autoInstallOnAppQuit = true;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -232,6 +233,20 @@ function createWindow() {
       pendingAuthUrl = null;
       mainWindow.webContents.send('auth:callback', urlToSend);
     }
+
+    const currentVersion = app.getVersion();
+    if (app.isPackaged) {
+      sendUpdateEvent('update-status', { status: 'checking', currentVersion });
+      autoUpdater.checkForUpdates().catch((err) => {
+        sendUpdateEvent('update-status', {
+          status: 'error',
+          currentVersion,
+          message: err?.message || String(err)
+        });
+      });
+    } else {
+      sendUpdateEvent('update-status', { status: 'dev-skip', currentVersion });
+    }
   });
 
   mainWindow.on('close', (event) => {
@@ -341,33 +356,93 @@ function sendUpdateEvent(channel, payload) {
 function setupAutoUpdater() {
   autoUpdater.on('checking-for-update', () => {
     sendUpdateEvent('update-checking');
+    sendUpdateEvent('update-status', {
+      status: 'checking',
+      currentVersion: app.getVersion()
+    });
   });
 
   autoUpdater.on('update-available', (info) => {
     sendUpdateEvent('update-available', { version: info?.version || '' });
+    sendUpdateEvent('update-status', {
+      status: 'available',
+      currentVersion: app.getVersion(),
+      latestVersion: info?.version || ''
+    });
   });
 
   autoUpdater.on('update-not-available', () => {
     sendUpdateEvent('update-not-available');
+    sendUpdateEvent('update-status', {
+      status: 'up-to-date',
+      currentVersion: app.getVersion()
+    });
   });
 
   autoUpdater.on('download-progress', (progress) => {
-    sendUpdateEvent('update-progress', { percent: Math.round(progress?.percent || 0) });
+    const percent = Math.round(progress?.percent || 0);
+    sendUpdateEvent('update-progress', { percent });
+    sendUpdateEvent('update-status', {
+      status: 'downloading',
+      currentVersion: app.getVersion(),
+      percent
+    });
   });
 
   autoUpdater.on('update-downloaded', (info) => {
     sendUpdateEvent('update-downloaded', { version: info?.version || '' });
+    sendUpdateEvent('update-status', {
+      status: 'downloaded',
+      currentVersion: app.getVersion(),
+      latestVersion: info?.version || ''
+    });
   });
 
   autoUpdater.on('error', (err) => {
-    sendUpdateEvent('update-error', {
-      message: err && err.message ? err.message : 'Erro ao verificar atualização.'
+    const message = err?.message || String(err);
+    sendUpdateEvent('update-error', { message });
+    sendUpdateEvent('update-status', {
+      status: 'error',
+      currentVersion: app.getVersion(),
+      message
     });
   });
 }
 
 ipcMain.handle('get-app-version', () => {
   return app.getVersion();
+});
+
+ipcMain.handle('app:get-version', () => {
+  return app.getVersion();
+});
+
+ipcMain.handle('update:check', async () => {
+  const currentVersion = app.getVersion();
+  if (!app.isPackaged) {
+    sendUpdateEvent('update-status', { status: 'dev-skip', currentVersion });
+    return { ok: true, devSkip: true };
+  }
+  try {
+    sendUpdateEvent('update-status', { status: 'checking', currentVersion });
+    await autoUpdater.checkForUpdates();
+    return { ok: true };
+  } catch (err) {
+    const message = err?.message || String(err);
+    sendUpdateEvent('update-status', { status: 'error', currentVersion, message });
+    return { ok: false, error: message };
+  }
+});
+
+ipcMain.handle('update:install', () => {
+  if (!app.isPackaged) {
+    return { ok: false, error: 'Disponível apenas no app empacotado.' };
+  }
+  isQuittingForUpdate = true;
+  isQuitting = true;
+  stopActiveAudioCapture();
+  autoUpdater.quitAndInstall(false, true);
+  return { ok: true };
 });
 
 ipcMain.handle('settings:get', () => {

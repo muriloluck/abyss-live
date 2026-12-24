@@ -914,6 +914,58 @@
       font-weight: 600;
     }
 
+    /* Update Gate Overlay (obrigatório no boot) */
+    .update-gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-color: rgba(10, 10, 12, 0.98);
+      backdrop-filter: blur(10px);
+    }
+
+    .update-gate-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 28px;
+      border-radius: var(--radius-lg);
+      background-color: #18181b;
+      border: 1px solid #2a2a30;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .update-gate-progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .update-gate-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4d9e48, #7dff6b);
+      box-shadow: 0 0 10px rgba(125, 255, 107, 0.55);
+      transition: width 0.25s ease;
+    }
+
+    .update-gate-link {
+      font-size: 12px;
+      color: #86efac;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
     .participant-item.clickable:hover {
       background-color: var(--bg-hover);
     }
@@ -1583,6 +1635,50 @@
   </style>
 </head>
 <body>
+  <!-- Bloqueio Obrigatório de Versão (Update Gate) -->
+  <div id="updateGateOverlay" class="update-gate-overlay" role="dialog" aria-modal="true" aria-label="Atualização obrigatória">
+    <div class="update-gate-card">
+      <div class="brand-lockup" style="justify-content: center; margin-bottom: 4px;">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-primary);">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+        </div>
+        <div style="text-align: left;">
+          <h1 class="brand-title">Abyss Live</h1>
+          <p id="updateGateVersion" class="brand-subtitle mono">v-</p>
+        </div>
+      </div>
+
+      <p id="updateGateMessage" style="font-size: 13px; color: var(--text-primary); line-height: 1.5;">
+        Verificando atualizações...
+      </p>
+
+      <div id="updateGateProgressWrap" class="hidden" style="display: flex; flex-direction: column; gap: 6px;">
+        <div class="update-gate-progress-track">
+          <div id="updateGateProgressFill" class="update-gate-progress-fill"></div>
+        </div>
+        <span id="updateGatePercent" class="mono" style="font-size: 12px; color: #7dff6b; font-weight: 700;">0%</span>
+      </div>
+
+      <button id="updateGateInstallBtn" type="button" class="btn-primary hidden">
+        Atualizar e Reiniciar
+      </button>
+
+      <div id="updateGateErrorActions" class="hidden" style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+        <p id="updateGateErrorDetail" style="font-size: 11px; color: #fca5a5; word-break: break-word;"></p>
+        <button id="updateGateRetryBtn" type="button" class="btn-primary">
+          Tentar novamente
+        </button>
+        <button id="updateGateReleasesBtn" type="button" class="update-gate-link">
+          Abrir releases no GitHub
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Botão e Modal de Perfil (Discord Conectado) -->
   <button id="profileTopBtn" type="button" class="profile-top-btn hidden" title="Perfil conectado via Discord">
     <span class="profile-status-dot" aria-hidden="true"></span>
@@ -2601,54 +2697,80 @@
           if (state.xpAwardInFlight) return;
           state.xpAwardInFlight = true;
           const amount = state.xpPendingAmount;
-          const prevLevel = state.level;
+          const oldXp = Number.isFinite(Number(state.xp)) ? Math.max(0, Number(state.xp)) : 0;
+          const prevLevel = Number.isFinite(Number(state.level)) ? Math.max(0, Number(state.level)) : 0;
 
           try {
             const { data, error } = await supabaseClient.rpc('add_auth_stream_xp', {
               p_amount: amount
             });
-            if (!error && data) {
+            if (error) {
+              console.error('[XP RPC]', error);
+              showToast(`Erro ao adicionar XP: ${error.message}`, true);
+            } else {
               const row = Array.isArray(data) ? data[0] : data;
-              if (row) {
-                const newXp = Number.isFinite(Number(row.xp)) ? Math.max(0, Number(row.xp)) : state.xp;
-                const newLevel = Number.isFinite(Number(row.level)) ? Math.max(0, Number(row.level)) : state.level;
-                state.xp = newXp;
-                state.level = newLevel;
-                if (state.sessionStartXp === null) {
-                  state.sessionStartXp = Math.max(0, newXp - amount);
-                }
-                state.sessionGainedXp = Math.max(0, newXp - state.sessionStartXp);
+              const hasValidNumbers =
+                row &&
+                row.xp !== null &&
+                row.xp !== undefined &&
+                row.level !== null &&
+                row.level !== undefined &&
+                Number.isFinite(Number(row.xp)) &&
+                Number.isFinite(Number(row.level));
 
-                const me = state.peers.get(state.myPeerId);
-                if (me) {
-                  me.xp = state.xp;
-                  me.level = state.level;
-                  me.xpStatus = state.xpStatus;
-                }
-                renderProfileUI();
-                sendCurrentPresence();
-                broadcastDataToPeers({
-                  type: 'stream-state',
-                  peerId: state.myPeerId,
-                  name: state.displayName,
-                  avatar: getValidAvatar(state.avatar),
-                  level: state.level,
-                  xp: state.xp,
-                  xpStatus: state.xpStatus,
-                  isStreaming: state.isStreaming,
-                  hasAudio: state.localHasAudio,
-                  streamTitle: state.streamTitle,
-                  streamIcon: state.streamIcon
-                });
-                renderParticipants();
+              if (!hasValidNumbers) {
+                await syncRpgProfile();
+              } else {
+                const newXp = Math.max(0, Number(row.xp));
+                const newLevel = Math.max(0, Number(row.level));
+                if (newXp > oldXp) {
+                  const delta = newXp - oldXp;
+                  state.xp = newXp;
+                  state.level = newLevel;
+                  if (state.sessionStartXp === null) {
+                    state.sessionStartXp = oldXp;
+                  }
+                  state.sessionGainedXp = Math.max(0, newXp - state.sessionStartXp);
 
-                showToast(`+${amount} XP ganho!`);
-                if (newLevel > prevLevel) {
-                  showToast(`Level Up! Você alcançou o Lvl ${newLevel}`);
+                  const me = state.peers.get(state.myPeerId);
+                  if (me) {
+                    me.xp = state.xp;
+                    me.level = state.level;
+                    me.xpStatus = state.xpStatus;
+                  }
+                  renderCharacterSelect();
+                  renderProfileUI();
+                  renderStreamXpMini();
+                  sendCurrentPresence();
+                  broadcastDataToPeers({
+                    type: 'stream-state',
+                    peerId: state.myPeerId,
+                    name: state.displayName,
+                    avatar: getValidAvatar(state.avatar),
+                    level: state.level,
+                    xp: state.xp,
+                    xpStatus: state.xpStatus,
+                    isStreaming: state.isStreaming,
+                    hasAudio: state.localHasAudio,
+                    streamTitle: state.streamTitle,
+                    streamIcon: state.streamIcon
+                  });
+                  renderParticipants();
+
+                  showToast(`+${delta} XP ganho!`);
+                  if (newLevel > prevLevel) {
+                    showToast(`Level Up! Você alcançou o Lvl ${newLevel}`);
+                  }
+                } else {
+                  showToast('XP em cooldown no servidor');
+                  await syncRpgProfile();
                 }
               }
             }
-          } catch (_) {}
+          } catch (err) {
+            console.error('[XP RPC]', err);
+            showToast(`Erro ao adicionar XP: ${err?.message || 'falha desconhecida'}`, true);
+          }
           state.xpCycleSecondsLeft = 300;
           state.xpAwardInFlight = false;
           renderRanksTable(state.level);
@@ -4914,6 +5036,99 @@
       checkUrlRoomParam();
       initAutoUpdaterUI();
       initLobbyPresence();
+
+      // Update Gate obrigatório no boot
+      (() => {
+        const overlay = document.getElementById('updateGateOverlay');
+        const versionEl = document.getElementById('updateGateVersion');
+        const msgEl = document.getElementById('updateGateMessage');
+        const progressWrap = document.getElementById('updateGateProgressWrap');
+        const progressFill = document.getElementById('updateGateProgressFill');
+        const percentEl = document.getElementById('updateGatePercent');
+        const installBtn = document.getElementById('updateGateInstallBtn');
+        const errorActions = document.getElementById('updateGateErrorActions');
+        const errorDetail = document.getElementById('updateGateErrorDetail');
+        const retryBtn = document.getElementById('updateGateRetryBtn');
+        const releasesBtn = document.getElementById('updateGateReleasesBtn');
+        const api = typeof window !== 'undefined' ? window.electronAPI : null;
+
+        if (!overlay) return;
+        if (!api || typeof api.onUpdateStatus !== 'function') {
+          overlay.classList.add('hidden');
+          return;
+        }
+
+        let unlockTimer = null;
+        const resetControls = () => {
+          if (unlockTimer) {
+            clearTimeout(unlockTimer);
+            unlockTimer = null;
+          }
+          progressWrap?.classList.add('hidden');
+          installBtn?.classList.add('hidden');
+          errorActions?.classList.add('hidden');
+          if (errorDetail) errorDetail.textContent = '';
+        };
+
+        const applyUpdateStatus = (payload) => {
+          if (!payload || typeof payload !== 'object') return;
+          const status = payload.status;
+          const curVer = payload.currentVersion ? `v${payload.currentVersion}` : '';
+          const newVer = payload.latestVersion ? `v${payload.latestVersion}` : 'nova';
+          if (versionEl && curVer) versionEl.textContent = curVer;
+
+          resetControls();
+
+          if (status === 'dev-skip') {
+            overlay.classList.add('hidden');
+            return;
+          }
+
+          overlay.classList.remove('hidden');
+
+          if (status === 'checking') {
+            if (msgEl) msgEl.textContent = `Verificando atualizações... ${curVer ? `(${curVer})` : ''}`;
+          } else if (status === 'available' || status === 'downloading') {
+            const pct = Math.max(0, Math.min(100, Math.round(Number(payload.percent) || 0)));
+            if (msgEl) msgEl.textContent = `Nova versão ${newVer} disponível — baixando atualização obrigatória...`;
+            progressWrap?.classList.remove('hidden');
+            if (progressFill) progressFill.style.width = `${pct}%`;
+            if (percentEl) percentEl.textContent = `${pct}%`;
+          } else if (status === 'downloaded') {
+            if (msgEl) msgEl.textContent = `Atualização ${newVer} pronta para instalar.`;
+            installBtn?.classList.remove('hidden');
+          } else if (status === 'up-to-date') {
+            if (msgEl) msgEl.textContent = `Você está na última versão ${curVer ? `(${curVer})` : ''}.`;
+            unlockTimer = setTimeout(() => {
+              overlay.classList.add('hidden');
+            }, 1200);
+          } else if (status === 'error') {
+            if (msgEl) msgEl.textContent = 'Não foi possível verificar a atualização obrigatória.';
+            if (errorDetail) errorDetail.textContent = payload.message || 'Erro desconhecido ao verificar atualização.';
+            errorActions?.classList.remove('hidden');
+          }
+        };
+
+        api.onUpdateStatus(applyUpdateStatus);
+        api.getAppVersion?.().then((v) => {
+          if (versionEl && v) versionEl.textContent = `v${v}`;
+        }).catch(() => {});
+
+        installBtn?.addEventListener('click', () => {
+          api.installUpdate?.();
+        });
+        retryBtn?.addEventListener('click', () => {
+          api.checkForUpdates?.();
+        });
+        releasesBtn?.addEventListener('click', () => {
+          const url = 'https://github.com/muriloluck/abyss-live/releases';
+          if (typeof api.openExternal === 'function') {
+            api.openExternal(url);
+          } else {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        });
+      })();
 
       dom.discordLoginBtn?.addEventListener('click', handleDiscordLogin);
       dom.displayNameInput?.addEventListener('input', () => {
