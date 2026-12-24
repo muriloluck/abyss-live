@@ -11,4 +11,12 @@ Thumbs.db
 
 # Variáveis de ambiente (senhas/chaves)
 .env
-.env.local
+.env.*
+!.env.example
+
+# Certificados e segredos
+*.pem
+*.key
+*.pfx
+*.p12
+secrets.*
