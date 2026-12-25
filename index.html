@@ -2775,7 +2775,10 @@
       <div class="participants-section" style="flex: 1; overflow-y: auto;">
         <div class="section-title">
           <span>Participantes</span>
-          <span id="participantCount" class="mono">0/6</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;">
+            <span id="partyBonusBadge" class="mono" style="font-size: 10px; color: #86efac;">+0% ATK</span>
+            <span id="participantCount" class="mono">0/6</span>
+          </span>
         </div>
         <div id="participantList" class="participant-list"></div>
       </div>
@@ -2801,8 +2804,9 @@
           <span id="combatActionText" class="combat-action-text">⚔️ Pronto para o combate</span>
         </div>
 
-        <div id="battleBtnRow" style="margin: 0 8px 6px 8px; height: 34px;">
+        <div id="battleBtnRow" style="margin: 0 8px 6px 8px; height: 34px; display: flex; align-items: center;">
           <button id="externalBattleBtn" type="button" class="btn-primary hidden" style="width: 100%; height: 34px; font-size: 12px;">Iniciar Batalha</button>
+          <div id="viewerReadyStatus" class="hidden" style="width: 100%; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); font-size: 11px; color: #94a3b8; font-weight: 600;">Pronto · Aguardando Host iniciar...</div>
         </div>
       </div>
 
@@ -6168,11 +6172,14 @@
       }
 
       function emitDungeonState() {
+        const bCharge = (Number(dungeonState.bossTurn) || 0) % 3;
+        const bSkillName = ((Number(dungeonState.bossTurn) || 0) + (3 - bCharge)) % 6 === 0 ? 'Fúria da Cripta' : 'Golpe Sombrio';
         const payload = {
           battleRunId: dungeonState.battleRunId,
           phase: dungeonState.phase,
           combatRunning: Boolean(dungeonState.combatRunning),
           dungeonLevel: dungeonState.dungeonLevel,
+          bossLevel: dungeonState.dungeonLevel,
           spawnRemaining: dungeonState.spawnRemaining,
           bossName: dungeonState.bossName,
           bossSprite: dungeonState.bossSprite || DEFAULT_AVATAR,
@@ -6181,6 +6188,9 @@
           bossAtk: Math.round(Number(dungeonState.bossAtk) || 22),
           bossDef: Math.round(Number(dungeonState.bossDef) || 8),
           bossTurn: Math.round(Number(dungeonState.bossTurn) || 0),
+          bossCharge: bCharge,
+          bossSkillName: bSkillName,
+          bossSkillDesc: 'Causa 1.2x do ATK em todos a cada 3 turnos.',
           turnPhase: dungeonState.turnPhase || 'hero',
           partySize: dungeonState.partySize,
           lastActionHtml: dungeonState.lastActionHtml || '',
@@ -6194,6 +6204,8 @@
             maxHp: Math.max(1, Math.round(h.maxHp)),
             mp: Math.max(0, Math.round(h.mp || 0)),
             maxMp: Math.max(1, Math.round(h.maxMp || 100)),
+            atk: Math.round(Number(h.atk) || 0),
+            def: Math.round(Number(h.def) || 0),
             dead: Boolean(h.dead),
             buffDmgReduce: Math.max(0, Number(h.buffDmgReduce) || 0)
           })),
@@ -6331,11 +6343,30 @@
         });
       }
 
+      function updatePartyBonusBadge() {
+        const el = document.getElementById('partyBonusBadge');
+        if (!el) return;
+        const aliveCount = dungeonState.phase === 'boss'
+          ? dungeonState.partyHp.filter((h) => !h.dead && Number(h.hp) > 0).length
+          : Math.max(1, state.peers.size);
+        const bonusPct = Math.max(0, aliveCount - 1) * 5;
+        el.textContent = `+${bonusPct}% ATK`;
+      }
+
       function renderDungeonBar() {
         updateParticipantHpBars();
+        updatePartyBonusBadge();
         if (!dungeonBarEl || !dungeonContentEl) return;
+        const extBtn = document.getElementById('externalBattleBtn');
+        const readyEl = document.getElementById('viewerReadyStatus');
+        const isHostNow = Boolean(state.isStreaming);
         if (dungeonState.phase === 'idle') {
           dungeonBarEl.classList.add('hidden');
+          if (extBtn) extBtn.classList.toggle('hidden', !isHostNow);
+          if (readyEl) {
+            readyEl.classList.toggle('hidden', isHostNow);
+            readyEl.textContent = 'Pronto · Aguardando Host iniciar...';
+          }
           return;
         }
         dungeonBarEl.classList.remove('hidden', 'minimized');
@@ -6350,9 +6381,8 @@
           return;
         }
 
-        const extBtn = document.getElementById('externalBattleBtn');
         if (extBtn) {
-          const showBtn = state.isStreaming && (dungeonState.phase === 'idle' || dungeonState.phase === 'waiting' || dungeonState.phase === 'victory' || dungeonState.phase === 'defeat');
+          const showBtn = isHostNow && (dungeonState.phase === 'idle' || dungeonState.phase === 'waiting' || dungeonState.phase === 'victory' || dungeonState.phase === 'defeat');
           extBtn.classList.toggle('hidden', !showBtn);
           if (showBtn) {
             const locked = dungeonState.phase === 'defeat' && Number(dungeonState.reviveLeft) > 0;
@@ -6360,6 +6390,15 @@
             if (locked) extBtn.textContent = `Revivendo em ${dungeonState.reviveLeft}s...`;
             else if (dungeonState.phase === 'victory') extBtn.textContent = `Próximo Boss (Lvl ${dungeonState.dungeonLevel})`;
             else extBtn.textContent = 'Iniciar Batalha';
+          }
+        }
+        if (readyEl) {
+          const showReady = !isHostNow && (dungeonState.phase === 'idle' || dungeonState.phase === 'waiting' || dungeonState.phase === 'victory' || dungeonState.phase === 'defeat');
+          readyEl.classList.toggle('hidden', !showReady);
+          if (showReady) {
+            readyEl.textContent = (dungeonState.phase === 'victory' || dungeonState.phase === 'defeat')
+              ? 'Aguardando Host reiniciar...'
+              : 'Pronto · Aguardando Host iniciar...';
           }
         }
 
@@ -6610,8 +6649,12 @@
         endBattle('defeat');
       }
 
+      function isDungeonHost() {
+        return Boolean(state.isStreaming);
+      }
+
       function startBattleFromHost(resetLevel = false) {
-        if (!state.isStreaming) return;
+        if (!isDungeonHost()) return;
         clearAllCombatTimers();
         const myRunId = dungeonState.battleRunId;
         dungeonState.autoBattleActive = true;
@@ -6800,6 +6843,7 @@
       }
 
       document.getElementById('externalBattleBtn')?.addEventListener('click', () => {
+        if (!isDungeonHost()) return;
         if (dungeonState.phase === 'defeat' && Number(dungeonState.reviveLeft) > 0) return;
         startBattleFromHost(false);
       });
@@ -6907,15 +6951,15 @@
               if (payload.battleRunId !== undefined) dungeonState.battleRunId = Number(payload.battleRunId) || 0;
               dungeonState.phase = payload.phase || 'idle';
               dungeonState.combatRunning = Boolean(payload.combatRunning ?? (payload.phase === 'boss'));
-              dungeonState.dungeonLevel = Number(payload.dungeonLevel) || 1;
+              dungeonState.dungeonLevel = Number(payload.bossLevel ?? payload.dungeonLevel) || 1;
               dungeonState.spawnRemaining = Number(payload.spawnRemaining) || 0;
               dungeonState.bossName = payload.bossName || '';
-              if (payload.bossSprite) dungeonState.bossSprite = payload.bossSprite;
+              dungeonState.bossSprite = payload.bossSprite || DEFAULT_AVATAR;
               dungeonState.bossHp = Number(payload.bossHp) || 0;
               dungeonState.bossMaxHp = Number(payload.bossMaxHp) || 1;
-              if (payload.bossAtk !== undefined) dungeonState.bossAtk = Number(payload.bossAtk) || 22;
-              if (payload.bossDef !== undefined) dungeonState.bossDef = Number(payload.bossDef) || 8;
-              if (payload.bossTurn !== undefined) dungeonState.bossTurn = Number(payload.bossTurn) || 0;
+              dungeonState.bossAtk = Number(payload.bossAtk) || 22;
+              dungeonState.bossDef = Number(payload.bossDef) || 8;
+              dungeonState.bossTurn = Number(payload.bossTurn) || 0;
               if (payload.turnPhase) dungeonState.turnPhase = payload.turnPhase;
               dungeonState.partySize = Number(payload.partySize) || 1;
               dungeonState.partyHp = Array.isArray(payload.partyHp) ? payload.partyHp : [];
