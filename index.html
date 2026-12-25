@@ -52,7 +52,7 @@
 
     html, body {
       height: 100%;
-      background-color: var(--bg-canvas);
+      background-color: #0b0e0f;
       color: var(--text-primary);
       font-family: var(--font-sans);
       font-size: 14px;
@@ -101,48 +101,172 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .castle-bg-layer {
+    #appBg {
       position: fixed;
       inset: 0;
-      z-index: -1;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      object-position: center;
+      z-index: 0;
       pointer-events: none;
-      background-color: var(--bg-canvas);
-      background-image: url('./bg-castle.png');
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-      opacity: 0.18;
-      filter: brightness(0.75) saturate(0.8);
-      image-rendering: pixelated;
+      opacity: 0.30;
+      filter: brightness(0.9) saturate(0.85);
     }
 
     .castle-bg-overlay {
       position: fixed;
       inset: 0;
-      z-index: -1;
+      z-index: 0;
       pointer-events: none;
-      background-color: rgba(11, 14, 15, 0.55);
+      background-color: rgba(11, 14, 15, 0.35);
     }
 
     /* Lobby View */
     .lobby-screen {
+      position: relative;
+      z-index: 1;
       height: 100%;
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background-color: transparent;
+      background: transparent;
       overflow-y: auto;
     }
 
     .lobby-card {
       width: 100%;
-      max-width: 520px;
+      max-width: 840px;
       background-color: rgba(24, 24, 27, 0.94);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 30px;
+      padding: 28px;
+    }
+
+    #authScreen .lobby-card {
+      max-width: 440px;
+    }
+
+    .character-select-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .stat-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    .stat-mini-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 6px;
+      border-radius: 8px;
+      background-color: #0b0e0f;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .stat-mini-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .stat-mini-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .stat-mini-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .skill-dedicated-card {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background-color: #0b0e0f;
+      border: 1px solid rgba(77, 158, 72, 0.35);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .skill-icon-slot {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background-color: rgba(46, 111, 43, 0.22);
+      border: 1px solid #4d9e48;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .skill-card-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .skill-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .skill-card-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #86efac;
+    }
+
+    .skill-cd-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .skill-card-desc {
+      margin-top: 3px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 760px) {
+      .character-select-layout {
+        grid-template-columns: 1fr;
+      }
+      #characterPreviewCard {
+        order: -1;
+      }
     }
 
     .brand-lockup {
@@ -453,21 +577,23 @@
 
     .character-preview-card {
       display: flex;
+      flex-direction: column;
       align-items: center;
       gap: 12px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      border-radius: var(--radius-sm);
-      background-color: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
+      padding: 16px;
+      margin-bottom: 0;
+      border-radius: 10px;
+      background-color: #18181b;
+      border: 1px solid rgba(77, 158, 72, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
 
     .character-preview-avatar {
-      width: 64px;
-      height: 64px;
-      border-radius: 8px;
+      width: 120px;
+      height: 120px;
+      border-radius: 10px;
       border: 1px solid #4d9e48;
-      background-color: rgba(46, 111, 43, 0.16);
+      background-color: #0b0e0f;
       padding: 0;
       overflow: hidden;
       flex-shrink: 0;
@@ -521,202 +647,32 @@
       font-weight: 600;
     }
 
-    .tier-selector-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .tier-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      padding: 6px 4px;
-      border-radius: var(--radius-sm);
-      background-color: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
+    .character-preview-skill {
+      margin-top: 6px;
       font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+    }
+
+    .character-preview-skill strong {
+      color: #86efac;
       font-weight: 600;
-      cursor: pointer;
-    }
-
-    .tier-btn:hover:not(:disabled) {
-      border-color: var(--accent-border);
-      background-color: var(--bg-hover);
-    }
-
-    .tier-btn.selected {
-      border-color: var(--accent-border);
-      background-color: var(--accent-soft);
-      box-shadow: 0 0 0 1px var(--accent-border), 0 0 10px rgba(77, 158, 72, 0.35);
-    }
-
-    .tier-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .tier-btn.locked {
-      opacity: 0.6;
-    }
-
-    .avatar-locked img {
-      filter: brightness(0.68) saturate(0.75);
-      transition: filter 0.2s ease;
-    }
-
-    /* Tier Frame Animations */
-    @property --tier-angle {
-      syntax: '<angle>';
-      initial-value: 0deg;
-      inherits: false;
-    }
-
-    @keyframes tierShimmer {
-      0% { transform: translateX(-140%) skewX(-22deg); }
-      100% { transform: translateX(240%) skewX(-22deg); }
-    }
-
-    @keyframes goldPulse {
-      0%, 100% { box-shadow: inset 0 0 0 1px #f2cf66, 0 0 8px rgba(242, 207, 102, 0.18); }
-      50% { box-shadow: inset 0 0 0 1px #f2cf66, 0 0 16px rgba(242, 207, 102, 0.42); }
-    }
-
-    @keyframes platinaPulse {
-      0%, 100% { box-shadow: inset 0 0 0 1px #b9f6f0, 0 0 8px rgba(125, 255, 240, 0.25); }
-      50% { box-shadow: inset 0 0 0 1px #b9f6f0, 0 0 20px rgba(125, 255, 240, 0.55); }
-    }
-
-    @keyframes platinaSpin {
-      0% { --tier-angle: 0deg; }
-      100% { --tier-angle: 360deg; }
     }
 
     @keyframes selectedSlimePulse {
       0%, 100% { box-shadow: 0 0 0 1px #4d9e48, 0 0 10px rgba(77, 158, 72, 0.45); }
-      50% { box-shadow: 0 0 0 1px #7dff6b, 0 0 16px rgba(125, 255, 107, 0.55); }
-    }
-
-    .tier-bronze,
-    .tier-prata,
-    .tier-ouro,
-    .tier-platina {
-      position: relative;
-      overflow: hidden;
-    }
-
-    .tier-bronze img,
-    .tier-prata img,
-    .tier-ouro img,
-    .tier-platina img,
-    .tier-bronze .character-lvl-tag,
-    .tier-prata .character-lvl-tag,
-    .tier-ouro .character-lvl-tag,
-    .tier-platina .character-lvl-tag {
-      position: relative;
-      z-index: 2;
-    }
-
-    .tier-bronze .character-lvl-tag,
-    .tier-prata .character-lvl-tag,
-    .tier-ouro .character-lvl-tag,
-    .tier-platina .character-lvl-tag {
-      position: absolute;
-    }
-
-    .tier-bronze {
-      border-radius: 8px;
-      border: 1px solid #7a5a3a;
-      box-shadow: inset 0 0 0 1px #b88a5a;
-    }
-
-    .tier-bronze:hover {
-      box-shadow: inset 0 0 0 1px #b88a5a, 0 0 10px rgba(205, 127, 50, 0.28);
-    }
-
-    .tier-prata {
-      border-radius: 8px;
-      border: 1px solid #7f8a94;
-      box-shadow: inset 0 0 0 1px #c8d2dc;
-    }
-
-    .tier-prata::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      width: 55%;
-      background: linear-gradient(90deg, transparent, rgba(226, 232, 240, 0.22), transparent);
-      animation: tierShimmer 4s linear infinite;
-    }
-
-    .tier-ouro {
-      border-radius: 8px;
-      border: 1px solid #b38b2e;
-      box-shadow: inset 0 0 0 1px #f2cf66, 0 0 8px rgba(242, 207, 102, 0.18);
-      animation: goldPulse 3s ease-in-out infinite;
-    }
-
-    .tier-ouro::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      width: 55%;
-      background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.26), transparent);
-      animation: tierShimmer 3s linear infinite;
-    }
-
-    .tier-platina {
-      border-radius: 8px;
-      border: 1px solid #59a69f;
-      box-shadow: inset 0 0 0 1px #b9f6f0, 0 0 8px rgba(125, 255, 240, 0.25);
-      background-image:
-        linear-gradient(var(--bg-canvas), var(--bg-canvas)),
-        conic-gradient(from var(--tier-angle), #b9f6f0, #59a69f, #7dff6b, #59a69f, #b9f6f0);
-      background-origin: border-box;
-      background-clip: padding-box, border-box;
-      animation: platinaSpin 4s linear infinite, platinaPulse 3s ease-in-out infinite;
+      50% { box-shadow: 0 0 0 1px #7dff6b, 0 0 14px rgba(125, 255, 107, 0.5); }
     }
 
     .character-card.selected {
-      outline: 2px solid #4d9e48;
-      outline-offset: 1px;
+      border-color: #4d9e48;
       animation: selectedSlimePulse 2.5s ease-in-out infinite;
     }
 
-    .avatar-locked.tier-prata::after,
-    .avatar-locked.tier-ouro::after {
-      animation-duration: 6s;
-      opacity: 0.45;
-    }
-
-    .avatar-locked.tier-ouro,
-    .avatar-locked.tier-platina {
-      animation-duration: 6s;
-      opacity: 0.9;
-    }
-
     @media (prefers-reduced-motion: reduce) {
-      .tier-prata::after,
-      .tier-ouro::after,
-      .tier-ouro,
-      .tier-platina,
       .character-card.selected {
         animation: none !important;
       }
-    }
-
-    .tier-btn-req {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      color: var(--text-muted);
     }
 
     .tier-btn.selected .tier-btn-req {
@@ -883,6 +839,493 @@
       color: #fca5a5;
       border-color: rgba(239, 68, 68, 0.45);
       background-color: var(--danger-soft);
+    }
+
+    /* Combat Log Panel (Top-left in live room) */
+    .combat-log-panel {
+      padding: 8px 12px 10px 12px;
+      border-top: 1px solid var(--border-subtle);
+      background-color: #141718;
+    }
+
+    .combat-log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background-color: #0b0e0f;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+      overflow: hidden;
+    }
+
+    .combat-log-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      opacity: 0.65;
+      word-break: break-word;
+    }
+
+    .combat-log-row.latest {
+      opacity: 1;
+      font-weight: 600;
+    }
+
+    .sidebar-dungeon-box {
+      position: relative;
+      overflow: visible;
+      padding: 10px 12px;
+      border-top: 1px solid rgba(220, 38, 38, 0.45);
+      background-color: #18181b;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .boss-card-inner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .boss-sprite-frame {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      border: 2px solid #dc2626;
+      background-color: #0b0e0f;
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.35);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .boss-sprite-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .boss-card-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .boss-lvl-badge {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background-color: rgba(220, 38, 38, 0.22);
+      border: 1px solid #dc2626;
+      color: #fca5a5;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .sidebar-dungeon-box .dungeon-info {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sidebar-dungeon-box .dungeon-hp-wrap {
+      max-width: none;
+      width: 100%;
+    }
+
+    .dungeon-hp-track {
+      display: block;
+      width: 100%;
+      height: 10px;
+      border-radius: 6px;
+      background-color: #27272a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .dungeon-hp-fill {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #991b1b, #ef4444);
+      transition: width 0.25s ease;
+    }
+
+    .combat-log-entry {
+      word-break: break-word;
+    }
+
+    .combat-log-time {
+      color: #4d9e48;
+      margin-right: 5px;
+    }
+
+    /* Classic RPG / Final Fantasy Battle Window */
+    .battle-window-wrap {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      background-color: #0f131b;
+    }
+
+    .hero-lvl-badge {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background-color: rgba(77, 158, 72, 0.22);
+      border: 1px solid #4d9e48;
+      color: #86efac;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .hero-dead-sprite {
+      filter: grayscale(1) brightness(0.45);
+      opacity: 0.7;
+    }
+
+    .hero-dead-badge {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 4px;
+      border-radius: 8px;
+      background-color: rgba(15, 10, 12, 0.72);
+      border: 1px solid #dc2626;
+      color: #fca5a5;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      text-align: center;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .atb-bar-track {
+      display: block;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .atb-bar-fill-hero {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background-color: #f59e0b;
+      transition: width 0.09s linear;
+    }
+
+    .atb-bar-fill-boss {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background-color: #fb923c;
+      transition: width 0.09s linear;
+    }
+
+    .hero-skill-desc {
+      margin-top: 2px;
+      font-size: 10.5px;
+      color: #a1a1aa;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .combat-action-bar {
+      box-sizing: border-box;
+      height: 62px;
+      margin: 0 8px 6px 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #1b2230, #0f131b);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .combat-action-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 9.5px;
+      color: #94a3b8;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .combat-action-text {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .combat-turn-pill {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .my-hero-footer {
+      position: relative;
+      overflow: visible;
+      box-sizing: border-box;
+      height: 162px;
+      margin: 0 8px 6px 8px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #181c24, #11151b);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .my-hero-footer .participant-item,
+    .my-hero-footer .participant-row-top,
+    .my-hero-footer .participant-info {
+      overflow: visible !important;
+    }
+
+    .my-hero-footer .avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 8px;
+      border-color: #4d9e48;
+      background-color: #0b0e0f;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .hero-portrait-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .hero-portrait-stats {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .hero-skill-line {
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #a1a1aa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-skill-line.ready {
+      color: #facc15;
+    }
+
+    .my-hero-footer .participant-item {
+      padding: 0;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+    }
+
+    .my-hero-footer .participant-item.focused {
+      border: none;
+      background: transparent;
+    }
+
+    .my-hero-footer:has(.focused) {
+      border-color: #4d9e48;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 10px rgba(77, 158, 72, 0.28);
+    }
+
+    .hero-focus-dot {
+      position: absolute;
+      top: 6px;
+      right: 7px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #7dff6b;
+      box-shadow: 0 0 6px rgba(125, 255, 107, 0.75);
+      pointer-events: none;
+    }
+
+    .sidebar-dungeon-box {
+      position: relative;
+      overflow: visible;
+      box-sizing: border-box;
+      height: 148px;
+      margin: 0 8px 6px 8px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #211517, #140d0f);
+      border: 1px solid rgba(220, 38, 38, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .boss-sprite-frame {
+      width: 68px;
+      height: 68px;
+      border-radius: 8px;
+      border: 2px solid #dc2626;
+      background-color: #0b0e0f;
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.35);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Floating Combat Text (Final Fantasy style) */
+    @keyframes floatDmg {
+      0% { transform: translate(-50%, 0) scale(0.75); opacity: 1; }
+      18% { transform: translate(-50%, -22px) scale(1.18); opacity: 1; }
+      32% { transform: translate(-50%, -14px) scale(1.0); opacity: 1; }
+      65% { transform: translate(-50%, -26px) scale(1.0); opacity: 1; }
+      100% { transform: translate(-50%, -36px) scale(0.92); opacity: 0; }
+    }
+
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px); }
+      45% { transform: translateX(4px); }
+      70% { transform: translateX(-3px); }
+      85% { transform: translateX(2px); }
+    }
+
+    .floating-dmg {
+      position: absolute;
+      left: 50%;
+      top: 18px;
+      z-index: 50;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1;
+      white-space: nowrap;
+      text-shadow:
+        -1.5px -1.5px 0 #000,
+         1.5px -1.5px 0 #000,
+        -1.5px  1.5px 0 #000,
+         1.5px  1.5px 0 #000,
+         0 2px 6px rgba(0, 0, 0, 0.85);
+      animation: floatDmg 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .floating-dmg.type-auto { color: #f8fafc; }
+    .floating-dmg.type-skill { color: #facc15; font-size: 20px; }
+    .floating-dmg.type-boss_hit { color: #f87171; }
+    .floating-dmg.type-xp { color: #7dff6b; font-size: 15px; }
+    .floating-dmg.type-dead { color: #ef4444; font-size: 19px; }
+    .floating-dmg.type-miss { color: #a1a1aa; font-size: 13px; }
+
+    .card-shake {
+      animation: cardShake 0.2s ease-in-out;
+    }
+
+    .hit-flash-red {
+      box-shadow: inset 0 0 0 999px rgba(239, 68, 68, 0.22);
+    }
+
+    .hit-flash-light {
+      box-shadow: inset 0 0 0 999px rgba(248, 250, 252, 0.2);
+    }
+
+    .hit-flash-gold {
+      box-shadow: inset 0 0 0 999px rgba(250, 204, 21, 0.24);
+    }
+
+    .battle-action-pill {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background-color: #0b0e0f;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .my-hero-footer .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      border-color: #4d9e48;
+      background-color: #0b0e0f;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .stage-controls-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .sidebar-section {
@@ -1472,6 +1915,133 @@
       flex-shrink: 0;
     }
 
+    /* Dungeon / Boss Co-op Bar (Taskbar Hero style) */
+    .dungeon-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 14px;
+      background-color: #18181b;
+      border-bottom: 1px solid rgba(77, 158, 72, 0.35);
+      color: var(--text-primary);
+      font-size: 12px;
+      min-height: 36px;
+    }
+
+    .dungeon-bar.minimized {
+      padding: 4px 12px;
+      min-height: 28px;
+      justify-content: flex-end;
+      background-color: #0b0e0f;
+    }
+
+    .dungeon-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background-color: rgba(46, 111, 43, 0.25);
+      border: 1px solid #4d9e48;
+      color: #86efac;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dungeon-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .dungeon-boss-name {
+      font-weight: 700;
+      color: #f4f4f5;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dungeon-hp-wrap {
+      flex: 1;
+      min-width: 100px;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dungeon-hp-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background-color: #0b0e0f;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .dungeon-hp-fill {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #991b1b, #ef4444);
+      transition: width 0.25s ease;
+    }
+
+    .dungeon-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dungeon-skill-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      background-color: #2e6f2b;
+      border: 1px solid #4d9e48;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .dungeon-skill-btn:hover:not(:disabled) {
+      background-color: #3b8c37;
+    }
+
+    .dungeon-skill-btn:disabled {
+      background-color: #27272c;
+      border-color: #3a3a44;
+      color: #a1a1aa;
+      cursor: not-allowed;
+    }
+
+    .dungeon-min-btn {
+      height: 24px;
+      min-width: 24px;
+      padding: 0 6px;
+      border-radius: 5px;
+      background-color: #0b0e0f;
+      border: 1px solid #2a2a30;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .dungeon-min-btn:hover {
+      border-color: #4d9e48;
+      color: #f4f4f5;
+    }
+
     .stage-stream-info {
       display: flex;
       align-items: center;
@@ -1935,7 +2505,7 @@
 </head>
 <body>
   <!-- Background 8-bit Castle -->
-  <div class="castle-bg-layer" aria-hidden="true"></div>
+  <img id="appBg" src="./bg-castle.png" alt="" />
   <div class="castle-bg-overlay" aria-hidden="true"></div>
 
   <!-- Bloqueio Obrigatório de Versão (Update Gate) -->
@@ -2088,35 +2658,38 @@
         <button id="clearInviteBtn" type="button" class="icon-btn">Trocar</button>
       </div>
 
-      <div class="form-group">
-        <label for="displayNameInput" class="form-label">Seu nome de exibição</label>
-        <input id="displayNameInput" class="input-field" type="text" maxlength="24" placeholder="Como seus amigos vão ver você" autocomplete="nickname" />
+      <div class="form-group" style="display: none;" aria-hidden="true">
+        <label for="displayNameInput" class="form-label">Seu nome de exibição (Discord)</label>
+        <input id="displayNameInput" class="input-field" type="text" maxlength="24" placeholder="Conectado via Discord" autocomplete="nickname" readonly />
       </div>
 
       <div class="character-select-section">
         <div class="character-select-header">
           <span class="form-label" style="margin-bottom: 0;">Character Select</span>
         </div>
-        <div id="characterPreviewCard" class="character-preview-card">
-          <div class="character-preview-avatar">
-            <img id="characterPreviewImg" src="./avatars/bronze/plague_doctor.png" alt="Plague Doctor" />
-          </div>
-          <div class="character-preview-info">
-            <div class="character-preview-top">
-              <span id="characterPreviewClass" class="character-preview-name" style="color: var(--text-primary); font-weight: 700;">Plague Doctor · Bronze</span>
-              <span id="characterPreviewLvl" class="character-preview-lvl">Lvl 0</span>
+        <div class="character-select-layout">
+          <div id="characterGrid" class="character-grid" role="radiogroup" aria-label="Character Select" style="max-width: none; width: 100%; margin: 0;"></div>
+          <div id="characterPreviewCard" class="character-preview-card">
+            <div class="character-preview-avatar">
+              <img id="characterPreviewImg" src="./avatars/bronze/plague_doctor.png" alt="Plague Doctor" />
             </div>
-            <div class="xp-meta-row" style="margin-top: 4px; font-size: 12px; color: var(--text-secondary);">
-              <span id="characterPreviewXpText" class="mono" style="color: #86efac; font-weight: 600;">0 / 100 XP</span>
+            <div class="character-preview-info" style="width: 100%;">
+              <div class="character-preview-top">
+                <span id="characterPreviewClass" class="character-preview-name" style="color: var(--text-primary); font-weight: 700; font-size: 16px;">Plague Doctor</span>
+                <span id="characterPreviewLvl" class="character-preview-lvl">Lvl 0</span>
+              </div>
+              <div class="xp-meta-row" style="margin-top: 6px; font-size: 12px; color: var(--text-secondary);">
+                <span id="characterPreviewXpText" class="mono" style="color: #86efac; font-weight: 600;">0 / 100 XP</span>
+              </div>
+              <span class="xp-bar-track" style="height: 8px; margin-top: 5px;">
+                <span id="characterPreviewXpBase" class="xp-bar-fill" style="width: 0%;"></span>
+                <span id="characterPreviewXpSession" class="xp-bar-session" style="width: 0%;"></span>
+              </span>
+              <div id="characterPreviewStats" class="stat-mini-grid"></div>
+              <div id="characterPreviewSkill" class="skill-dedicated-card"></div>
             </div>
-            <span class="xp-bar-track" style="height: 6px; margin-top: 5px;">
-              <span id="characterPreviewXpBase" class="xp-bar-fill" style="width: 0%;"></span>
-              <span id="characterPreviewXpSession" class="xp-bar-session" style="width: 0%;"></span>
-            </span>
           </div>
         </div>
-        <div id="tierSelectorRow" class="tier-selector-row" role="radiogroup" aria-label="Selecionar Tier"></div>
-        <div id="characterGrid" class="character-grid" role="radiogroup" aria-label="Character Select"></div>
       </div>
 
       <button id="quickJoinBtn" type="button" class="btn-primary hidden">
@@ -2174,7 +2747,7 @@
   </main>
 
   <!-- Workspace da Sala -->
-  <div id="workspaceScreen" class="workspace hidden">
+  <div id="workspaceScreen" class="workspace hidden" style="position: relative; z-index: 1;">
     <aside class="sidebar">
       <div class="sidebar-header">
         <div class="room-meta">
@@ -2199,39 +2772,7 @@
         </div>
       </div>
 
-      <div class="sidebar-section">
-        <div class="section-title">
-          <span>Qualidade da transmissão</span>
-        </div>
-        <select id="profileSelect" class="profile-select" aria-label="Perfil de transmissão">
-          <option value="720p60" selected>720p · 60 fps · 10 Mbps</option>
-        </select>
-
-        <button id="toggleStreamBtn" type="button" class="btn-primary broadcast-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="3" width="20" height="14" rx="2" />
-            <line x1="8" y1="21" x2="16" y2="21" />
-            <line x1="12" y1="17" x2="12" y2="21" />
-          </svg>
-          <span id="toggleStreamLabel">Transmitir janela</span>
-        </button>
-
-        <button id="switchWindowBtn" type="button" class="btn-secondary broadcast-btn hidden" style="margin-top: 8px;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="17 1 21 5 17 9" />
-            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-            <polyline points="7 23 3 19 7 15" />
-            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-          </svg>
-          <span>Trocar Janela</span>
-        </button>
-
-        <div id="localAudioWarning" class="audio-warning hidden" role="alert">
-          Nenhum áudio de jogo capturado. Marque <strong>Compartilhar áudio</strong> na janela do navegador ou verifique se o sistema suporta áudio de janela.
-        </div>
-      </div>
-
-      <div class="participants-section">
+      <div class="participants-section" style="flex: 1; overflow-y: auto;">
         <div class="section-title">
           <span>Participantes</span>
           <span id="participantCount" class="mono">0/6</span>
@@ -2239,7 +2780,40 @@
         <div id="participantList" class="participant-list"></div>
       </div>
 
-      <div id="streamXpMini" class="stream-xp-mini">
+      <div class="battle-window-wrap">
+        <div id="myHeroFooter" class="my-hero-footer"></div>
+
+        <div id="dungeonBar" class="sidebar-dungeon-box hidden" role="region" aria-label="Dungeon Co-op">
+          <div id="dungeonContent" class="dungeon-info" style="overflow: visible;"></div>
+        </div>
+
+        <div id="partyAtbBar" style="margin: 0 8px 4px 8px;">
+          <div class="atb-bar-track" style="margin-top: 0; height: 6px;" title="ATB">
+            <div id="partyAtbFill" class="atb-bar-fill-hero" style="width: 0%; background-color: #f59e0b;"></div>
+          </div>
+        </div>
+
+        <div id="combatActionBar" class="combat-action-bar" role="status" aria-live="polite">
+          <div class="combat-action-header">
+            <span>COMBAT LOG</span>
+            <span id="combatTurnPill" class="combat-turn-pill">AGUARDANDO</span>
+          </div>
+          <span id="combatActionText" class="combat-action-text">⚔️ Pronto para o combate</span>
+        </div>
+
+        <div id="battleBtnRow" style="margin: 0 8px 6px 8px; height: 34px;">
+          <button id="externalBattleBtn" type="button" class="btn-primary hidden" style="width: 100%; height: 34px; font-size: 12px;">Iniciar Batalha</button>
+        </div>
+      </div>
+
+      <div id="combatLogPanel" class="combat-log-panel hidden" style="display: none;">
+        <div id="combatLogList" class="combat-log-list" role="log" aria-live="polite">
+          <span id="combatLogIcon" class="combat-log-icon" data-log-icon aria-hidden="true">⏳</span>
+          <span id="combatLogText" class="combat-log-text">Aguardando eventos da Dungeon...</span>
+        </div>
+      </div>
+
+      <div id="streamXpMini" class="stream-xp-mini hidden" style="display: none;">
         <div class="xp-meta-row" style="margin-top: 0; margin-bottom: 4px;">
           <span id="streamXpMiniLevel" class="mono" style="color: #f4f4f5; font-weight: 600;">Lvl 0</span>
           <span id="streamXpMiniText" class="mono">0 / 100 XP</span>
@@ -2315,6 +2889,35 @@
           <div class="volume-wrap">
             <input id="volumeSlider" class="volume-slider" type="range" min="0" max="100" value="100" aria-label="Volume do espectador" />
             <span id="volumePct" class="volume-pct">100%</span>
+          </div>
+        </div>
+
+        <div class="stage-controls-center">
+          <select id="profileSelect" class="profile-select" aria-label="Perfil de transmissão" style="width: auto; height: 34px; margin-bottom: 0; font-size: 12px; padding: 0 10px;">
+            <option value="720p60" selected>720p · 60 fps · 10 Mbps</option>
+          </select>
+
+          <button id="toggleStreamBtn" type="button" class="btn-primary broadcast-btn" style="width: auto; height: 34px; padding: 0 14px; font-size: 12px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+            <span id="toggleStreamLabel">Transmitir janela</span>
+          </button>
+
+          <button id="switchWindowBtn" type="button" class="btn-secondary broadcast-btn hidden" style="width: auto; height: 34px; padding: 0 12px; font-size: 12px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="17 1 21 5 17 9" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <polyline points="7 23 3 19 7 15" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
+            <span>Trocar Janela</span>
+          </button>
+
+          <div id="localAudioWarning" class="audio-warning hidden" role="alert" style="margin-top: 0; padding: 4px 8px; font-size: 11px;">
+            Sem áudio de jogo capturado.
           </div>
         </div>
 
@@ -2418,31 +3021,62 @@
         return getHighestUnlockedTier(lvl);
       }
 
-      function getRawAvatarSrc(slug, tierId) {
-        const safeSlug = getValidAvatar(slug);
-        const safeTier = typeof tierId === 'string' && AVATAR_TIER_MAP[tierId] ? tierId : 'bronze';
-        return `./avatars/${safeTier}/${safeSlug}.png`;
+      function getAvatarSrc(slug) {
+        return `./avatars/bronze/${getValidAvatar(slug)}.png`;
       }
 
-      function getAvatarSrc(slug, tierId, level) {
-        const effectiveTier = level === undefined ? (AVATAR_TIER_MAP[tierId] ? tierId : 'bronze') : getAllowedTier(tierId, level);
-        return getRawAvatarSrc(slug, effectiveTier);
+      function loadAvatarProgress() {
+        try {
+          const raw = localStorage.getItem('abyss.avatarProgress');
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveAvatarProgress() {
+        try {
+          localStorage.setItem('abyss.avatarProgress', JSON.stringify(state.avatarProgress || {}));
+        } catch (_) {}
+      }
+
+      function getClassProgress(classId) {
+        const id = getValidAvatar(classId);
+        if (!state.avatarProgress) state.avatarProgress = loadAvatarProgress();
+        const entry = state.avatarProgress[id];
+        if (!entry || typeof entry !== 'object') {
+          state.avatarProgress[id] = { level: 0, xp: 0 };
+        }
+        return state.avatarProgress[id];
       }
 
       const AVATARS = [
-        { id: 'plague_doctor', label: 'Plague Doctor' },
-        { id: 'stone_golem', label: 'Stone Golem' },
-        { id: 'skeleton_lich', label: 'Skeleton Lich' },
-        { id: 'orc_brutal', label: 'Brutal Orc' },
-        { id: 'demon', label: 'Demon' },
-        { id: 'abomination', label: 'Abomination' },
-        { id: 'goblin_rogue', label: 'Goblin Rogue' },
-        { id: 'minotaur', label: 'Minotaur' },
-        { id: 'shadow_wraith', label: 'Shadow Wraith' },
-        { id: 'ratman', label: 'Ratman' },
-        { id: 'dark_paladin', label: 'Dark Paladin' },
-        { id: 'crypt_stalker', label: 'Crypt Stalker' }
+        { id: 'plague_doctor', label: 'Plague Doctor', stats: { hp: 220, atk: 55, def: 14, hpPerLvl: 24, atkPerLvl: 7, defPerLvl: 2 }, skill: { name: 'Névoa Tóxica', desc: 'Reduz o dano recebido em 25% por 6s.', cooldownSec: 25 } },
+        { id: 'stone_golem', label: 'Stone Golem', stats: { hp: 340, atk: 42, def: 26, hpPerLvl: 36, atkPerLvl: 5, defPerLvl: 4 }, skill: { name: 'Pele de Granito', desc: 'Gera escudo de pedra temporário.', cooldownSec: 30 } },
+        { id: 'skeleton_lich', label: 'Skeleton Lich', stats: { hp: 205, atk: 62, def: 12, hpPerLvl: 22, atkPerLvl: 8, defPerLvl: 2 }, skill: { name: 'Colheita de Almas', desc: 'Converte energia em XP bônus curto.', cooldownSec: 40 } },
+        { id: 'orc_brutal', label: 'Brutal Orc', stats: { hp: 250, atk: 60, def: 16, hpPerLvl: 28, atkPerLvl: 8, defPerLvl: 2 }, skill: { name: 'Grito de Guerra', desc: 'Aumenta o ritmo de progresso da sala.', cooldownSec: 35 } },
+        { id: 'demon', label: 'Demon', stats: { hp: 190, atk: 78, def: 10, hpPerLvl: 20, atkPerLvl: 10, defPerLvl: 1 }, skill: { name: 'Chama Abissal', desc: 'Pulso de fogo sombrio no card ao vivo.', cooldownSec: 28 } },
+        { id: 'abomination', label: 'Abomination', stats: { hp: 320, atk: 46, def: 22, hpPerLvl: 34, atkPerLvl: 6, defPerLvl: 3 }, skill: { name: 'Regeneração Putrefata', desc: 'Recupera vigor após longas sessões.', cooldownSec: 45 } },
+        { id: 'goblin_rogue', label: 'Goblin Rogue', stats: { hp: 175, atk: 82, def: 9, hpPerLvl: 18, atkPerLvl: 11, defPerLvl: 1 }, skill: { name: 'Saque Rápido', desc: 'Chance de bônus rápido de XP em ciclos.', cooldownSec: 22 } },
+        { id: 'minotaur', label: 'Minotaur', stats: { hp: 300, atk: 54, def: 20, hpPerLvl: 32, atkPerLvl: 7, defPerLvl: 3 }, skill: { name: 'Investida Imparável', desc: 'Ignora penalidade na primeira queda.', cooldownSec: 38 } },
+        { id: 'shadow_wraith', label: 'Shadow Wraith', stats: { hp: 180, atk: 80, def: 10, hpPerLvl: 18, atkPerLvl: 10, defPerLvl: 1 }, skill: { name: 'Passo Espectral', desc: 'Entra e troca de sala sem ruído.', cooldownSec: 20 } },
+        { id: 'ratman', label: 'Ratman', stats: { hp: 215, atk: 58, def: 14, hpPerLvl: 24, atkPerLvl: 7, defPerLvl: 2 }, skill: { name: 'Instinto de Beco', desc: 'Bônus passivo em transmissões solo.', cooldownSec: 30 } },
+        { id: 'dark_paladin', label: 'Dark Paladin', stats: { hp: 310, atk: 50, def: 24, hpPerLvl: 33, atkPerLvl: 6, defPerLvl: 3 }, skill: { name: 'Aura Profana', desc: 'Fortalece aliados assistindo à live.', cooldownSec: 36 } },
+        { id: 'crypt_stalker', label: 'Crypt Stalker', stats: { hp: 185, atk: 76, def: 11, hpPerLvl: 19, atkPerLvl: 10, defPerLvl: 1 }, skill: { name: 'Caçada Silenciosa', desc: 'Aumenta precisão e foco do espectador.', cooldownSec: 24 } }
       ];
+
+      function getHeroStats(classId, level) {
+        const id = getValidAvatar(classId);
+        const av = AVATARS.find((a) => a.id === id) || AVATARS[0];
+        const lvl = Number.isFinite(Number(level)) ? Math.max(0, Number(level)) : 0;
+        const s = av.stats || { hp: 200, atk: 50, def: 12, hpPerLvl: 20, atkPerLvl: 6, defPerLvl: 2 };
+        return {
+          maxHp: Math.round(s.hp + lvl * s.hpPerLvl),
+          atk: Math.round(s.atk + lvl * s.atkPerLvl),
+          def: Math.round(s.def + lvl * s.defPerLvl)
+        };
+      }
       const LEGACY_AVATAR_MAP = {
         'plague-doctor': 'plague_doctor',
         'golem': 'stone_golem',
@@ -2501,8 +3135,7 @@
         roomCode: '',
         displayName: '',
         avatar: DEFAULT_AVATAR,
-        avatarTier: 'bronze',
-        previewTier: 'bronze',
+        avatarProgress: {},
         session: null,
         xp: 0,
         level: 0,
@@ -2760,8 +3393,7 @@
 
       function renderStreamXpMini() {
         if (!dom.streamXpMini) return;
-        dom.streamXpMini.classList.remove('hidden', 'tier-bronze', 'tier-prata', 'tier-ouro', 'tier-platina');
-        dom.streamXpMini.classList.add(`tier-${getAllowedTier(state.avatarTier, state.level)}`);
+        dom.streamXpMini.classList.remove('hidden');
         const info = computeXpBar(state.xp, state.level, true);
         if (dom.streamXpMiniLevel) dom.streamXpMiniLevel.textContent = `Lvl ${info.level}`;
         if (dom.streamXpMiniText) dom.streamXpMiniText.textContent = `${info.xp} / ${info.nextLevelXp} XP`;
@@ -2803,6 +3435,7 @@
           dom.profileModal?.classList.add('hidden');
           renderRanksTable(state.level);
         renderStreamXpMini();
+        if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
           return;
         }
         dom.profileTopBtn.classList.remove('hidden');
@@ -2821,9 +3454,7 @@
         const av = getValidAvatar(state.avatar);
         const classLabel = AVATAR_LABELS[av] || 'Plague Doctor';
         const info = computeXpBar(state.xp, state.level, true);
-        const activeTier = getAllowedTier(state.avatarTier, info.level);
-        const tierLabel = AVATAR_TIER_MAP[activeTier]?.label || 'Bronze';
-        if (dom.profileModalClassLevel) dom.profileModalClassLevel.textContent = `${classLabel} (${tierLabel}) · Lvl ${info.level}`;
+        if (dom.profileModalClassLevel) dom.profileModalClassLevel.textContent = `${classLabel} · Lvl ${info.level}`;
         if (dom.profileModalXpText) {
           dom.profileModalXpText.innerHTML = `${info.xp} / ${info.nextLevelXp} XP${info.gained > 0 ? ` <span class="xp-session-badge">+${info.gained} XP</span>` : ''}`;
         }
@@ -2833,6 +3464,7 @@
         }
         renderRanksTable(state.level);
         renderStreamXpMini();
+        if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
       }
 
       function showAuthScreen(errorMsg = '') {
@@ -3047,6 +3679,7 @@
         }
         renderRanksTable(state.level);
         renderStreamXpMini();
+        if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
       }
 
       function stopStreamXpLoop() {
@@ -3073,6 +3706,7 @@
             state.xpCycleSecondsLeft -= 1;
             renderRanksTable(state.level);
         renderStreamXpMini();
+        if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
             if (dom.profileModal && !dom.profileModal.classList.contains('hidden')) {
               renderProfileUI();
             }
@@ -3126,6 +3760,7 @@
                   renderCharacterSelect();
                   renderProfileUI();
                   renderStreamXpMini();
+        if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
                   sendCurrentPresence();
                   broadcastDataToPeers({
                     type: 'stream-state',
@@ -3160,6 +3795,7 @@
           state.xpAwardInFlight = false;
           renderRanksTable(state.level);
         renderStreamXpMini();
+        if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
         }, 1000);
       }
 
@@ -3167,9 +3803,9 @@
         try {
           if (presenceChannel && presenceSubscribed && activeTrackedLobbyId) {
             Promise.resolve(presenceChannel.track({
+              userId: getMyDungeonUserId(),
               lobbyId: activeTrackedLobbyId,
               avatar: getValidAvatar(state.avatar),
-              avatarTier: getAllowedTier(state.avatarTier, state.level),
               level: state.level,
               xp: state.xp,
               xpStatus: state.xpStatus || 'idle',
@@ -3182,91 +3818,78 @@
 
       function renderCharacterSelect() {
         const grid = document.getElementById('characterGrid');
-        const label = document.getElementById('characterSelectedLabel');
         const previewImg = document.getElementById('characterPreviewImg');
-        const previewName = document.getElementById('characterPreviewName');
         const previewLvl = document.getElementById('characterPreviewLvl');
         const previewClass = document.getElementById('characterPreviewClass');
         const previewXpBase = document.getElementById('characterPreviewXpBase');
         const previewXpSession = document.getElementById('characterPreviewXpSession');
         const previewXpText = document.getElementById('characterPreviewXpText');
+        const previewStats = document.getElementById('characterPreviewStats');
+        const previewSkill = document.getElementById('characterPreviewSkill');
 
         const current = getValidAvatar(state.avatar);
         state.avatar = current;
         const currentObj = AVATARS.find((a) => a.id === current) || AVATARS[0];
-        const xpInfo = computeXpBar(state.xp, state.level, true);
-        const effectiveTier = getAllowedTier(state.avatarTier, xpInfo.level);
-        if (state.avatarTier !== effectiveTier) {
-          state.avatarTier = effectiveTier;
-          localStorage.setItem(STORAGE_KEYS.avatarTier, effectiveTier);
-        }
-        const previewTier = AVATAR_TIER_MAP[state.previewTier] ? state.previewTier : effectiveTier;
-        state.previewTier = previewTier;
-        const previewTierSpec = AVATAR_TIER_MAP[previewTier] || AVATAR_TIER_MAP.bronze;
-        const isPreviewLocked = xpInfo.level < previewTierSpec.minLevel;
-        const nick = state.displayName || dom.displayNameInput?.value?.trim() || (state.session ? getDiscordHandle(state.session) : 'Jogador');
+        const prog = getClassProgress(currentObj.id);
+        const xpInfo = computeXpBar(prog.xp, prog.level, false);
 
-        if (label && currentObj) label.textContent = `Class: ${currentObj.label}`;
         if (previewImg && currentObj) {
-          const src = getAvatarSrc(currentObj.id, previewTier);
-          previewImg.src = src;
-          previewImg.onerror = () => { previewImg.src = getAvatarSrc(currentObj.id, 'bronze'); };
+          previewImg.src = getAvatarSrc(currentObj.id);
           previewImg.alt = currentObj.label;
-          const wrap = previewImg.parentElement;
-          if (wrap) {
-            wrap.classList.remove('tier-bronze', 'tier-prata', 'tier-ouro', 'tier-platina');
-            wrap.classList.add(`tier-${previewTier}`);
-            wrap.classList.toggle('avatar-locked', isPreviewLocked);
-          }
         }
-        if (previewName) previewName.textContent = nick;
         if (previewLvl) previewLvl.textContent = `Lvl ${xpInfo.level}`;
-        if (previewClass && currentObj) {
-          previewClass.textContent = isPreviewLocked
-            ? `${currentObj.label} · ${previewTierSpec.label} (Preview · Lvl ${previewTierSpec.minLevel})`
-            : `${currentObj.label} · ${previewTierSpec.label}`;
-        }
+        if (previewClass && currentObj) previewClass.textContent = currentObj.label;
         if (previewXpBase) previewXpBase.style.width = `${xpInfo.basePct.toFixed(1)}%`;
-        if (previewXpSession) previewXpSession.style.width = `${xpInfo.sessionPct.toFixed(1)}%`;
+        if (previewXpSession) previewXpSession.style.width = `0%`;
         if (previewXpText) previewXpText.textContent = `${xpInfo.xp} / ${xpInfo.nextLevelXp} XP`;
-
-        const tierRow = document.getElementById('tierSelectorRow');
-        if (tierRow) {
-          tierRow.innerHTML = '';
-          for (const t of AVATAR_TIERS) {
-            const unlocked = xpInfo.level >= t.minLevel;
-            const tBtn = document.createElement('button');
-            tBtn.type = 'button';
-            tBtn.className = `tier-btn${previewTier === t.id ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
-            tBtn.title = unlocked ? `${t.label} (Desbloqueado)` : `Preview — Requer Lvl ${t.minLevel}`;
-            tBtn.innerHTML = `<span>${unlocked ? '' : '🔒 '}${escapeHtml(t.label)}</span><span class="tier-btn-req">Lvl ${t.minLevel}</span>`;
-            tBtn.addEventListener('click', () => {
-              state.previewTier = t.id;
-              if (unlocked) {
-                state.avatarTier = t.id;
-                localStorage.setItem(STORAGE_KEYS.avatarTier, t.id);
-                renderProfileUI();
-                renderParticipants();
-                sendCurrentPresence();
-              }
-              renderCharacterSelect();
-            });
-            tierRow.appendChild(tBtn);
-          }
+        if (previewStats && currentObj) {
+          const st = getHeroStats(currentObj.id, xpInfo.level);
+          previewStats.innerHTML = `
+            <div class="stat-mini-card">
+              <span class="stat-mini-icon" data-stat-icon="hp" aria-hidden="true">❤️</span>
+              <span class="stat-mini-label">HP</span>
+              <span class="stat-mini-value">${st.maxHp}</span>
+            </div>
+            <div class="stat-mini-card">
+              <span class="stat-mini-icon" data-stat-icon="atk" aria-hidden="true">⚔️</span>
+              <span class="stat-mini-label">ATK</span>
+              <span class="stat-mini-value">${st.atk}</span>
+            </div>
+            <div class="stat-mini-card">
+              <span class="stat-mini-icon" data-stat-icon="def" aria-hidden="true">🛡️</span>
+              <span class="stat-mini-label">DEF</span>
+              <span class="stat-mini-value">${st.def}</span>
+            </div>
+          `;
+        }
+        if (previewSkill && currentObj?.skill) {
+          previewSkill.innerHTML = `
+            <span class="skill-icon-slot" data-skill-icon aria-hidden="true">✨</span>
+            <span class="skill-card-body">
+              <span class="skill-card-header">
+                <span class="skill-card-name">${escapeHtml(currentObj.skill.name)}</span>
+                <span class="skill-cd-badge">Cooldown: ${currentObj.skill.cooldownSec}s</span>
+              </span>
+              <span class="skill-card-desc" style="display: block;">${escapeHtml(currentObj.skill.desc)}</span>
+            </span>
+          `;
         }
 
         if (!grid) return;
         grid.innerHTML = '';
         for (const av of AVATARS) {
+          const avProg = getClassProgress(av.id);
+          const avLvl = Number.isFinite(Number(avProg.level)) ? Math.max(0, Number(avProg.level)) : 0;
+          const isSelected = av.id === current;
+          const showBadge = isSelected || avLvl > 1;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `character-card tier-${previewTier}${av.id === current ? ' selected' : ''}${isPreviewLocked ? ' avatar-locked' : ''}`;
-          btn.title = `${av.label} · Lvl ${xpInfo.level}`;
+          btn.className = `character-card${isSelected ? ' selected' : ''}`;
+          btn.title = `${av.label} · Lvl ${avLvl}`;
           btn.setAttribute('role', 'radio');
-          btn.setAttribute('aria-checked', String(av.id === current));
+          btn.setAttribute('aria-checked', String(isSelected));
           btn.setAttribute('aria-label', av.label);
-          const avSrc = getAvatarSrc(av.id, previewTier);
-          btn.innerHTML = `<img src="${avSrc}" onerror="this.src='${getAvatarSrc(av.id, 'bronze')}'" alt="${escapeHtml(av.label)}" />${av.id === current ? `<span class="character-lvl-tag">Lvl ${xpInfo.level}</span>` : ''}`;
+          btn.innerHTML = `<img src="${getAvatarSrc(av.id)}" alt="${escapeHtml(av.label)}" />${showBadge ? `<span class="character-lvl-tag">Lvl ${avLvl}</span>` : ''}`;
           btn.addEventListener('click', () => {
             state.avatar = av.id;
             localStorage.setItem(STORAGE_KEYS.avatar, av.id);
@@ -3284,8 +3907,7 @@
 
         const savedAvatar = localStorage.getItem(STORAGE_KEYS.avatar);
         state.avatar = getValidAvatar(savedAvatar, DEFAULT_AVATAR);
-        state.avatarTier = localStorage.getItem(STORAGE_KEYS.avatarTier) || 'bronze';
-        state.previewTier = state.avatarTier;
+        state.avatarProgress = loadAvatarProgress();
         renderCharacterSelect();
 
         state.profileKey = '720p60';
@@ -4309,6 +4931,7 @@
         state.sessionGainedXp = 0;
         renderRanksTable(state.level);
         renderStreamXpMini();
+        if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
         state.streamTitle = pickedSourceTitle || cleanStreamTitle(videoTrack.label) || '';
         state.streamIcon = pickedSourceIcon;
         sendCurrentPresence();
@@ -4477,6 +5100,7 @@
       function stopBroadcast() {
         if (!state.isStreaming && !state.localStream) return;
         stopStreamXpLoop();
+        stopDungeonHost(true);
         state.xpMode = null;
         state.xpPendingAmount = 0;
         state.xpStatus = 'idle';
@@ -4494,6 +5118,7 @@
         }, 10000);
         renderRanksTable(state.level);
         renderStreamXpMini();
+        if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
         state.localHasAudio = false;
         state.localAudioCustomActive = false;
 
@@ -4926,6 +5551,8 @@
         const list = Array.from(state.peers.values());
         dom.participantCount.textContent = `${list.length}/${MAX_PARTICIPANTS}`;
         dom.participantList.innerHTML = '';
+        const myFooterEl = document.getElementById('myHeroFooter');
+        if (myFooterEl) myFooterEl.innerHTML = '';
 
         for (const p of list) {
           const isMe = p.peerId === state.myPeerId;
@@ -4945,59 +5572,94 @@
           const xpInfo = computeXpBar(p.xp, p.level, isMe);
           const classAndLevel = classLabel ? `${classLabel} · Lvl ${xpInfo.level}` : `Lvl ${xpInfo.level}`;
           const peerXpStatus = isMe ? state.xpStatus : (p.xpStatus || (isLive ? 'streaming' : 'idle'));
-          const xpStatusBadgeHtml = peerXpStatus === 'streaming'
-            ? '<span class="xp-status-pill">Transmitindo · +XP</span>'
-            : (peerXpStatus === 'watching' ? '<span class="xp-status-pill">Assistindo · +XP</span>' : '');
-          const peerTier = getAllowedTier(isMe ? state.avatarTier : (p.avatarTier || 'bronze'), xpInfo.level);
-          const avatarSrc = validAvatar ? getAvatarSrc(validAvatar, peerTier, xpInfo.level) : '';
+          const xpStatusBadgeHtml = !isMe && peerXpStatus === 'streaming'
+            ? '<span class="xp-status-pill">Coletando XP</span>'
+            : (!isMe && peerXpStatus === 'watching' ? '<span class="xp-status-pill">Assistindo · +XP</span>' : '');
+          const avatarSrc = validAvatar ? getAvatarSrc(validAvatar) : '';
           const avatarHtml = validAvatar
-            ? `<img class="avatar-img" src="${avatarSrc}" onerror="this.src='${getAvatarSrc(validAvatar, 'bronze')}'" alt="${escapeHtml(classLabel)}" title="${escapeHtml(classLabel)}" />`
+            ? `<img class="avatar-img" src="${avatarSrc}" alt="${escapeHtml(classLabel)}" title="${escapeHtml(classLabel)}" />`
             : escapeHtml(initial);
 
           let streamBoxHtml = '';
-          if (isLive) {
-            const titleStr = isMe ? (state.streamTitle || '') : (p.streamTitle || '');
+          if (isLive && !isMe) {
+            const titleStr = p.streamTitle || '';
             const cleanTitle = cleanStreamTitle(titleStr);
-            const iconStr = getSafeIcon(isMe ? state.streamIcon : (p.streamIcon || null));
+            const iconStr = getSafeIcon(p.streamIcon || null);
             const appIconHtml = iconStr
               ? `<img src="${escapeHtml(iconStr)}" alt="" class="live-app-icon" />`
-              : `<span class="live-dot-inline" aria-hidden="true"></span>`;
+              : '';
             streamBoxHtml = `
               <span class="participant-stream-box">
-                <span class="participant-stream-status">
+                <span class="participant-stream-app" title="${escapeHtml(cleanTitle || 'Ao vivo')}">
                   <span class="live-pulse-dot" aria-hidden="true"></span>
-                  <span>Transmitindo</span>
+                  ${appIconHtml}
+                  <span class="participant-stream-title">${escapeHtml(cleanTitle || 'Ao vivo')}</span>
                 </span>
-                ${cleanTitle ? `
-                  <span class="participant-stream-app" title="${escapeHtml(cleanTitle)}">
-                    ${appIconHtml}
-                    <span class="participant-stream-title">${escapeHtml(cleanTitle)}</span>
-                  </span>
-                ` : ''}
               </span>
             `;
           }
 
+          const st = getHeroStats(validAvatar || DEFAULT_AVATAR, xpInfo.level);
+          const myDungeonId = isMe ? getMyDungeonUserId() : (p.userId || p.peerId);
+          const heroInParty = Array.isArray(dungeonState.partyHp)
+            ? (dungeonState.partyHp.find((h) => h.userId === myDungeonId) || (isMe ? dungeonState.partyHp.find((h) => h.userId === state.myPeerId) : null))
+            : null;
+          const inCombat = dungeonState.phase === 'boss' || dungeonState.phase === 'defeat';
+          const curMaxHp = heroInParty ? Math.max(1, Math.round(heroInParty.maxHp)) : st.maxHp;
+          const curHp = inCombat && heroInParty ? Math.max(0, Math.round(heroInParty.hp)) : curMaxHp;
+          const isDead = inCombat && Boolean(heroInParty && (heroInParty.dead || curHp <= 0));
+          const hpPct = isDead ? 0 : Math.min(100, Math.max(0, (curHp / curMaxHp) * 100));
+          const hpColor = hpPct > 50 ? '#4d9e48' : (hpPct >= 25 ? '#f59e0b' : '#ef4444');
+          const hpText = isDead ? `MORTO · 0 / ${curMaxHp}` : `HP ${curHp} / ${curMaxHp}`;
+
+          const mpVal = heroInParty && Number.isFinite(Number(heroInParty.mp)) ? Math.max(0, Math.round(heroInParty.mp)) : 0;
+          const maxMpVal = heroInParty && Number.isFinite(Number(heroInParty.maxMp)) ? Math.max(1, Math.round(heroInParty.maxMp)) : 100;
+          const mpPct = Math.min(100, Math.max(0, (mpVal / maxMpVal) * 100));
+          const avObjSkill = AVATARS.find((a) => a.id === (validAvatar || DEFAULT_AVATAR));
+          const skillNameLabel = avObjSkill?.skill?.name || 'Skill';
+          const skillDescLabel = avObjSkill?.skill?.desc || '';
+          const isSkillNear = mpVal >= 75 && !isDead;
+
+          item.setAttribute('data-participant-card', p.peerId);
+          item.setAttribute('data-participant-uid', myDungeonId);
+          item.setAttribute('data-participant-maxhp', String(curMaxHp));
           item.innerHTML = `
             <span class="participant-row-top">
               <span class="participant-info" style="min-width: 0; overflow: hidden;">
-                <span class="avatar">${avatarHtml}</span>
-                <span class="participant-text" style="min-width: 0; overflow: hidden;">
-                  <span class="participant-name" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
-                  <span class="participant-class" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(classAndLevel)}</span>
-                  <span class="xp-bar-track" title="${xpInfo.xp} / ${xpInfo.nextLevelXp} XP">
-                    <span class="xp-bar-fill" style="width: ${xpInfo.basePct.toFixed(1)}%;"></span>
-                    <span class="xp-bar-session" style="width: ${xpInfo.sessionPct.toFixed(1)}%;"></span>
-                    <span class="xp-bar-pending" style="width: ${xpInfo.pendingPct.toFixed(1)}%;"></span>
+                <span class="hero-portrait-col">
+                  <span class="avatar" style="position: relative;">
+                    ${avatarHtml}
+                    ${isDead && isMe ? '<span class="hero-dead-badge">💀 DERROTADO</span>' : ''}
                   </span>
-                  <span class="xp-meta-row">
-                    <span class="mono">${xpInfo.xp} / ${xpInfo.nextLevelXp} XP</span>
-                    ${xpInfo.gained > 0 ? `<span class="xp-session-badge">+${xpInfo.gained} XP</span>` : ''}
+                  ${isMe ? `<span class="hero-portrait-stats"><span style="color: #f8fafc;">⚔️${Number(st.atk) || 0}</span><span style="color: #f8fafc;">🛡️${Number(st.def) || 0}</span></span>` : ''}
+                </span>
+                <span class="participant-text" style="min-width: 0; overflow: visible;">
+                  <span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span class="hero-lvl-badge">Lvl ${xpInfo.level}</span>
+                    <span class="participant-name" style="display: inline; white-space: normal; overflow: visible; text-overflow: unset; word-break: break-word;" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
                   </span>
+                  <span class="participant-class" style="display: block; white-space: normal; overflow: visible; text-overflow: unset;">${escapeHtml(classLabel)}</span>
+                  <span class="xp-bar-track" style="height: 10px; margin-top: 5px;" title="${escapeHtml(hpText)}">
+                    <span class="hp-bar-fill" style="display: block; height: 100%; width: ${hpPct.toFixed(1)}%; background-color: ${hpColor}; transition: width 0.35s ease, background-color 0.25s ease;"></span>
+                  </span>
+                  <span class="xp-meta-row" style="margin-top: 2px;">
+                    <span class="hp-bar-text mono" style="color: ${isDead ? '#fca5a5' : 'var(--text-primary)'}; font-weight: 600;">${escapeHtml(hpText)}</span>
+                  </span>
+                  <span class="xp-bar-track" style="height: 8px; margin-top: 4px;" title="MP ${mpVal} / ${maxMpVal}">
+                    <span class="mp-bar-fill" style="display: block; height: 100%; width: ${mpPct.toFixed(1)}%; background: linear-gradient(90deg, #1d4ed8, #38bdf8); transition: width 0.3s ease;"></span>
+                  </span>
+                  <span class="xp-meta-row" style="margin-top: 2px;">
+                    <span class="mp-bar-text mono" style="color: #7dd3fc; font-weight: 600;">MP ${mpVal} / ${maxMpVal}</span>
+                  </span>
+                  ${isMe ? `<span class="hero-skill-line${isSkillNear ? ' ready' : ''}" style="white-space: normal; overflow: visible;">✨ ${escapeHtml(skillNameLabel)}</span>${skillDescLabel ? `<span class="hero-skill-desc" style="display: block; -webkit-line-clamp: unset; overflow: visible;">${escapeHtml(skillDescLabel)}</span>` : ''}` : `
+                  <span class="xp-meta-row" style="margin-top: 3px; justify-content: flex-start; gap: 10px; font-size: 10px; color: var(--text-secondary); overflow: visible;">
+                    <span class="mono" style="color: #f8fafc; white-space: nowrap; flex-shrink: 0;">⚔️ ATK ${Number(st.atk) || 0}</span>
+                    <span class="mono" style="color: #f8fafc; white-space: nowrap; flex-shrink: 0;">🛡️ DEF ${Number(st.def) || 0}</span>
+                  </span>`}
                   ${xpStatusBadgeHtml}
                 </span>
               </span>
-              ${isFocused ? '<span class="focus-tag">Em foco</span>' : (isLive ? '<span class="watch-pill">Assistir</span>' : '')}
+              ${isFocused ? '<span class="hero-focus-dot" title="Em foco" aria-label="Em foco"></span>' : (!isMe && isLive ? '<span class="watch-pill">Assistir</span>' : '')}
             </span>
             ${streamBoxHtml}
           `;
@@ -5006,7 +5668,11 @@
             item.addEventListener('click', () => focusStream(p.peerId));
           }
 
-          dom.participantList.appendChild(item);
+          if (isMe && myFooterEl) {
+            myFooterEl.appendChild(item);
+          } else {
+            dom.participantList.appendChild(item);
+          }
         }
       }
 
@@ -5331,6 +5997,752 @@
       let activeTrackedLobbyId = null;
       let quitCleanupPromise = null;
 
+      // =====================================================
+      // Dungeon / Boss Co-op MVP (Taskbar Hero style)
+      // =====================================================
+      const BOSS_SPAWN_SEC = 5; // revert para 1800 após teste
+      const AUTO_TICK_SEC = 5;
+      const MAX_PARTY = 6;
+      const BOSS_NAMES = [
+        'Guardião da Cripta',
+        'Algoz do Abismo',
+        'Vigia Sombrio',
+        'Arauto das Cinzas',
+        'Carcereiro Maldito',
+        'Devorador de Almas'
+      ];
+
+      const dungeonState = {
+        phase: 'idle', // 'idle' | 'waiting' | 'boss' | 'victory' | 'defeat'
+        dungeonLevel: 1,
+        spawnRemaining: BOSS_SPAWN_SEC,
+        bossName: '',
+        bossSprite: DEFAULT_AVATAR,
+        bossHp: 0,
+        bossMaxHp: 0,
+        bossAtk: 22,
+        bossDef: 8,
+        bossTurn: 0,
+        turnPhase: 'hero', // 'hero' | 'boss' | 'end'
+        turnAcc: 0,
+        atbPct: 0,
+        combatRunning: false,
+        battleRunId: 0,
+        autoBattleActive: false,
+        reviveTimer: null,
+        reviveLeft: 0,
+        partySize: 1,
+        partyHp: [], // [{ userId, classId, hp, maxHp, mp, maxMp, def, atk, dead }]
+        lastXpReward: 0,
+        minimized: false,
+        skillCooldownLeft: 0,
+        hostTickTimer: null,
+        cooldownTimer: null,
+        phaseResetTimer: null,
+        autoTickAcc: 0
+      };
+
+      const dungeonBarEl = document.getElementById('dungeonBar');
+      const dungeonContentEl = document.getElementById('dungeonContent');
+      const dungeonSkillBtnEl = document.getElementById('dungeonSkillBtn');
+      const dungeonMinBtnEl = document.getElementById('dungeonMinBtn');
+      const dungeonLogEl = document.getElementById('dungeonLog');
+
+      let battleActionTimer = null;
+
+      function spawnFloatingText() {
+        // Floating combat numbers removed per design
+      }
+
+      function triggerCardHit(targetEl, flashClass = 'hit-flash-light') {
+        if (!targetEl) return;
+        targetEl.classList.remove('card-shake', 'hit-flash-red', 'hit-flash-light', 'hit-flash-gold');
+        void targetEl.offsetWidth;
+        targetEl.classList.add('card-shake', flashClass);
+        setTimeout(() => {
+          targetEl.classList.remove('card-shake', flashClass);
+        }, 220);
+      }
+
+      function showBattleActionPill(text, turnLabel = '', isHtml = false) {
+        const textEl = document.getElementById('combatActionText');
+        const turnEl = document.getElementById('combatTurnPill');
+        const bar = document.getElementById('combatActionBar');
+        if (textEl && text) {
+          if (isHtml) textEl.innerHTML = text;
+          else textEl.textContent = text;
+          if (bar) bar.title = text.replace(/<[^>]*>/g, '');
+        }
+        if (turnEl && turnLabel) {
+          turnEl.textContent = turnLabel;
+        }
+      }
+
+      function logDungeonEvent(msg, eventType = '') {
+        if (!msg) return;
+        console.log('[DUNGEON]', msg);
+      }
+
+      function getMyDungeonUserId() {
+        return state.session?.user?.id || state.myPeerId || 'local';
+      }
+
+      function getLobbyActiveHeroes() {
+        const heroes = [];
+        try {
+          if (presenceChannel) {
+            const map = presenceChannel.presenceState();
+            for (const [key, entries] of Object.entries(map)) {
+              if (!Array.isArray(entries) || entries.length === 0) continue;
+              const latest = entries[entries.length - 1];
+              if (latest && latest.lobbyId === activeTrackedLobbyId) {
+                const classId = getValidAvatar(latest.avatar || DEFAULT_AVATAR);
+                const level = Number.isFinite(Number(latest.level)) ? Math.max(0, Number(latest.level)) : 0;
+                const st = getHeroStats(classId, level);
+                heroes.push({
+                  userId: latest.userId || key,
+                  classId,
+                  level,
+                  hp: st.maxHp,
+                  maxHp: st.maxHp,
+                  mp: 0,
+                  maxMp: 100,
+                  atk: st.atk,
+                  def: st.def,
+                  dead: false
+                });
+              }
+            }
+          }
+        } catch (_) {}
+        if (heroes.length === 0 && activeTrackedLobbyId) {
+          const classId = getValidAvatar(state.avatar);
+          const p = getClassProgress(classId);
+          const st = getHeroStats(classId, p.level || 0);
+          heroes.push({
+            userId: getMyDungeonUserId(),
+            classId,
+            level: p.level || 0,
+            hp: st.maxHp,
+            maxHp: st.maxHp,
+            atk: st.atk,
+            def: st.def,
+            dead: false
+          });
+        }
+        return heroes.slice(0, MAX_PARTY);
+      }
+
+      function broadcastDungeonEvent(eventName, payload) {
+        if (!presenceChannel || !presenceSubscribed || !activeTrackedLobbyId) return;
+        try {
+          presenceChannel.send({
+            type: 'broadcast',
+            event: eventName,
+            payload: { ...payload, lobbyId: activeTrackedLobbyId }
+          });
+        } catch (_) {}
+      }
+
+      function emitDungeonState() {
+        const payload = {
+          battleRunId: dungeonState.battleRunId,
+          phase: dungeonState.phase,
+          dungeonLevel: dungeonState.dungeonLevel,
+          spawnRemaining: dungeonState.spawnRemaining,
+          bossName: dungeonState.bossName,
+          bossSprite: dungeonState.bossSprite || DEFAULT_AVATAR,
+          bossHp: Math.max(0, Math.round(dungeonState.bossHp)),
+          bossMaxHp: Math.max(1, Math.round(dungeonState.bossMaxHp)),
+          bossAtk: Math.round(Number(dungeonState.bossAtk) || 22),
+          bossDef: Math.round(Number(dungeonState.bossDef) || 8),
+          turnPhase: dungeonState.turnPhase || 'hero',
+          partySize: dungeonState.partySize,
+          partyHp: dungeonState.partyHp.map((h) => ({
+            userId: h.userId,
+            classId: h.classId,
+            hp: Math.max(0, Math.round(h.hp)),
+            maxHp: Math.max(1, Math.round(h.maxHp)),
+            mp: Math.max(0, Math.round(h.mp || 0)),
+            maxMp: Math.max(1, Math.round(h.maxMp || 100)),
+            dead: Boolean(h.dead)
+          })),
+          lastXpReward: dungeonState.lastXpReward
+        };
+        renderDungeonBar();
+        broadcastDungeonEvent('dungeon_state', payload);
+      }
+
+      function updateParticipantHpBars() {
+        const cards = document.querySelectorAll('[data-participant-card]');
+        const inCombat = dungeonState.phase === 'boss' || dungeonState.phase === 'defeat';
+        cards.forEach((card) => {
+          const uid = card.getAttribute('data-participant-uid');
+          const peerId = card.getAttribute('data-participant-card');
+          const defaultMax = Math.max(1, Number(card.getAttribute('data-participant-maxhp')) || 200);
+          const hero = Array.isArray(dungeonState.partyHp)
+            ? (dungeonState.partyHp.find((h) => h.userId === uid || h.userId === peerId) ||
+               (peerId === state.myPeerId && dungeonState.partyHp.length === 1 ? dungeonState.partyHp[0] : null))
+            : null;
+          const maxHp = hero ? Math.max(1, Math.round(hero.maxHp)) : defaultMax;
+          const hp = inCombat && hero ? Math.max(0, Math.round(hero.hp)) : maxHp;
+          const isDead = inCombat && Boolean(hero && (hero.dead || hp <= 0));
+          const pct = isDead ? 0 : Math.min(100, Math.max(0, (hp / maxHp) * 100));
+          const color = pct > 50 ? '#4d9e48' : (pct >= 25 ? '#f59e0b' : '#ef4444');
+          const text = isDead ? `MORTO · 0 / ${maxHp}` : `HP ${hp} / ${maxHp}`;
+
+          const fillEl = card.querySelector('.hp-bar-fill');
+          const textEl = card.querySelector('.hp-bar-text');
+          const mpFillEl = card.querySelector('.mp-bar-fill');
+          const mpTextEl = card.querySelector('.mp-bar-text');
+          if (fillEl) {
+            fillEl.style.width = `${pct.toFixed(1)}%`;
+            fillEl.style.backgroundColor = color;
+          }
+          if (textEl) {
+            textEl.textContent = text;
+            textEl.style.color = isDead ? '#fca5a5' : 'var(--text-primary)';
+          }
+          if (mpFillEl && hero) {
+            const mp = Math.max(0, Math.round(Number(hero.mp) || 0));
+            const maxMp = Math.max(1, Math.round(Number(hero.maxMp) || 100));
+            mpFillEl.style.width = `${Math.min(100, (mp / maxMp) * 100).toFixed(1)}%`;
+            if (mpTextEl) mpTextEl.textContent = `MP ${mp} / ${maxMp}`;
+          }
+          const imgEl = card.querySelector('.avatar img');
+          if (imgEl) {
+            imgEl.classList.toggle('hero-dead-sprite', isDead);
+          }
+          const avatarWrap = card.querySelector('.avatar');
+          if (avatarWrap && peerId === state.myPeerId) {
+            let deadBadge = avatarWrap.querySelector('.hero-dead-badge');
+            if (isDead && !deadBadge) {
+              deadBadge = document.createElement('span');
+              deadBadge.className = 'hero-dead-badge';
+              deadBadge.textContent = '💀 DERROTADO';
+              avatarWrap.appendChild(deadBadge);
+            } else if (!isDead && deadBadge) {
+              deadBadge.remove();
+            }
+          }
+          const sharedAtb = document.getElementById('partyAtbFill');
+          if (sharedAtb) {
+            const active = dungeonState.combatRunning && dungeonState.phase === 'boss';
+            sharedAtb.style.width = active ? `${Math.min(100, Math.max(0, dungeonState.atbPct || 0)).toFixed(1)}%` : '0%';
+            sharedAtb.style.backgroundColor = dungeonState.turnPhase === 'boss' ? '#fb923c' : '#f59e0b';
+          }
+        });
+      }
+
+      function renderDungeonBar() {
+        updateParticipantHpBars();
+        if (!dungeonBarEl || !dungeonContentEl) return;
+        if (dungeonState.phase === 'idle') {
+          dungeonBarEl.classList.add('hidden');
+          return;
+        }
+        dungeonBarEl.classList.remove('hidden', 'minimized');
+        dungeonState.minimized = false;
+
+        if (dungeonState.minimized) {
+          const label = dungeonState.phase === 'boss'
+            ? `Boss ${Math.round(dungeonState.bossHp)}/${Math.round(dungeonState.bossMaxHp)}`
+            : `Dungeon Lvl ${dungeonState.dungeonLevel}`;
+          dungeonContentEl.innerHTML = `<span class="dungeon-badge">${escapeHtml(label)}</span>`;
+          dungeonSkillBtnEl?.classList.add('hidden');
+          return;
+        }
+
+        const extBtn = document.getElementById('externalBattleBtn');
+        if (extBtn) {
+          const showBtn = state.isStreaming && (dungeonState.phase === 'idle' || dungeonState.phase === 'waiting' || dungeonState.phase === 'victory' || dungeonState.phase === 'defeat');
+          extBtn.classList.toggle('hidden', !showBtn);
+          if (showBtn) {
+            const locked = dungeonState.phase === 'defeat' && Number(dungeonState.reviveLeft) > 0;
+            extBtn.disabled = locked;
+            if (locked) extBtn.textContent = `Revivendo em ${dungeonState.reviveLeft}s...`;
+            else if (dungeonState.phase === 'victory') extBtn.textContent = `Próximo Boss (Lvl ${dungeonState.dungeonLevel})`;
+            else extBtn.textContent = 'Iniciar Batalha';
+          }
+        }
+
+        if (dungeonState.phase === 'waiting') {
+          dungeonContentEl.innerHTML = `
+            <span class="boss-lvl-badge">Lvl ${dungeonState.dungeonLevel}</span>
+            <span class="dungeon-meta">${state.isStreaming ? 'Pronto para iniciar batalha' : 'Aguardando Host iniciar...'}</span>
+          `;
+          dungeonSkillBtnEl?.classList.add('hidden');
+        } else if (dungeonState.phase === 'boss' || dungeonState.phase === 'defeat' || dungeonState.phase === 'victory') {
+          const pct = Math.max(0, Math.min(100, (dungeonState.bossHp / Math.max(1, dungeonState.bossMaxHp)) * 100));
+          const aliveCount = dungeonState.partyHp.filter((h) => !h.dead && h.hp > 0).length;
+          const totalCount = Math.max(1, dungeonState.partyHp.length || dungeonState.partySize);
+          const myId = getMyDungeonUserId();
+          const myHero = dungeonState.partyHp.find((h) => h.userId === myId) || dungeonState.partyHp[0];
+          const myHpText = myHero ? (myHero.dead || myHero.hp <= 0 ? 'MORTO' : `${Math.round(myHero.hp)} / ${Math.round(myHero.maxHp)}`) : '-';
+          const isMeDead = Boolean(myHero && (myHero.dead || myHero.hp <= 0));
+
+          const bossSpriteSlug = getValidAvatar(dungeonState.bossSprite || DEFAULT_AVATAR);
+          const bossSpriteSrc = getAvatarSrc(bossSpriteSlug);
+          const bAtk = Math.round(Number(dungeonState.bossAtk) || (dungeonState.dungeonLevel * 22));
+          const bDef = Math.round(Number(dungeonState.bossDef) || (6 + dungeonState.dungeonLevel * 4));
+          const bossCharge = (Number(dungeonState.bossTurn) || 0) % 3;
+          const bossChargePct = Math.min(100, Math.round((bossCharge / 3) * 100));
+          const nextBossSkillName = ((Number(dungeonState.bossTurn) || 0) + (3 - bossCharge)) % 6 === 0 ? 'Fúria da Cripta' : 'Golpe Sombrio';
+          dungeonContentEl.innerHTML = `
+            <div class="boss-card-inner" id="bossCard" style="align-items: flex-start; overflow: visible;">
+              <span class="hero-portrait-col">
+                <div class="boss-sprite-frame">
+                  <img src="${bossSpriteSrc}" alt="${escapeHtml(dungeonState.bossName)}" />
+                </div>
+                <span class="hero-portrait-stats"><span style="color: #fca5a5;">⚔️${bAtk}</span><span style="color: #fca5a5;">🛡️${bDef}</span></span>
+              </span>
+              <div class="boss-card-body" style="overflow: visible;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="boss-lvl-badge">Lvl ${dungeonState.dungeonLevel}</span>
+                  <span class="dungeon-boss-name" style="white-space: normal; overflow: visible; font-size: 12px; word-break: break-word;">${escapeHtml(dungeonState.bossName)}</span>
+                </div>
+                <div class="dungeon-hp-track">
+                  <div class="dungeon-hp-fill" style="display: block; height: 100%; width: ${pct.toFixed(1)}%; background: linear-gradient(90deg, #991b1b, #ef4444);"></div>
+                </div>
+                <div class="mono" style="font-size: 10px; color: #fca5a5; font-weight: 600;">${Math.round(dungeonState.bossHp)} / ${Math.round(dungeonState.bossMaxHp)} HP</div>
+                <div class="xp-bar-track" style="height: 6px; margin-top: 1px;" title="Carga ${bossCharge} / 3">
+                  <div style="display: block; height: 100%; width: ${bossChargePct}%; background: linear-gradient(90deg, #7e22ce, #c084fc); transition: width 0.3s ease;"></div>
+                </div>
+                <div class="mono" style="font-size: 9.5px; color: #d8b4fe; font-weight: 600;">Carga ${bossCharge} / 3</div>
+                <div class="hero-skill-line" style="color: #f87171; white-space: normal; overflow: visible;">🔥 ${escapeHtml(nextBossSkillName)}</div>
+                <div class="hero-skill-desc" style="display: block; -webkit-line-clamp: unset; overflow: visible;">Causa 1.5x do ATK a cada 3 turnos.</div>
+              </div>
+            </div>
+          `;
+          dungeonSkillBtnEl?.classList.add('hidden');
+        }
+      }
+
+      function creditBossVictoryXp(xpAmount) {
+        const amt = Math.max(0, Math.round(Number(xpAmount) || 0));
+        if (amt <= 0) return;
+        const prog = getClassProgress(state.avatar);
+        prog.xp = Math.max(0, Number(prog.xp || 0)) + amt;
+        const calcLvl = Math.floor(Math.sqrt(prog.xp / 100));
+        const leveled = calcLvl > (prog.level || 0);
+        prog.level = Math.max(prog.level || 0, calcLvl);
+        saveAvatarProgress();
+        renderCharacterSelect();
+        showToast(leveled ? `Boss derrotado! +${amt} XP · Level Up Lvl ${prog.level}!` : `Boss derrotado! +${amt} XP`);
+      }
+
+      function spawnDungeonBoss() {
+        const heroes = getLobbyActiveHeroes();
+        const partySize = Math.max(1, Math.min(MAX_PARTY, heroes.length));
+        const baseHp = dungeonState.dungeonLevel * 1200;
+        const maxHp = Math.round(baseHp * (1 + (partySize - 1) * 0.75));
+        dungeonState.phase = 'boss';
+        dungeonState.minimized = false;
+        dungeonState.partySize = partySize;
+        dungeonState.partyHp = heroes;
+        dungeonState.bossTurn = 0;
+        const namePool = BOSS_NAMES.filter((n) => n !== dungeonState.bossName);
+        dungeonState.bossName = namePool[Math.floor(Math.random() * namePool.length)] || BOSS_NAMES[0];
+        const spritePool = AVATARS.filter((a) => a.id !== dungeonState.bossSprite);
+        dungeonState.bossSprite = (spritePool[Math.floor(Math.random() * spritePool.length)] || AVATARS[0]).id;
+        dungeonState.bossMaxHp = maxHp;
+        dungeonState.bossHp = maxHp;
+        dungeonState.bossAtk = Math.round(dungeonState.dungeonLevel * 22);
+        dungeonState.bossDef = Math.round(6 + dungeonState.dungeonLevel * 4);
+        dungeonState.turnPhase = 'hero';
+        dungeonState.turnAcc = 0;
+        dungeonState.autoTickAcc = 0;
+        logDungeonEvent(`Boss: ${dungeonState.bossName} (${maxHp} HP, ${partySize}/${MAX_PARTY})`);
+        emitDungeonState();
+      }
+
+      function clearAllCombatTimers() {
+        dungeonState.battleRunId = (dungeonState.battleRunId || 0) + 1;
+        dungeonState.combatRunning = false;
+        dungeonState.atbPct = 0;
+        if (dungeonState.hostTickTimer) {
+          clearInterval(dungeonState.hostTickTimer);
+          dungeonState.hostTickTimer = null;
+        }
+        clearTimeout(dungeonState.phaseResetTimer);
+        dungeonState.phaseResetTimer = null;
+        if (dungeonState.reviveTimer) {
+          clearInterval(dungeonState.reviveTimer);
+          dungeonState.reviveTimer = null;
+        }
+        const sharedAtb = document.getElementById('partyAtbFill');
+        if (sharedAtb) sharedAtb.style.width = '0%';
+      }
+
+      const TURN_INTERVAL_MS = 2200;
+
+      function logDungeonCheck(contextLabel) {
+        const aliveCount = dungeonState.partyHp.filter((h) => !h.dead && Number(h.hp) > 0).length;
+        console.log('[DUNGEON CHECK]', {
+          ctx: contextLabel,
+          runId: dungeonState.battleRunId,
+          phase: dungeonState.phase,
+          turn: dungeonState.bossTurn,
+          aliveCount,
+          partyHp: dungeonState.partyHp.map((h) => ({ id: h.userId, hp: h.hp, dead: h.dead })),
+          bossHp: dungeonState.bossHp
+        });
+      }
+
+      function syncPartyHpWithPresence() {
+        const presentList = getLobbyActiveHeroes();
+        const presentMap = new Map();
+        for (const h of presentList) {
+          if (h && h.userId && !presentMap.has(h.userId)) {
+            presentMap.set(h.userId, h);
+          }
+        }
+        if (presentMap.size === 0) return [];
+        const seen = new Set();
+        const nextParty = [];
+        for (const h of dungeonState.partyHp) {
+          if (!h || !h.userId || seen.has(h.userId)) continue;
+          if (!presentMap.has(h.userId)) continue;
+          seen.add(h.userId);
+          nextParty.push(h);
+        }
+        // Garante que o Host local esteja presente apenas se ainda estiver vivo/na sala
+        const myId = getMyDungeonUserId();
+        if (myId && presentMap.has(myId) && !seen.has(myId) && dungeonState.phase === 'boss') {
+          nextParty.push(presentMap.get(myId));
+        }
+        dungeonState.partyHp = nextParty;
+        return dungeonState.partyHp.filter((h) => !h.dead && Number(h.hp) > 0 && Number(h.maxHp) > 0);
+      }
+
+      function endBattle(result) {
+        if (!dungeonState.combatRunning && dungeonState.phase !== 'boss') return;
+        // Ordem atômica exata:
+        dungeonState.combatRunning = false;
+        dungeonState.battleRunId = (dungeonState.battleRunId || 0) + 1;
+        if (dungeonState.hostTickTimer) {
+          clearInterval(dungeonState.hostTickTimer);
+          dungeonState.hostTickTimer = null;
+        }
+        clearTimeout(dungeonState.phaseResetTimer);
+        dungeonState.phaseResetTimer = null;
+        if (dungeonState.reviveTimer) {
+          clearInterval(dungeonState.reviveTimer);
+          dungeonState.reviveTimer = null;
+        }
+        dungeonState.atbPct = 0;
+        dungeonState.turnPhase = 'end';
+        const sharedAtb = document.getElementById('partyAtbFill');
+        if (sharedAtb) sharedAtb.style.width = '0%';
+
+        if (result === 'victory') {
+          const xpReward = 120 + dungeonState.dungeonLevel * 40;
+          dungeonState.phase = 'victory';
+          dungeonState.bossHp = 0;
+          dungeonState.lastXpReward = xpReward;
+          logDungeonCheck('endBattle:victory');
+          creditBossVictoryXp(xpReward);
+          dungeonState.dungeonLevel += 1;
+          emitDungeonState();
+          broadcastDungeonEvent('boss_defeated', {
+            battleRunId: dungeonState.battleRunId,
+            dungeonLevel: dungeonState.dungeonLevel,
+            xpReward
+          });
+          logDungeonEvent(`Boss derrotado! +${xpReward} XP.`, 'victory');
+          spawnFloatingText(document.getElementById('myHeroFooter'), `+${xpReward} XP`, 'xp');
+          showBattleActionPill(
+            `<span>🏆 Boss derrotado!</span><strong style="color:#4ade80;">+${xpReward} XP</strong>`,
+            'FIM',
+            true
+          );
+          return;
+        }
+
+        // Defeat
+        dungeonState.phase = 'defeat';
+        dungeonState.lastXpReward = 0;
+        dungeonState.partyHp.forEach((h) => {
+          h.hp = 0;
+          h.dead = true;
+          h.mp = 0;
+        });
+        dungeonState.reviveLeft = 5;
+        logDungeonCheck('endBattle:defeat');
+        emitDungeonState();
+        broadcastDungeonEvent('boss_defeat', {
+          battleRunId: dungeonState.battleRunId,
+          dungeonLevel: dungeonState.dungeonLevel
+        });
+        logDungeonEvent('Party derrotada — Boss venceu', 'defeat');
+        showBattleActionPill(
+          '<span style="color:#f87171;">💀 Party derrotada — Boss venceu</span>',
+          'FIM',
+          true
+        );
+        updateParticipantHpBars();
+
+        const lockRunId = dungeonState.battleRunId;
+        dungeonState.reviveTimer = setInterval(() => {
+          if (lockRunId !== dungeonState.battleRunId || !state.isStreaming || dungeonState.phase !== 'defeat') {
+            clearInterval(dungeonState.reviveTimer);
+            dungeonState.reviveTimer = null;
+            return;
+          }
+          dungeonState.reviveLeft = Math.max(0, dungeonState.reviveLeft - 1);
+          const btn = document.getElementById('externalBattleBtn');
+          if (dungeonState.reviveLeft <= 0) {
+            clearInterval(dungeonState.reviveTimer);
+            dungeonState.reviveTimer = null;
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Iniciar Batalha';
+            }
+          } else if (btn) {
+            btn.disabled = true;
+            btn.textContent = `Revivendo em ${dungeonState.reviveLeft}s...`;
+          }
+        }, 1000);
+      }
+
+      function handleBossDefeatedHost() {
+        endBattle('victory');
+      }
+
+      function handlePartyDefeatedHost() {
+        endBattle('defeat');
+      }
+
+      function startBattleFromHost(resetLevel = false) {
+        if (!state.isStreaming) return;
+        clearAllCombatTimers();
+        const myRunId = dungeonState.battleRunId;
+        dungeonState.autoBattleActive = true;
+        if (resetLevel) dungeonState.dungeonLevel = 1;
+        dungeonState.combatRunning = true;
+        spawnDungeonBoss();
+        updateParticipantHpBars();
+
+        const STEP_MS = 100;
+        const STEP_PCT = (STEP_MS / TURN_INTERVAL_MS) * 100;
+
+        dungeonState.hostTickTimer = setInterval(() => {
+          if (myRunId !== dungeonState.battleRunId || !state.isStreaming || !dungeonState.combatRunning || dungeonState.phase !== 'boss') {
+            clearAllCombatTimers();
+            return;
+          }
+
+          const aliveHeroes = syncPartyHpWithPresence();
+          if (aliveHeroes.length === 0) {
+            endBattle('defeat');
+            return;
+          }
+
+          dungeonState.atbPct = Math.min(100, (dungeonState.atbPct || 0) + STEP_PCT);
+          const sharedAtbEl = document.getElementById('partyAtbFill');
+          if (sharedAtbEl) {
+            sharedAtbEl.style.width = `${dungeonState.atbPct.toFixed(1)}%`;
+            sharedAtbEl.style.backgroundColor = dungeonState.turnPhase === 'boss' ? '#fb923c' : '#f59e0b';
+          }
+
+          if (dungeonState.atbPct < 100) return;
+
+          dungeonState.atbPct = 0;
+          if (sharedAtbEl) sharedAtbEl.style.width = '0%';
+
+          const turnNum = (Number(dungeonState.bossTurn) || 0) + 1;
+          logDungeonCheck(`turn:${dungeonState.turnPhase}`);
+          if (dungeonState.turnPhase === 'hero') {
+            if (myRunId !== dungeonState.battleRunId || !dungeonState.combatRunning || dungeonState.phase !== 'boss') return;
+            const bossDef = Number(dungeonState.bossDef) || 0;
+            let totalHeroDmg = 0;
+            let castSkillName = '';
+            let attackerName = AVATAR_LABELS[state.avatar] || 'Herói';
+            for (const h of aliveHeroes) {
+              if (myRunId !== dungeonState.battleRunId || !dungeonState.combatRunning || dungeonState.phase !== 'boss') return;
+              if (h.dead || Number(h.hp) <= 0 || Number(h.maxHp) <= 0) continue;
+              const baseAtk = Math.max(10, Number(h.atk) || 40);
+              const curMp = Number(h.mp) || 0;
+              const maxMp = Number(h.maxMp) || 100;
+              if (h.userId === getMyDungeonUserId()) {
+                attackerName = AVATAR_LABELS[h.classId] || 'Você';
+              }
+              if (curMp >= maxMp) {
+                h.mp = 0;
+                const skillDmg = Math.max(1, Math.round(baseAtk * 1.8) - bossDef);
+                totalHeroDmg += skillDmg;
+                const avObj = AVATARS.find((a) => a.id === h.classId);
+                castSkillName = avObj?.skill?.name || 'Skill';
+              } else {
+                h.mp = Math.min(maxMp, curMp + 25);
+                totalHeroDmg += Math.max(1, baseAtk - bossDef);
+              }
+            }
+
+            if (totalHeroDmg <= 0) {
+              handlePartyDefeatedHost();
+              return;
+            }
+
+            dungeonState.bossHp = Math.max(0, dungeonState.bossHp - totalHeroDmg);
+            const hpLeft = Math.round(dungeonState.bossHp);
+            if (castSkillName) {
+              logDungeonEvent(`Você usou ${castSkillName} em ${dungeonState.bossName} (-${totalHeroDmg} HP).`, 'skill');
+              spawnFloatingText(dungeonBarEl, `${totalHeroDmg}!`, 'skill');
+              triggerCardHit(dungeonBarEl, 'hit-flash-gold');
+              showBattleActionPill(
+                `<span>✨ ${escapeHtml(castSkillName)} → Boss</span><span><strong style="color:#facc15;">-${totalHeroDmg}</strong> <span style="color:#a1a1aa;">(1.8x)</span></span>`,
+                `T${turnNum} · HERÓIS`,
+                true
+              );
+            } else {
+              logDungeonEvent(`Você (${attackerName}) causou ${totalHeroDmg} de dano em ${dungeonState.bossName}.`, 'auto');
+              spawnFloatingText(dungeonBarEl, `-${totalHeroDmg}`, 'auto');
+              triggerCardHit(dungeonBarEl, 'hit-flash-light');
+              showBattleActionPill(
+                `<span>⚔️ ${escapeHtml(attackerName)} → Boss</span><strong style="color:#4ade80;">-${totalHeroDmg}</strong>`,
+                `T${turnNum} · HERÓIS`,
+                true
+              );
+            }
+
+            if (dungeonState.bossHp <= 0) {
+              handleBossDefeatedHost();
+              return;
+            }
+            dungeonState.turnPhase = 'boss';
+            emitDungeonState();
+            updateParticipantHpBars();
+          } else {
+            dungeonState.bossTurn += 1;
+            const isBossSkill = dungeonState.bossTurn % 3 === 0;
+            const bossSkillName = dungeonState.bossTurn % 6 === 0 ? 'Fúria da Cripta' : 'Golpe Sombrio';
+            const rawBaseAtk = Math.round((Number(dungeonState.bossAtk) || 22) + (Number(dungeonState.bossTurn) || 0) * 5);
+            const bossAtk = isBossSkill ? Math.round(rawBaseAtk * 1.5) : rawBaseAtk;
+            const myHeroEl = document.getElementById('myHeroFooter');
+            for (const h of aliveHeroes) {
+              if (myRunId !== dungeonState.battleRunId || !dungeonState.combatRunning || dungeonState.phase !== 'boss') return;
+              if (h.dead || Number(h.hp) <= 0) continue;
+              const beforeHp = Number(h.hp) || 0;
+              const heroDef = Number(h.def) || 0;
+              const dmg = Math.max(1, bossAtk - heroDef);
+              h.hp = Math.max(0, beforeHp - dmg);
+              const heroLabel = AVATAR_LABELS[h.classId] || 'Herói';
+              console.log('[DUNGEON HP]', { userId: h.userId, beforeHp, bossAtk, def: heroDef, dmg, afterHp: h.hp, isBossSkill });
+              if (h.hp <= 0) {
+                h.hp = 0;
+                h.dead = true;
+                h.mp = 0;
+                if (h.userId === getMyDungeonUserId()) {
+                  spawnFloatingText(myHeroEl, 'KO!', 'dead');
+                  triggerCardHit(myHeroEl, 'hit-flash-red');
+                }
+              } else if (h.userId === getMyDungeonUserId()) {
+                if (isBossSkill) {
+                  spawnFloatingText(myHeroEl, `-${dmg}!`, 'dead');
+                  triggerCardHit(myHeroEl, 'hit-flash-red');
+                  showBattleActionPill(
+                    `<span>🔥 ${escapeHtml(bossSkillName)} → ${escapeHtml(heroLabel)}</span><span><strong style="color:#f87171;">-${dmg}</strong> <span style="color:#a1a1aa;">(1.5x)</span></span>`,
+                    `T${dungeonState.bossTurn} · BOSS`,
+                    true
+                  );
+                } else {
+                  spawnFloatingText(myHeroEl, `-${dmg}`, 'boss_hit');
+                  triggerCardHit(myHeroEl, 'hit-flash-red');
+                  showBattleActionPill(
+                    `<span>🩸 Boss → ${escapeHtml(heroLabel)}</span><strong style="color:#f87171;">-${dmg}</strong>`,
+                    `T${dungeonState.bossTurn} · BOSS`,
+                    true
+                  );
+                }
+              }
+            }
+
+            const aliveAfterBoss = dungeonState.partyHp.filter((h) => !h.dead && Number(h.hp) > 0);
+            if (aliveAfterBoss.length === 0) {
+              endBattle('defeat');
+              return;
+            }
+            dungeonState.turnPhase = 'hero';
+            emitDungeonState();
+            updateParticipantHpBars();
+          }
+        }, STEP_MS);
+      }
+
+      function startDungeonHost() {
+        if (!state.isStreaming || dungeonState.phase !== 'idle') return;
+        clearAllCombatTimers();
+        dungeonState.phase = 'waiting';
+        dungeonState.turnPhase = 'hero';
+        emitDungeonState();
+      }
+
+      function stopDungeonHost(broadcastIdle = true) {
+        clearAllCombatTimers();
+        dungeonState.phase = 'idle';
+        renderDungeonBar();
+        if (broadcastIdle) {
+          broadcastDungeonEvent('dungeon_state', { phase: 'idle' });
+        }
+      }
+
+      function applyIncomingSkillDamage(payload) {
+        if (!state.isStreaming || dungeonState.phase !== 'boss') return;
+        const lvl = Number.isFinite(Number(payload?.level)) ? Math.max(0, Number(payload.level)) : 0;
+        const burst = Math.round(140 + lvl * 45);
+        dungeonState.bossHp = Math.max(0, dungeonState.bossHp - burst);
+        logDungeonEvent(`Você usou ${payload?.skillName || 'Skill'} em ${dungeonState.bossName} (-${burst} HP).`, 'skill');
+        spawnFloatingText(dungeonBarEl, `${burst}!`, 'skill');
+        triggerCardHit(dungeonBarEl, 'hit-flash-gold');
+        showBattleActionPill(`✨ ${payload?.skillName || 'Skill'}!`);
+        if (dungeonState.bossHp <= 0) {
+          handleBossDefeatedHost();
+        } else {
+          emitDungeonState();
+        }
+      }
+
+      document.getElementById('externalBattleBtn')?.addEventListener('click', () => {
+        if (dungeonState.phase === 'defeat' && Number(dungeonState.reviveLeft) > 0) return;
+        startBattleFromHost(false);
+      });
+
+      dungeonMinBtnEl?.addEventListener('click', () => {
+        dungeonState.minimized = !dungeonState.minimized;
+        renderDungeonBar();
+      });
+
+      dungeonSkillBtnEl?.addEventListener('click', () => {
+        if (dungeonState.phase !== 'boss' || dungeonState.skillCooldownLeft > 0) return;
+        const avObj = AVATARS.find((a) => a.id === getValidAvatar(state.avatar)) || AVATARS[0];
+        const prog = getClassProgress(avObj.id);
+        const cd = Math.max(5, Number(avObj?.skill?.cooldownSec) || 25);
+        dungeonState.skillCooldownLeft = cd;
+        clearInterval(dungeonState.cooldownTimer);
+        dungeonState.cooldownTimer = setInterval(() => {
+          dungeonState.skillCooldownLeft = Math.max(0, dungeonState.skillCooldownLeft - 1);
+          if (dungeonState.skillCooldownLeft <= 0) {
+            clearInterval(dungeonState.cooldownTimer);
+            dungeonState.cooldownTimer = null;
+          }
+          renderDungeonBar();
+        }, 1000);
+        renderDungeonBar();
+
+        const skillPayload = {
+          userId: state.session?.user?.id || state.myPeerId,
+          classId: avObj.id,
+          level: prog.level || 0,
+          skillName: avObj?.skill?.name || 'Skill'
+        };
+        if (state.isStreaming) {
+          applyIncomingSkillDamage(skillPayload);
+        } else {
+          broadcastDungeonEvent('dungeon_skill', skillPayload);
+        }
+      });
+
       function updateLobbyPresenceBadges() {
         const counts = new Map();
         for (const id of PRESET_LOBBIES) counts.set(id, 0);
@@ -5384,6 +6796,53 @@
             .on('presence', { event: 'sync' }, updateLobbyPresenceBadges)
             .on('presence', { event: 'join' }, updateLobbyPresenceBadges)
             .on('presence', { event: 'leave' }, updateLobbyPresenceBadges)
+            .on('broadcast', { event: 'dungeon_state' }, ({ payload }) => {
+              if (!payload || payload.lobbyId !== activeTrackedLobbyId) return;
+              if (state.isStreaming) return;
+              // Ignora eventos atrasados de turno 'boss' se a batalha local já terminou no mesmo battleRunId
+              if (
+                payload.phase === 'boss' &&
+                (dungeonState.phase === 'defeat' || dungeonState.phase === 'victory') &&
+                Number(payload.battleRunId) === Number(dungeonState.battleRunId)
+              ) {
+                return;
+              }
+              if (payload.battleRunId !== undefined) dungeonState.battleRunId = Number(payload.battleRunId) || 0;
+              dungeonState.phase = payload.phase || 'idle';
+              dungeonState.dungeonLevel = Number(payload.dungeonLevel) || 1;
+              dungeonState.spawnRemaining = Number(payload.spawnRemaining) || 0;
+              dungeonState.bossName = payload.bossName || '';
+              if (payload.bossSprite) dungeonState.bossSprite = payload.bossSprite;
+              dungeonState.bossHp = Number(payload.bossHp) || 0;
+              dungeonState.bossMaxHp = Number(payload.bossMaxHp) || 1;
+              if (payload.bossAtk !== undefined) dungeonState.bossAtk = Number(payload.bossAtk) || 22;
+              if (payload.bossDef !== undefined) dungeonState.bossDef = Number(payload.bossDef) || 8;
+              if (payload.turnPhase) dungeonState.turnPhase = payload.turnPhase;
+              dungeonState.partySize = Number(payload.partySize) || 1;
+              dungeonState.partyHp = Array.isArray(payload.partyHp) ? payload.partyHp : [];
+              dungeonState.lastXpReward = Number(payload.lastXpReward) || 0;
+              renderDungeonBar();
+            })
+            .on('broadcast', { event: 'dungeon_skill' }, ({ payload }) => {
+              if (!payload || payload.lobbyId !== activeTrackedLobbyId) return;
+              applyIncomingSkillDamage(payload);
+            })
+            .on('broadcast', { event: 'boss_defeated' }, ({ payload }) => {
+              if (!payload || payload.lobbyId !== activeTrackedLobbyId) return;
+              if (state.isStreaming) return;
+              dungeonState.phase = 'victory';
+              dungeonState.lastXpReward = Number(payload.xpReward) || 0;
+              renderDungeonBar();
+              creditBossVictoryXp(dungeonState.lastXpReward);
+            })
+            .on('broadcast', { event: 'boss_defeat' }, ({ payload }) => {
+              if (!payload || payload.lobbyId !== activeTrackedLobbyId) return;
+              if (state.isStreaming) return;
+              dungeonState.phase = 'defeat';
+              renderDungeonBar();
+              logDungeonEvent('Party derrotada — Boss venceu');
+              showToast('Party derrotada — Boss venceu.');
+            })
             .subscribe((status) => {
               try {
                 presenceSubscribed = status === 'SUBSCRIBED';
@@ -5608,9 +7067,9 @@
           const { data } = await supabaseClient.auth.getSession();
           state.session = data?.session || null;
           if (state.session) {
-            const meta = state.session.user?.user_metadata;
-            const discordName = meta?.full_name || meta?.name || meta?.user_name;
-            if (discordName && !dom.displayNameInput.value.trim()) {
+            const meta = state.session.user?.user_metadata || {};
+            const discordName = meta.full_name || meta.name || meta.user_name || state.session.user?.email;
+            if (discordName && dom.displayNameInput) {
               dom.displayNameInput.value = discordName;
             }
             showLobbyScreen();
