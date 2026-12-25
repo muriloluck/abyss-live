@@ -3804,6 +3804,7 @@
           if (presenceChannel && presenceSubscribed && activeTrackedLobbyId) {
             Promise.resolve(presenceChannel.track({
               userId: getMyDungeonUserId(),
+              name: state.displayName || dom.displayNameInput?.value?.trim() || (state.session ? getDiscordHandle(state.session) : 'Jogador'),
               lobbyId: activeTrackedLobbyId,
               avatar: getValidAvatar(state.avatar),
               level: state.level,
@@ -5571,10 +5572,13 @@
           const classLabel = validAvatar ? AVATAR_LABELS[validAvatar] : '';
           const xpInfo = computeXpBar(p.xp, p.level, isMe);
           const classAndLevel = classLabel ? `${classLabel} · Lvl ${xpInfo.level}` : `Lvl ${xpInfo.level}`;
+          const inCombatNow = dungeonState.combatRunning && dungeonState.phase === 'boss';
           const peerXpStatus = isMe ? state.xpStatus : (p.xpStatus || (isLive ? 'streaming' : 'idle'));
-          const xpStatusBadgeHtml = !isMe && peerXpStatus === 'streaming'
-            ? '<span class="xp-status-pill">Coletando XP</span>'
-            : (!isMe && peerXpStatus === 'watching' ? '<span class="xp-status-pill">Assistindo · +XP</span>' : '');
+          const xpStatusBadgeHtml = !isMe && inCombatNow
+            ? '<span class="xp-status-pill" style="border-color: rgba(245, 158, 11, 0.5); color: #fcd34d;">Em combate</span>'
+            : (!isMe && peerXpStatus === 'streaming'
+              ? '<span class="xp-status-pill">Coletando XP</span>'
+              : (!isMe && peerXpStatus === 'watching' ? '<span class="xp-status-pill">Assistindo · +XP</span>' : ''));
           const avatarSrc = validAvatar ? getAvatarSrc(validAvatar) : '';
           const avatarHtml = validAvatar
             ? `<img class="avatar-img" src="${avatarSrc}" alt="${escapeHtml(classLabel)}" title="${escapeHtml(classLabel)}" />`
@@ -6065,6 +6069,12 @@
       }
 
       function showBattleActionPill(text, turnLabel = '', isHtml = false) {
+        if (text) {
+          dungeonState.lastActionHtml = isHtml ? text : escapeHtml(text);
+        }
+        if (turnLabel) {
+          dungeonState.lastActionTurn = turnLabel;
+        }
         const textEl = document.getElementById('combatActionText');
         const turnEl = document.getElementById('combatTurnPill');
         const bar = document.getElementById('combatActionBar');
@@ -6088,7 +6098,7 @@
       }
 
       function getLobbyActiveHeroes() {
-        const heroes = [];
+        const heroMap = new Map();
         try {
           if (presenceChannel) {
             const map = presenceChannel.presenceState();
@@ -6096,11 +6106,14 @@
               if (!Array.isArray(entries) || entries.length === 0) continue;
               const latest = entries[entries.length - 1];
               if (latest && latest.lobbyId === activeTrackedLobbyId) {
+                const uid = latest.userId || key;
+                if (heroMap.has(uid)) continue;
                 const classId = getValidAvatar(latest.avatar || DEFAULT_AVATAR);
                 const level = Number.isFinite(Number(latest.level)) ? Math.max(0, Number(latest.level)) : 0;
                 const st = getHeroStats(classId, level);
-                heroes.push({
-                  userId: latest.userId || key,
+                heroMap.set(uid, {
+                  userId: uid,
+                  name: latest.name || AVATAR_LABELS[classId] || 'Herói',
                   classId,
                   level,
                   hp: st.maxHp,
@@ -6109,28 +6122,34 @@
                   maxMp: 100,
                   atk: st.atk,
                   def: st.def,
-                  dead: false
+                  dead: false,
+                  buffDmgReduce: 0
                 });
               }
             }
           }
         } catch (_) {}
-        if (heroes.length === 0 && activeTrackedLobbyId) {
+        if (heroMap.size === 0 && activeTrackedLobbyId) {
           const classId = getValidAvatar(state.avatar);
           const p = getClassProgress(classId);
           const st = getHeroStats(classId, p.level || 0);
-          heroes.push({
-            userId: getMyDungeonUserId(),
+          const uid = getMyDungeonUserId();
+          heroMap.set(uid, {
+            userId: uid,
+            name: state.displayName || AVATAR_LABELS[classId] || 'Você',
             classId,
             level: p.level || 0,
             hp: st.maxHp,
             maxHp: st.maxHp,
+            mp: 0,
+            maxMp: 100,
             atk: st.atk,
             def: st.def,
-            dead: false
+            dead: false,
+            buffDmgReduce: 0
           });
         }
-        return heroes.slice(0, MAX_PARTY);
+        return Array.from(heroMap.values()).slice(0, MAX_PARTY);
       }
 
       function broadcastDungeonEvent(eventName, payload) {
@@ -6158,14 +6177,19 @@
           bossDef: Math.round(Number(dungeonState.bossDef) || 8),
           turnPhase: dungeonState.turnPhase || 'hero',
           partySize: dungeonState.partySize,
+          lastActionHtml: dungeonState.lastActionHtml || '',
+          lastActionTurn: dungeonState.lastActionTurn || '',
           partyHp: dungeonState.partyHp.map((h) => ({
             userId: h.userId,
+            name: h.name || AVATAR_LABELS[h.classId] || 'Herói',
             classId: h.classId,
+            level: Number(h.level) || 0,
             hp: Math.max(0, Math.round(h.hp)),
             maxHp: Math.max(1, Math.round(h.maxHp)),
             mp: Math.max(0, Math.round(h.mp || 0)),
             maxMp: Math.max(1, Math.round(h.maxMp || 100)),
-            dead: Boolean(h.dead)
+            dead: Boolean(h.dead),
+            buffDmgReduce: Math.max(0, Number(h.buffDmgReduce) || 0)
           })),
           lastXpReward: dungeonState.lastXpReward
         };
@@ -6214,16 +6238,39 @@
             imgEl.classList.toggle('hero-dead-sprite', isDead);
           }
           const avatarWrap = card.querySelector('.avatar');
-          if (avatarWrap && peerId === state.myPeerId) {
+          if (avatarWrap) {
             let deadBadge = avatarWrap.querySelector('.hero-dead-badge');
             if (isDead && !deadBadge) {
               deadBadge = document.createElement('span');
               deadBadge.className = 'hero-dead-badge';
-              deadBadge.textContent = '💀 DERROTADO';
+              deadBadge.textContent = peerId === state.myPeerId ? '💀 DERROTADO' : 'KO';
               avatarWrap.appendChild(deadBadge);
             } else if (!isDead && deadBadge) {
               deadBadge.remove();
             }
+          }
+          // Atualiza badge de buff (-25%) e status Em combate nos participantes
+          const statusEl = card.querySelector('.xp-status-pill');
+          if (statusEl && peerId !== state.myPeerId) {
+            if (inCombat) {
+              statusEl.textContent = 'Em combate';
+              statusEl.style.borderColor = 'rgba(245, 158, 11, 0.5)';
+              statusEl.style.color = '#fcd34d';
+            }
+          }
+          let buffBadge = card.querySelector('.hero-buff-badge');
+          const hasBuff = Boolean(hero && !isDead && Number(hero.buffDmgReduce) > 0);
+          if (hasBuff && !buffBadge) {
+            const nameParent = card.querySelector('.participant-class');
+            if (nameParent) {
+              buffBadge = document.createElement('span');
+              buffBadge.className = 'hero-buff-badge xp-status-pill';
+              buffBadge.style.marginLeft = '4px';
+              buffBadge.textContent = '🛡️ -25%';
+              nameParent.parentElement?.appendChild(buffBadge);
+            }
+          } else if (!hasBuff && buffBadge) {
+            buffBadge.remove();
           }
           const sharedAtb = document.getElementById('partyAtbFill');
           if (sharedAtb) {
@@ -6555,61 +6602,58 @@
           if (dungeonState.turnPhase === 'hero') {
             if (myRunId !== dungeonState.battleRunId || !dungeonState.combatRunning || dungeonState.phase !== 'boss') return;
             const bossDef = Number(dungeonState.bossDef) || 0;
-            let totalHeroDmg = 0;
-            let castSkillName = '';
-            let attackerName = AVATAR_LABELS[state.avatar] || 'Herói';
+            const partyBonusMult = 1 + Math.max(0, aliveHeroes.length - 1) * 0.05;
+            let lastLogHtml = '';
+            let lastFlash = 'hit-flash-light';
+
             for (const h of aliveHeroes) {
               if (myRunId !== dungeonState.battleRunId || !dungeonState.combatRunning || dungeonState.phase !== 'boss') return;
               if (h.dead || Number(h.hp) <= 0 || Number(h.maxHp) <= 0) continue;
               const baseAtk = Math.max(10, Number(h.atk) || 40);
+              const atkFinal = Math.round(baseAtk * partyBonusMult);
               const curMp = Number(h.mp) || 0;
               const maxMp = Number(h.maxMp) || 100;
-              if (h.userId === getMyDungeonUserId()) {
-                attackerName = AVATAR_LABELS[h.classId] || 'Você';
-              }
+              const hName = h.name || AVATAR_LABELS[h.classId] || 'Herói';
+
               if (curMp >= maxMp) {
                 h.mp = 0;
-                const skillDmg = Math.max(1, Math.round(baseAtk * 1.8) - bossDef);
-                totalHeroDmg += skillDmg;
                 const avObj = AVATARS.find((a) => a.id === h.classId);
-                castSkillName = avObj?.skill?.name || 'Skill';
+                const sName = avObj?.skill?.name || 'Skill';
+                if (h.classId === 'plague_doctor') {
+                  // Buff em área para toda a party viva
+                  for (const ally of aliveHeroes) {
+                    if (!ally.dead && Number(ally.hp) > 0) {
+                      ally.buffDmgReduce = 2;
+                    }
+                  }
+                  lastLogHtml = `<span>✨ ${escapeHtml(sName)} → Party</span><strong style="color:#7dff6b;">-25% dmg</strong>`;
+                  lastFlash = 'hit-flash-gold';
+                } else {
+                  const skillDmg = Math.max(1, Math.round(atkFinal * 1.8) - bossDef);
+                  dungeonState.bossHp = Math.max(0, dungeonState.bossHp - skillDmg);
+                  lastLogHtml = `<span>✨ ${escapeHtml(hName)} (${escapeHtml(sName)}) → Boss</span><span><strong style="color:#facc15;">-${skillDmg}</strong> <span style="color:#a1a1aa;">(1.8x)</span></span>`;
+                  lastFlash = 'hit-flash-gold';
+                }
               } else {
                 h.mp = Math.min(maxMp, curMp + 25);
-                totalHeroDmg += Math.max(1, baseAtk - bossDef);
+                const dmg = Math.max(1, atkFinal - bossDef);
+                dungeonState.bossHp = Math.max(0, dungeonState.bossHp - dmg);
+                lastLogHtml = `<span>⚔️ ${escapeHtml(hName)} → Boss</span><strong style="color:#4ade80;">-${dmg}</strong>`;
+              }
+
+              if (dungeonState.bossHp <= 0) {
+                triggerCardHit(dungeonBarEl, lastFlash);
+                showBattleActionPill(lastLogHtml, `T${turnNum} · HERÓIS`, true);
+                endBattle('victory');
+                return;
               }
             }
 
-            if (totalHeroDmg <= 0) {
-              handlePartyDefeatedHost();
-              return;
+            if (lastLogHtml) {
+              triggerCardHit(dungeonBarEl, lastFlash);
+              showBattleActionPill(lastLogHtml, `T${turnNum} · HERÓIS`, true);
             }
 
-            dungeonState.bossHp = Math.max(0, dungeonState.bossHp - totalHeroDmg);
-            const hpLeft = Math.round(dungeonState.bossHp);
-            if (castSkillName) {
-              logDungeonEvent(`Você usou ${castSkillName} em ${dungeonState.bossName} (-${totalHeroDmg} HP).`, 'skill');
-              spawnFloatingText(dungeonBarEl, `${totalHeroDmg}!`, 'skill');
-              triggerCardHit(dungeonBarEl, 'hit-flash-gold');
-              showBattleActionPill(
-                `<span>✨ ${escapeHtml(castSkillName)} → Boss</span><span><strong style="color:#facc15;">-${totalHeroDmg}</strong> <span style="color:#a1a1aa;">(1.8x)</span></span>`,
-                `T${turnNum} · HERÓIS`,
-                true
-              );
-            } else {
-              logDungeonEvent(`Você (${attackerName}) causou ${totalHeroDmg} de dano em ${dungeonState.bossName}.`, 'auto');
-              spawnFloatingText(dungeonBarEl, `-${totalHeroDmg}`, 'auto');
-              triggerCardHit(dungeonBarEl, 'hit-flash-light');
-              showBattleActionPill(
-                `<span>⚔️ ${escapeHtml(attackerName)} → Boss</span><strong style="color:#4ade80;">-${totalHeroDmg}</strong>`,
-                `T${turnNum} · HERÓIS`,
-                true
-              );
-            }
-
-            if (dungeonState.bossHp <= 0) {
-              handleBossDefeatedHost();
-              return;
-            }
             dungeonState.turnPhase = 'boss';
             emitDungeonState();
             updateParticipantHpBars();
@@ -6618,44 +6662,46 @@
             const isBossSkill = dungeonState.bossTurn % 3 === 0;
             const bossSkillName = dungeonState.bossTurn % 6 === 0 ? 'Fúria da Cripta' : 'Golpe Sombrio';
             const rawBaseAtk = Math.round((Number(dungeonState.bossAtk) || 22) + (Number(dungeonState.bossTurn) || 0) * 5);
-            const bossAtk = isBossSkill ? Math.round(rawBaseAtk * 1.5) : rawBaseAtk;
+            const bossAtk = isBossSkill ? Math.round(rawBaseAtk * 1.2) : rawBaseAtk;
             const myHeroEl = document.getElementById('myHeroFooter');
-            for (const h of aliveHeroes) {
-              if (myRunId !== dungeonState.battleRunId || !dungeonState.combatRunning || dungeonState.phase !== 'boss') return;
-              if (h.dead || Number(h.hp) <= 0) continue;
+            const targets = isBossSkill
+              ? aliveHeroes
+              : [aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]];
+
+            let lastBossLog = '';
+            for (const h of targets) {
+              if (!h || h.dead || Number(h.hp) <= 0) continue;
               const beforeHp = Number(h.hp) || 0;
               const heroDef = Number(h.def) || 0;
-              const dmg = Math.max(1, bossAtk - heroDef);
+              let dmg = Math.max(1, bossAtk - heroDef);
+              if (Number(h.buffDmgReduce) > 0) {
+                dmg = Math.max(1, Math.round(dmg * 0.75));
+              }
               h.hp = Math.max(0, beforeHp - dmg);
-              const heroLabel = AVATAR_LABELS[h.classId] || 'Herói';
-              console.log('[DUNGEON HP]', { userId: h.userId, beforeHp, bossAtk, def: heroDef, dmg, afterHp: h.hp, isBossSkill });
+              const heroLabel = h.name || AVATAR_LABELS[h.classId] || 'Herói';
+              console.log('[DUNGEON HP]', { userId: h.userId, beforeHp, bossAtk, def: heroDef, dmg, afterHp: h.hp, isBossSkill, buff: h.buffDmgReduce });
               if (h.hp <= 0) {
                 h.hp = 0;
                 h.dead = true;
                 h.mp = 0;
-                if (h.userId === getMyDungeonUserId()) {
-                  spawnFloatingText(myHeroEl, 'KO!', 'dead');
-                  triggerCardHit(myHeroEl, 'hit-flash-red');
-                }
-              } else if (h.userId === getMyDungeonUserId()) {
-                if (isBossSkill) {
-                  spawnFloatingText(myHeroEl, `-${dmg}!`, 'dead');
-                  triggerCardHit(myHeroEl, 'hit-flash-red');
-                  showBattleActionPill(
-                    `<span>🔥 ${escapeHtml(bossSkillName)} → ${escapeHtml(heroLabel)}</span><span><strong style="color:#f87171;">-${dmg}</strong> <span style="color:#a1a1aa;">(1.5x)</span></span>`,
-                    `T${dungeonState.bossTurn} · BOSS`,
-                    true
-                  );
-                } else {
-                  spawnFloatingText(myHeroEl, `-${dmg}`, 'boss_hit');
-                  triggerCardHit(myHeroEl, 'hit-flash-red');
-                  showBattleActionPill(
-                    `<span>🩸 Boss → ${escapeHtml(heroLabel)}</span><strong style="color:#f87171;">-${dmg}</strong>`,
-                    `T${dungeonState.bossTurn} · BOSS`,
-                    true
-                  );
-                }
               }
+              if (h.userId === getMyDungeonUserId()) {
+                triggerCardHit(myHeroEl, 'hit-flash-red');
+              }
+              if (isBossSkill) {
+                lastBossLog = `<span>🔥 ${escapeHtml(bossSkillName)} → Party</span><span><strong style="color:#f87171;">-${dmg}</strong> <span style="color:#a1a1aa;">(1.2x)</span></span>`;
+              } else {
+                lastBossLog = `<span>🩸 Boss → ${escapeHtml(heroLabel)}</span><strong style="color:#f87171;">-${dmg}</strong>`;
+              }
+            }
+
+            // Decrementa buffDmgReduce ao final do turno do Boss
+            for (const h of dungeonState.partyHp) {
+              if (Number(h.buffDmgReduce) > 0) h.buffDmgReduce -= 1;
+            }
+
+            if (lastBossLog) {
+              showBattleActionPill(lastBossLog, `T${dungeonState.bossTurn} · BOSS`, true);
             }
 
             const aliveAfterBoss = dungeonState.partyHp.filter((h) => !h.dead && Number(h.hp) > 0);
@@ -6821,6 +6867,9 @@
               dungeonState.partySize = Number(payload.partySize) || 1;
               dungeonState.partyHp = Array.isArray(payload.partyHp) ? payload.partyHp : [];
               dungeonState.lastXpReward = Number(payload.lastXpReward) || 0;
+              if (payload.lastActionHtml) {
+                showBattleActionPill(payload.lastActionHtml, payload.lastActionTurn || '', true);
+              }
               renderDungeonBar();
             })
             .on('broadcast', { event: 'dungeon_skill' }, ({ payload }) => {
