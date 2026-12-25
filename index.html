@@ -2784,7 +2784,7 @@
       </div>
 
       <div class="battle-window-wrap">
-        <div id="myHeroFooter" class="my-hero-footer"></div>
+        <div id="myHeroFooter" class="my-hero-footer hidden" style="display: none;"></div>
 
         <div id="dungeonBar" class="sidebar-dungeon-box hidden" role="region" aria-label="Dungeon Co-op">
           <div id="dungeonContent" class="dungeon-info" style="overflow: visible;"></div>
@@ -3803,13 +3803,55 @@
         }, 1000);
       }
 
+      function normalizeRoomId(raw) {
+        return String(raw || 'lobby-1')
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, '-')
+          .replace(/[^a-z0-9\-_]/g, '') || 'lobby-1';
+      }
+
+      function computeDeterministicHost() {
+        const members = getLobbyActiveHeroes();
+        if (!members.length) {
+          dungeonState.hostId = null;
+          return false;
+        }
+        const sorted = [...members].sort((a, b) => {
+          const tDiff = (Number(a.joinedAt) || 0) - (Number(b.joinedAt) || 0);
+          if (tDiff !== 0) return tDiff;
+          return String(a.userId).localeCompare(String(b.userId));
+        });
+        dungeonState.hostId = String(sorted[0].userId);
+        return dungeonState.hostId === String(getMyDungeonUserId());
+      }
+
+      function isDungeonHost() {
+        return computeDeterministicHost();
+      }
+
+      function logLobbyCheck() {
+        const members = getLobbyActiveHeroes();
+        const isHost = computeDeterministicHost();
+        console.log('[LOBBY CHECK]', {
+          roomId: normalizeRoomId(activeTrackedLobbyId || state.roomCode || 'lobby-1'),
+          channelName: PRESENCE_CHANNEL_NAME,
+          myUserId: String(getMyDungeonUserId()),
+          hostId: dungeonState.hostId || null,
+          isHost,
+          members: members.map((m) => ({ userId: m.userId, name: m.name, level: m.level, joinedAt: m.joinedAt }))
+        });
+      }
+
       function sendCurrentPresence() {
         try {
           if (presenceChannel && presenceSubscribed && activeTrackedLobbyId) {
+            if (!state.roomJoinedAt) state.roomJoinedAt = Date.now();
             Promise.resolve(presenceChannel.track({
               userId: getMyDungeonUserId(),
               name: state.displayName || dom.displayNameInput?.value?.trim() || (state.session ? getDiscordHandle(state.session) : 'Jogador'),
               lobbyId: activeTrackedLobbyId,
+              joinedAt: state.roomJoinedAt,
               avatar: getValidAvatar(state.avatar),
               level: state.level,
               xp: state.xp,
@@ -5628,8 +5670,14 @@
           const mpPct = Math.min(100, Math.max(0, (mpVal / maxMpVal) * 100));
           const avObjSkill = AVATARS.find((a) => a.id === (validAvatar || DEFAULT_AVATAR));
           const skillNameLabel = avObjSkill?.skill?.name || 'Skill';
-          const skillDescLabel = avObjSkill?.skill?.desc || '';
-          const isSkillNear = mpVal >= 75 && !isDead;
+          const isPeerHost = Boolean(
+            dungeonState.hostId &&
+            (String(myDungeonId) === String(dungeonState.hostId) || (heroInParty && String(heroInParty.userId) === String(dungeonState.hostId)))
+          );
+          if (isMe) {
+            item.style.borderColor = 'rgba(77, 158, 72, 0.55)';
+            item.style.backgroundColor = 'rgba(46, 111, 43, 0.1)';
+          }
 
           item.setAttribute('data-participant-card', p.peerId);
           item.setAttribute('data-participant-uid', myDungeonId);
@@ -5637,54 +5685,44 @@
           item.setAttribute('data-participant-maxhp', String(curMaxHp));
           item.innerHTML = `
             <span class="participant-row-top">
-              <span class="participant-info" style="min-width: 0; overflow: hidden;">
+              <span class="participant-info" style="min-width: 0; overflow: visible;">
                 <span class="hero-portrait-col">
-                  <span class="avatar" style="position: relative;">
+                  <span class="avatar" style="position: relative; width: 48px; height: 48px;">
                     ${avatarHtml}
-                    ${isDead && isMe ? '<span class="hero-dead-badge">💀 DERROTADO</span>' : ''}
+                    ${isDead ? `<span class="hero-dead-badge">${isMe ? '💀' : 'KO'}</span>` : ''}
                   </span>
-                  ${isMe ? `<span class="hero-portrait-stats"><span style="color: #f8fafc;">⚔️${Number(st.atk) || 0}</span><span style="color: #f8fafc;">🛡️${Number(st.def) || 0}</span></span>` : ''}
+                  <span class="hero-portrait-stats"><span style="color: #f8fafc;">⚔️${Number(st.atk) || 0}</span><span style="color: #f8fafc;">🛡️${Number(st.def) || 0}</span></span>
                 </span>
                 <span class="participant-text" style="min-width: 0; overflow: visible;">
-                  <span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
                     <span class="hero-lvl-badge">Lvl ${xpInfo.level}</span>
-                    <span class="participant-name" style="display: inline; white-space: normal; overflow: visible; text-overflow: unset; word-break: break-word;" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+                    <span class="participant-name" style="display: inline; white-space: normal; word-break: break-word;">${escapeHtml(p.name)}</span>
+                    ${isPeerHost ? '<span class="xp-status-pill" style="margin-top:0; border-color:#facc15; color:#fde047; font-size:9px;">HOST</span>' : ''}
                   </span>
-                  <span class="participant-class" style="display: block; white-space: normal; overflow: visible; text-overflow: unset;">${escapeHtml(classLabel)}</span>
-                  <span class="xp-bar-track" style="height: 10px; margin-top: 5px;" title="${escapeHtml(hpText)}">
+                  <span class="participant-class" style="display: block;">${escapeHtml(classLabel)} · ✨ ${escapeHtml(skillNameLabel)}</span>
+                  <span class="xp-bar-track" style="height: 7px; margin-top: 4px;" title="${escapeHtml(hpText)}">
                     <span class="hp-bar-fill" style="display: block; height: 100%; width: ${hpPct.toFixed(1)}%; background-color: ${hpColor}; transition: width 0.35s ease, background-color 0.25s ease;"></span>
                   </span>
-                  <span class="xp-meta-row" style="margin-top: 2px;">
+                  <span class="xp-meta-row" style="margin-top: 1px;">
                     <span class="hp-bar-text mono" style="color: ${isDead ? '#fca5a5' : 'var(--text-primary)'}; font-weight: 600;">${escapeHtml(hpText)}</span>
                   </span>
-                  <span class="xp-bar-track" style="height: 8px; margin-top: 4px;" title="MP ${mpVal} / ${maxMpVal}">
+                  <span class="xp-bar-track" style="height: 5px; margin-top: 2px;" title="MP ${mpVal} / ${maxMpVal}">
                     <span class="mp-bar-fill" style="display: block; height: 100%; width: ${mpPct.toFixed(1)}%; background: linear-gradient(90deg, #1d4ed8, #38bdf8); transition: width 0.3s ease;"></span>
                   </span>
-                  <span class="xp-meta-row" style="margin-top: 2px;">
+                  <span class="xp-meta-row" style="margin-top: 1px;">
                     <span class="mp-bar-text mono" style="color: #7dd3fc; font-weight: 600;">MP ${mpVal} / ${maxMpVal}</span>
                   </span>
-                  ${isMe ? `<span class="hero-skill-line${isSkillNear ? ' ready' : ''}" style="white-space: normal; overflow: visible;">✨ ${escapeHtml(skillNameLabel)}</span>${skillDescLabel ? `<span class="hero-skill-desc" style="display: block; -webkit-line-clamp: unset; overflow: visible;">${escapeHtml(skillDescLabel)}</span>` : ''}` : `
-                  <span class="xp-meta-row" style="margin-top: 3px; justify-content: flex-start; gap: 10px; font-size: 10px; color: var(--text-secondary); overflow: visible;">
-                    <span class="mono" style="color: #f8fafc; white-space: nowrap; flex-shrink: 0;">⚔️ ATK ${Number(st.atk) || 0}</span>
-                    <span class="mono" style="color: #f8fafc; white-space: nowrap; flex-shrink: 0;">🛡️ DEF ${Number(st.def) || 0}</span>
-                  </span>`}
-                  ${xpStatusBadgeHtml}
+                  <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px;">${xpStatusBadgeHtml}</span>
                 </span>
               </span>
-              ${isFocused ? '<span class="hero-focus-dot" title="Em foco" aria-label="Em foco"></span>' : (!isMe && isLive ? '<span class="watch-pill">Assistir</span>' : '')}
+              ${!isMe && isLive ? '<span class="watch-pill">Assistir</span>' : ''}
             </span>
-            ${streamBoxHtml}
           `;
 
-          if (isLive) {
+          if (isLive && !isMe) {
             item.addEventListener('click', () => focusStream(p.peerId));
           }
-
-          if (isMe && myFooterEl) {
-            myFooterEl.appendChild(item);
-          } else {
-            dom.participantList.appendChild(item);
-          }
+          dom.participantList.appendChild(item);
         }
       }
 
@@ -6124,6 +6162,7 @@
                   name: latest.name || AVATAR_LABELS[classId] || 'Herói',
                   classId,
                   level,
+                  joinedAt: Number(latest.joinedAt) || 0,
                   hp: st.maxHp,
                   maxHp: st.maxHp,
                   mp: 0,
@@ -6359,7 +6398,7 @@
         if (!dungeonBarEl || !dungeonContentEl) return;
         const extBtn = document.getElementById('externalBattleBtn');
         const readyEl = document.getElementById('viewerReadyStatus');
-        const isHostNow = Boolean(state.isStreaming);
+        const isHostNow = isDungeonHost();
         if (dungeonState.phase === 'idle') {
           dungeonBarEl.classList.add('hidden');
           if (extBtn) extBtn.classList.toggle('hidden', !isHostNow);
@@ -6908,6 +6947,7 @@
           badge.classList.toggle('has-online', count > 0);
           badge.closest('.lobby-preset-btn')?.classList.toggle('has-online', count > 0);
         });
+        logLobbyCheck();
       }
 
       function trackLobbyPresence(lobbyId) {
