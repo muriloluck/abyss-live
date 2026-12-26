@@ -927,9 +927,9 @@
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(180deg, rgba(24, 24, 27, 0.86), rgba(18, 18, 18, 0.90)),
+        linear-gradient(180deg, rgba(24, 24, 27, 0.48), rgba(18, 18, 18, 0.56)),
         url('./bg-castle.png') center / cover no-repeat;
-      opacity: 0.45;
+      opacity: 0.78;
       pointer-events: none;
       z-index: 0;
     }
@@ -1562,29 +1562,99 @@
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      min-height: 98px;
+      min-height: 92px;
       box-sizing: border-box;
       overflow: hidden;
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      flex-direction: row;
       align-items: stretch;
-      gap: 6px;
-      padding: 9px 10px;
+      gap: 9px;
+      padding: 7px;
       border-radius: var(--radius-sm);
-      background-color: transparent;
+      background-color: rgba(18, 21, 20, 0.72);
       border: 1px solid transparent;
       text-align: left;
     }
 
-    .participant-row-top {
-      width: 100%;
-      min-width: 0;
+    .participant-left-col {
+      width: 66px;
+      flex-shrink: 0;
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .participant-portrait-full {
+      width: 66px;
+      flex: 1;
+      min-height: 62px;
+      border-radius: 6px;
       overflow: hidden;
+      background-color: rgba(9, 11, 12, 0.85);
+      border: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-moss);
+    }
+
+    .participant-portrait-class {
+      width: 100%;
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--text-secondary);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .participant-portrait-full img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .participant-body-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 3px;
+    }
+
+    .participant-meta-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      font-size: 10.5px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .participant-meta-class {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .participant-meta-skill {
+      color: var(--text-moss);
+      font-weight: 600;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .participant-row-bottom {
@@ -1593,19 +1663,36 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding-top: 5px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 6px;
+      padding-top: 3px;
     }
 
     .participant-passive-line {
       display: block;
-      font-size: 9.5px;
-      color: #a1a1aa;
+      font-size: 11px;
+      font-weight: 600;
+      color: #c9e2c3;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 1px;
+      margin-top: 2px;
+    }
+
+    .participant-stream-icon {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      object-fit: cover;
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+
+    .participant-stream-icon-svg {
+      width: 13px;
+      height: 13px;
+      color: var(--text-moss);
+      flex-shrink: 0;
+      opacity: 0.88;
     }
 
     .participant-stream-box {
@@ -2613,14 +2700,47 @@
     }
 
     .party-all-buffs {
-      margin-top: 6px;
-      padding-top: 6px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 8px 10px;
+      border-top: 1px solid var(--border-subtle);
+      background-color: rgba(15, 18, 17, 0.96);
       display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      max-height: 92px;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 190px;
       overflow-y: auto;
+    }
+
+    .party-all-buffs-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-moss);
+    }
+
+    .party-buffs-list {
+      margin: 0;
+      padding: 0 0 0 14px;
+      list-style: disc;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .party-buffs-list li {
+      font-size: 10.5px;
+      line-height: 1.3;
+      color: var(--text-moss);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .party-buffs-list li.inactive {
+      color: var(--text-muted);
     }
 
     .buffs-toggle-btn {
@@ -3267,7 +3387,7 @@
         <div id="participantList" class="participant-list"></div>
       </div>
 
-      <div class="battle-window-wrap">
+      <div class="battle-window-wrap" style="display: flex; flex-direction: column; flex-shrink: 0;">
         <div id="myHeroFooter" class="my-hero-footer hidden" style="display: none;"></div>
 
         <div id="dungeonBar" class="sidebar-dungeon-box hidden" style="display: none;" role="region" aria-label="Dungeon Co-op">
@@ -3280,29 +3400,7 @@
           </div>
         </div>
 
-        <div id="combatActionBar" class="combat-action-bar" role="status" aria-live="polite" style="padding: 8px 10px;">
-          <div class="combat-action-header" style="margin-bottom: 5px;">
-            <span>PARTY &amp; XP</span>
-            <span style="display: inline-flex; align-items: center; gap: 5px;">
-              <button id="partyBuffsToggleBtn" type="button" class="buffs-toggle-btn" title="Ver todos os buffs de classe">Buffs</button>
-              <span id="partyXpMultBadge" class="combat-turn-pill" style="background: rgba(46, 111, 43, 0.35); border-color: rgba(77, 158, 72, 0.6); color: #86efac;">+0% XP · +10/10s</span>
-            </span>
-          </div>
-          <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; margin-bottom: 3px;">
-            <span id="partyXpLevelText" class="mono" style="color: #f4f4f5; font-weight: 700;">Lvl 0</span>
-            <span id="partyXpValueText" class="mono" style="color: #a1a1aa;">XP 0 / 100</span>
-          </div>
-          <div class="xp-bar-track" style="height: 7px; margin: 0;">
-            <div id="partyXpBarFill" style="display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #2e6f2b, #4d9e48); transition: width 0.35s ease;"></div>
-          </div>
-          <div id="partyXpBonusesRow" class="party-xp-badges">
-            <span class="party-xp-chip muted">Party 1/6 (+0%)</span>
-          </div>
-          <div id="partyAllBuffsPanel" class="party-all-buffs"></div>
-          <div id="partyXpStatusLine" style="margin-top: 5px; font-size: 10.5px; color: #d4d4d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Aguardando transmissão...</div>
-          <span id="combatTurnPill" class="hidden"></span>
-          <span id="combatActionText" class="hidden"></span>
-        </div>
+        <div id="partyAllBuffsPanel" class="party-all-buffs" role="region" aria-label="Buffs e Sinergia"></div>
 
         <div id="battleBtnRow" style="display: none; margin: 0 8px 6px 8px; height: 34px; align-items: center;">
           <button id="externalBattleBtn" type="button" class="btn-primary hidden" style="width: 100%; height: 34px; font-size: 12px;">Iniciar Batalha</button>
@@ -3344,7 +3442,6 @@
       <header class="stage-topbar">
         <div class="stage-stream-info">
           <span id="focusedName" class="stage-streamer-name">Nenhuma transmissão ativa</span>
-          <span id="streamTelemetry" class="stage-telemetry"></span>
         </div>
         <div id="streamSwitcher" class="stream-switcher"></div>
       </header>
@@ -3399,6 +3496,7 @@
         </div>
 
         <div class="stage-controls-center">
+          <span id="streamTelemetry" class="stage-telemetry" style="font-size: 11px; color: var(--text-secondary); white-space: nowrap;"></span>
           <select id="profileSelect" class="profile-select" aria-label="Perfil de transmissão" style="width: auto; height: 34px; margin-bottom: 0; font-size: 12px; padding: 0 10px;">
             <option value="1080p60" selected>1080p · 60 fps · 10 Mbps</option>
             <option value="720p60">720p · 60 fps · 10 Mbps</option>
@@ -3859,7 +3957,7 @@
 
       function getLiveBadgeText(title) {
         const clean = cleanStreamTitle(title);
-        return clean ? `Ao vivo: ${clean}` : 'Ao vivo';
+        return clean || 'Transmissão';
       }
 
       function getSafeIcon(icon) {
@@ -4496,14 +4594,20 @@
 
       function computePassiveXpBonus() {
         const roomMembers = typeof getLobbyActiveHeroes === 'function' ? getLobbyActiveHeroes() : [];
-        const memberCount = Math.max(1, roomMembers.length || state.peers.size || 1);
-        const base = 10;
-        const partyBonus = Math.max(0, memberCount - 1) * 0.05;
+        const myUid = String(getMyDungeonUserId());
         const { isWatching, watchingName } = getWatchingContext();
+        const activeMembers = roomMembers.filter((m) => {
+          const isSelf = String(m?.userId || '') === myUid;
+          if (isSelf) return Boolean(state.isStreaming || isWatching);
+          return Boolean(m && (m.isStreaming || m.isWatching));
+        });
+        const memberCount = activeMembers.length;
+        const base = 10;
+        const partyBonus = memberCount >= 2 ? (memberCount - 1) * 0.05 : 0;
         const watchBonus = isWatching ? 0.50 : 0;
         const streamBonus = state.isStreaming ? 0.40 : 0;
         const uniqueClasses = Array.from(new Set(
-          roomMembers.map((m) => getValidAvatar(m && m.classId, null)).filter(Boolean)
+          activeMembers.map((m) => getValidAvatar(m && m.classId, null)).filter(Boolean)
         ));
         let classPartyBonusRaw = 0;
         const activeClassBuffs = [];
@@ -4525,6 +4629,7 @@
         return {
           base,
           memberCount,
+          activeMembers,
           partyBonus,
           watchBonus,
           streamBonus,
@@ -4574,21 +4679,44 @@
 
         const allBuffsEl = document.getElementById('partyAllBuffsPanel');
         if (allBuffsEl) {
-          const activeNames = new Set((info.activeClassBuffs || []).map((b) => b.name));
-          const summaryChips = [
-            `<span class="party-xp-chip${info.partyBonus > 0 ? '' : ' muted'}">Aliados ${info.memberCount}/${MAX_PARTICIPANTS} (+${Math.round(info.partyBonus * 100)}%)</span>`,
-            `<span class="party-xp-chip${info.isWatching ? '' : ' muted'}">Assistindo (+50%)</span>`,
-            `<span class="party-xp-chip${state.isStreaming ? '' : ' muted'}">Transmitindo (+40%)</span>`,
-            `<span class="party-xp-chip">Tempo (+${info.gain} XP / 10s)</span>`
+          const roomMembers = typeof getLobbyActiveHeroes === 'function' ? getLobbyActiveHeroes() : [];
+          const myUid = String(getMyDungeonUserId());
+          const partyPct = Math.round(info.partyBonus * 100);
+          const listItems = [
+            `<li>Base: +10 XP/10s</li>`,
+            `<li class="${info.partyBonus > 0 ? '' : 'inactive'}">Party (${info.memberCount}): +${partyPct}%</li>`,
+            `<li class="${info.isWatching ? '' : 'inactive'}">Assistindo: ${info.isWatching ? '+50%' : 'Inativo'}</li>`,
+            `<li class="${state.isStreaming ? '' : 'inactive'}">Transmitindo: ${state.isStreaming ? '+40%' : 'Inativo'}</li>`
           ];
-          const classChips = Object.entries(CLASS_XP_PASSIVES)
-            .map(([cid, p]) => {
-              const clsName = AVATAR_LABELS[cid] || cid;
-              const isOn = activeNames.has(p.name);
-              const fullText = `${clsName} · ${p.short}`;
-              return `<span class="party-xp-chip${isOn ? '' : ' muted'}" title="${escapeHtml(fullText)}">${escapeHtml(fullText)}</span>`;
-            });
-          allBuffsEl.innerHTML = summaryChips.concat(classChips).join('');
+
+          const seenRoomClasses = new Set();
+          for (const m of roomMembers) {
+            const cid = getValidAvatar(m && m.classId, null);
+            const p = cid ? CLASS_XP_PASSIVES[cid] : null;
+            if (!p || seenRoomClasses.has(cid)) continue;
+            seenRoomClasses.add(cid);
+            const ownerName = m.name || AVATAR_LABELS[cid] || cid;
+            const isSelf = String(m?.userId || '') === myUid;
+            const isMemberActive = isSelf ? Boolean(state.isStreaming || info.isWatching) : Boolean(m && (m.isStreaming || m.isWatching));
+            const isActive = isMemberActive && (
+              p.mode === 'always' ||
+              (p.mode === 'party' && info.memberCount >= 2) ||
+              (p.mode === 'watching' && info.isWatching) ||
+              (p.mode === 'streaming' && state.isStreaming)
+            );
+            const pct = Math.round((p.bonus || 0) * 100);
+            listItems.push(
+              `<li class="${isActive ? '' : 'inactive'}" title="${escapeHtml(`${p.name} (${ownerName}): +${pct}%`)}">${escapeHtml(p.name)} (${escapeHtml(ownerName)}): +${pct}%</li>`
+            );
+          }
+
+          allBuffsEl.innerHTML = `
+            <div class="party-all-buffs-title">
+              <span>Buffs &amp; Sinergia</span>
+              <span class="combat-turn-pill mono" style="background: var(--accent-moss-soft); border-color: var(--border-moss); color: var(--text-moss);">+${totalPct}% XP · +${info.gain}/10s</span>
+            </div>
+            <ul class="party-buffs-list">${listItems.join('')}</ul>
+          `;
         }
 
         if (statusEl) {
@@ -6459,11 +6587,11 @@
           dom.mainVideo.classList.add('hidden');
           dom.emptyStage.classList.remove('hidden');
           dom.remoteNoAudioBadge.classList.add('hidden');
-          dom.leaveStreamBtn?.classList.add('hidden');
           dom.focusedName.textContent = 'Nenhuma transmissão selecionada';
           dom.streamTelemetry.textContent = '';
           stopTelemetryLoop();
           updateXpMode();
+          updateBroadcastButtonUI();
           renderParticipants();
           renderStreamSwitcher();
           renderEmptyStage();
@@ -6473,7 +6601,7 @@
         state.focusedPeerId = peerId;
         dom.emptyStage.classList.add('hidden');
         dom.mainVideo.classList.remove('hidden');
-        dom.leaveStreamBtn?.classList.remove('hidden');
+        updateBroadcastButtonUI();
         dom.mainVideo.srcObject = targetStream;
 
         // Always mute own local preview to prevent audio echo
@@ -6578,13 +6706,12 @@
             state.fpsMonitor.lastTime = now;
           }
 
-          const w = dom.mainVideo.videoWidth;
           const h = dom.mainVideo.videoHeight;
           const parts = [];
-          if (w > 0 && h > 0) parts.push(`${w}×${h}`);
+          if (h > 0) parts.push(`${h}p`);
           if (state.fpsMonitor.currentFps > 0) parts.push(`${state.fpsMonitor.currentFps} fps`);
 
-          dom.streamTelemetry.textContent = parts.join(' · ');
+          if (dom.streamTelemetry) dom.streamTelemetry.textContent = parts.join(' · ');
         };
 
         updateStats();
@@ -6607,21 +6734,45 @@
 
       // UI Rendering
       function updateBroadcastButtonUI() {
+        const isWatching = Boolean(
+          state.focusedPeerId &&
+          state.focusedPeerId !== state.myPeerId &&
+          state.remoteStreams.has(state.focusedPeerId)
+        );
         if (state.isStreaming) {
+          dom.toggleStreamBtn?.classList.remove('hidden');
           dom.toggleStreamBtn.className = 'btn-danger btn-stream-danger broadcast-btn';
           dom.toggleStreamLabel.textContent = 'Encerrar transmissão';
           dom.switchWindowBtn?.classList.remove('hidden');
+          dom.leaveStreamBtn?.classList.add('hidden');
+        } else if (isWatching) {
+          dom.toggleStreamBtn?.classList.add('hidden');
+          dom.switchWindowBtn?.classList.add('hidden');
+          dom.leaveStreamBtn?.classList.remove('hidden');
         } else {
+          dom.toggleStreamBtn?.classList.remove('hidden');
           dom.toggleStreamBtn.className = 'btn-primary broadcast-btn';
           dom.toggleStreamLabel.textContent = 'Transmitir janela';
           dom.switchWindowBtn?.classList.add('hidden');
+          dom.leaveStreamBtn?.classList.add('hidden');
         }
       }
 
       function renderParticipants() {
         if (isEditingNick) return;
-        const list = Array.from(state.peers.values());
         const { byUid: presenceByUid, byName: presenceByName } = getPresenceMemberMap();
+        const dedupedByUid = new Map();
+        for (const p of state.peers.values()) {
+          const isMeEntry = p.peerId === state.myPeerId;
+          const uid = String(isMeEntry ? getMyDungeonUserId() : (p.userId || p.peerId));
+          const presEntry = !isMeEntry ? presenceByUid.get(uid) : null;
+          const joinedAt = Number(presEntry?.joinedAt || p.joinedAt || 0);
+          const prev = dedupedByUid.get(uid);
+          if (!prev || joinedAt >= prev.joinedAt) {
+            dedupedByUid.set(uid, { peer: p, joinedAt });
+          }
+        }
+        const list = Array.from(dedupedByUid.values()).map((entry) => entry.peer);
         dom.participantCount.textContent = `${list.length}/${MAX_PARTICIPANTS}`;
         dom.participantList.innerHTML = '';
         const myFooterEl = document.getElementById('myHeroFooter');
@@ -6667,8 +6818,15 @@
           const discordAvatarHtml = safeDiscordAvatar
             ? `<img class="discord-mini-avatar" src="${escapeHtml(safeDiscordAvatar)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="discord-mini-fallback" style="display:none;" aria-hidden="true">${escapeHtml(initial)}</span>`
             : `<span class="discord-mini-fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
+          const streamIconRaw = isMe ? state.streamIcon : (p.streamIcon || null);
+          const safeStreamIcon = getSafeIcon(streamIconRaw);
+          const liveIconHtml = isLive
+            ? (safeStreamIcon
+              ? `<img src="${escapeHtml(safeStreamIcon)}" alt="" class="participant-stream-icon" title="${escapeHtml(cleanStreamTitle(isMe ? state.streamTitle : p.streamTitle) || 'Transmitindo')}" />`
+              : `<svg class="participant-stream-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/></svg>`)
+            : '';
           const statusBadgeHtml = isLive
-            ? '<span class="live-badge-pill"><span class="live-pulse-dot" aria-hidden="true"></span>AO VIVO</span>'
+            ? `<span style="display: inline-flex; align-items: center; gap: 5px;"><span class="live-badge-pill"><span class="live-pulse-dot" aria-hidden="true"></span>AO VIVO</span>${liveIconHtml}</span>`
             : (isPeerWatching
               ? '<span class="xp-status-pill" style="margin-top:0; border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc; white-space: nowrap; flex-shrink: 0;">Assistindo</span>'
               : '<span class="xp-status-pill" style="margin-top:0; border-color: rgba(255, 255, 255, 0.16); color: #a1a1aa; white-space: nowrap; flex-shrink: 0;">Na sala</span>');
@@ -6681,34 +6839,33 @@
           item.setAttribute('data-participant-uid', myDungeonId);
           item.setAttribute('data-participant-name', String(displayNameToShow || '').trim().toLowerCase());
           item.innerHTML = `
-            <span class="participant-row-top">
-              <span class="participant-info" style="min-width: 0; overflow: hidden;">
-                <span class="hero-portrait-col">
-                  <span class="avatar" style="position: relative; width: 44px; height: 44px;">
-                    ${avatarHtml}
-                  </span>
-                </span>
-                <span class="participant-text" style="min-width: 0; overflow: hidden;">
-                  <span class="nick-row" style="display: flex; align-items: center; gap: 5px; min-width: 0;">
-                    <span class="hero-lvl-badge" style="flex-shrink: 0;">Lvl ${levelVal}</span>
-                    ${discordAvatarHtml}
-                    <span class="participant-name" style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayNameToShow)}</span>
-                    ${isMe ? '<button type="button" class="nick-edit-btn" title="Editar nickname">✏️</button>' : ''}
-                  </span>
-                  <span class="participant-class" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(classLabel || 'Aventureiro')}</span>
-                  ${classPassive ? `<span class="participant-passive-line" title="${escapeHtml(classPassive.name)}">✦ ${escapeHtml(classPassive.name)}</span>` : '<span class="participant-passive-line">&nbsp;</span>'}
-                  <span class="xp-bar-track" style="height: 6px; margin-top: 3px;" title="XP ${xpVal} / ${xpReq}">
-                    <span style="display: block; height: 100%; width: ${xpPct.toFixed(1)}%; background: linear-gradient(90deg, var(--accent-moss), var(--accent-moss-hover)); transition: width 0.35s ease;"></span>
-                  </span>
-                  <span class="mono" style="display: block; margin-top: 2px; color: var(--text-moss); font-weight: 600; font-size: 10px; white-space: nowrap;">XP ${xpVal} / ${xpReq}</span>
-                </span>
+            <span class="participant-left-col">
+              <span class="participant-portrait-full">
+                ${avatarHtml}
               </span>
+              <span class="participant-portrait-class" title="${escapeHtml(classLabel || 'Aventureiro')}">${escapeHtml(classLabel || 'Aventureiro')}</span>
             </span>
-            <span class="participant-row-bottom">
-              <span style="display: inline-flex; align-items: center; min-width: 0; flex-shrink: 0;">${statusBadgeHtml}</span>
-              <span style="display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;">
-                ${isLive && !isMe ? '<span class="watch-pill watch-pill-compact">Assistir</span>' : ''}
-                ${!isMe && isDungeonHost() ? '<button type="button" class="kick-btn" title="Remover participante da sala">✕</button>' : ''}
+            <span class="participant-body-col">
+              <span class="nick-row" style="display: flex; align-items: center; gap: 5px; min-width: 0;">
+                ${discordAvatarHtml}
+                <span class="participant-name" style="min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayNameToShow)}</span>
+              </span>
+              <span class="participant-meta-line" title="${escapeHtml(classPassive ? classPassive.name : '')}">
+                ${classPassive ? `<span class="participant-meta-skill">✦ ${escapeHtml(classPassive.name)}</span>` : '&nbsp;'}
+              </span>
+              <span class="xp-bar-track" style="height: 5px; margin: 1px 0 0 0;" title="XP ${xpVal} / ${xpReq}">
+                <span style="display: block; height: 100%; width: ${xpPct.toFixed(1)}%; background: linear-gradient(90deg, var(--accent-moss), var(--text-moss)); transition: width 0.35s ease;"></span>
+              </span>
+              <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                <span class="mono" style="color: var(--text-primary); font-weight: 700; font-size: 10px; white-space: nowrap;">Lvl ${levelVal}</span>
+                <span class="mono" style="color: var(--text-moss); font-weight: 600; font-size: 10px; white-space: nowrap;">XP ${xpVal} / ${xpReq}</span>
+              </span>
+              <span class="participant-row-bottom">
+                <span style="display: inline-flex; align-items: center; min-width: 0; flex-shrink: 0;">${statusBadgeHtml}</span>
+                <span style="display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                  ${isLive && !isMe ? '<span class="watch-pill watch-pill-compact">Assistir</span>' : ''}
+                  ${!isMe && isDungeonHost() ? '<button type="button" class="kick-btn" title="Remover participante da sala">✕</button>' : ''}
+                </span>
               </span>
             </span>
           `;
@@ -6956,10 +7113,6 @@
 
       dom.leaveStreamBtn?.addEventListener('click', () => {
         focusStream(null);
-      });
-
-      document.getElementById('partyBuffsToggleBtn')?.addEventListener('click', () => {
-        document.getElementById('partyAllBuffsPanel')?.classList.toggle('hidden');
       });
 
       dom.emptyStartBtn.addEventListener('click', () => {

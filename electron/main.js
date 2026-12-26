@@ -636,6 +636,10 @@ app.on('before-quit', (event) => {
   isQuitting = true;
   if (hasFinishedCleanup || !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
     stopActiveAudioCapture();
+    if (tray) {
+      try { tray.destroy(); } catch {}
+      tray = null;
+    }
     return;
   }
 
@@ -650,6 +654,10 @@ app.on('before-quit', (event) => {
       clearTimeout(fallbackTimer);
       hasFinishedCleanup = true;
       stopActiveAudioCapture();
+      if (tray) {
+        try { tray.destroy(); } catch {}
+        tray = null;
+      }
       if (!isQuittingForUpdate) {
         app.quit();
       } else {
