@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "1.6.7",
+  "version": "1.7.0",
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
@@ -49,6 +49,12 @@
     "files": [
       "dist/**/*",
       "electron/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "public/icon.ico",
+        "to": "icon.ico"
+      }
     ],
     "asarUnpack": [
       "node_modules/loopback-capture/**/*",

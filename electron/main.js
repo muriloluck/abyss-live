@@ -70,8 +70,18 @@ function applyStartWithWindows(enabled) {
   }
 }
 
-function createTrayIcon() {
-  // Simple 16x16 PNG data URL so the tray icon works without external asset files
+function getTrayIconPath() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'icon.ico')
+    : path.join(__dirname, '../public/icon.ico');
+}
+
+function getAppNativeIcon() {
+  const iconPath = getTrayIconPath();
+  if (fs.existsSync(iconPath)) {
+    const img = nativeImage.createFromPath(iconPath);
+    if (!img.isEmpty()) return img;
+  }
   const iconDataUrl =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAKUlEQVR42mNgGAWjYBSMAiKAwYGBgYHBn4GBgQGJw4AEMDAwMDAwAABkAAH+R38gVQAAAABJRU5ErkJggg==';
   return nativeImage.createFromDataURL(iconDataUrl);
@@ -89,7 +99,7 @@ function showMainWindow() {
 
 function createTray() {
   if (tray) return tray;
-  tray = new Tray(createTrayIcon());
+  tray = new Tray(getAppNativeIcon());
   tray.setToolTip('Abyss Live');
   const contextMenu = Menu.buildFromTemplate([
     {
@@ -189,11 +199,13 @@ function stopActiveAudioCapture() {
 }
 
 function createWindow() {
+  const appIcon = getAppNativeIcon();
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 960,
     minHeight: 600,
+    icon: appIcon.isEmpty() ? undefined : appIcon,
     backgroundColor: '#121212',
     autoHideMenuBar: true,
     webPreferences: {

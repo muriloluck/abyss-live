@@ -25,12 +25,17 @@
       --text-primary: #f4f4f5;
       --text-secondary: #a1a1aa;
       --text-muted: #71717a;
-      --accent: #2e6f2b;
-      --accent-hover: #3b8c37;
-      --accent-border: #4d9e48;
-      --accent-soft: rgba(46, 111, 43, 0.22);
-      --live: #22c55e;
-      --live-soft: rgba(34, 197, 94, 0.14);
+      --accent-moss: #3e6b35;
+      --accent-moss-hover: #4c8041;
+      --accent-moss-soft: rgba(62, 107, 53, 0.22);
+      --border-moss: #35592e;
+      --text-moss: #8fb384;
+      --accent: var(--accent-moss);
+      --accent-hover: var(--accent-moss-hover);
+      --accent-border: var(--border-moss);
+      --accent-soft: var(--accent-moss-soft);
+      --live: #4c8041;
+      --live-soft: rgba(62, 107, 53, 0.16);
       --warn: #f59e0b;
       --warn-soft: rgba(245, 158, 11, 0.14);
       --danger: #ef4444;
@@ -110,8 +115,8 @@
       object-position: center;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.30;
-      filter: brightness(0.9) saturate(0.85);
+      opacity: 0.42;
+      filter: brightness(0.95) saturate(0.88);
     }
 
     .castle-bg-overlay {
@@ -119,7 +124,7 @@
       inset: 0;
       z-index: 0;
       pointer-events: none;
-      background-color: rgba(11, 14, 15, 0.35);
+      background-color: rgba(11, 14, 15, 0.24);
     }
 
     /* Lobby View */
@@ -153,7 +158,12 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) 310px;
       gap: 20px;
-      align-items: start;
+      align-items: stretch;
+    }
+
+    .character-select-layout > #characterGrid,
+    .character-select-layout > #characterPreviewCard {
+      height: 368px;
     }
 
     .stat-mini-grid {
@@ -208,19 +218,40 @@
       align-items: flex-start;
       gap: 10px;
       width: 100%;
+      height: 82px;
+      min-height: 82px;
+      overflow: hidden;
     }
 
     .skill-icon-slot {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 6px;
-      background-color: rgba(46, 111, 43, 0.22);
-      border: 1px solid #4d9e48;
+      background-color: var(--accent-moss-soft);
+      border: 1px solid var(--border-moss);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
+      color: var(--text-moss);
+      overflow: hidden;
       flex-shrink: 0;
+    }
+
+    .skill-icon-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .skill-icon-fallback {
+      width: 16px;
+      height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-moss);
     }
 
     .skill-card-body {
@@ -297,9 +328,75 @@
     }
 
     .brand-subtitle {
-      font-size: 13px;
+      font-size: 11px;
       color: var(--text-secondary);
       margin-top: 2px;
+      letter-spacing: 0.02em;
+    }
+
+    .global-xp-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-moss);
+    }
+
+    .global-xp-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border-moss);
+      background-color: var(--bg-canvas);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-moss);
+      flex-shrink: 0;
+    }
+
+    .global-xp-nick {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      max-width: 140px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+    }
+
+    .global-xp-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-moss);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .global-xp-track {
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .global-xp-fill {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-moss), var(--text-moss));
+      transition: width 220ms ease;
     }
 
     .form-group {
@@ -437,7 +534,7 @@
 
     .lobby-presets-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 12px;
     }
 
@@ -559,6 +656,54 @@
       overflow: hidden;
     }
 
+    .character-card.locked img {
+      filter: grayscale(1) brightness(0.45) contrast(1.05);
+    }
+
+    .character-lock-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: rgba(9, 11, 12, 0.42);
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .character-lock-overlay svg {
+      width: 14px;
+      height: 14px;
+      color: var(--text-primary);
+      opacity: 0.9;
+    }
+
+    .character-lock-overlay span {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.02em;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+
+    .character-card.previewing:not(.selected) {
+      border-color: var(--border-moss);
+    }
+
+    @keyframes lockShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+
+    .character-card.lock-feedback {
+      border-color: var(--danger);
+      animation: lockShake 220ms ease;
+    }
+
     .character-lvl-tag {
       position: absolute;
       bottom: 2px;
@@ -579,6 +724,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 12px;
       padding: 16px;
       margin-bottom: 0;
@@ -586,6 +732,7 @@
       background-color: #18181b;
       border: 1px solid rgba(77, 158, 72, 0.4);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
     }
 
     .character-preview-avatar {
@@ -768,6 +915,28 @@
       display: flex;
       flex-direction: column;
       height: 100%;
+    }
+
+    .participants-section {
+      position: relative;
+      isolation: isolate;
+    }
+
+    .participants-section::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(24, 24, 27, 0.86), rgba(18, 18, 18, 0.90)),
+        url('./bg-castle.png') center / cover no-repeat;
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .participants-section > * {
+      position: relative;
+      z-index: 1;
     }
 
     .sidebar-header {
@@ -1746,28 +1915,74 @@
     }
 
     .participant-item.is-self {
-      border-color: #22c55e;
-      background-color: rgba(46, 111, 43, 0.12);
+      border-color: var(--border-moss);
+      background-color: var(--accent-moss-soft);
     }
 
     .participant-item.is-ally {
-      border-color: #eab308;
+      border-color: rgba(163, 135, 63, 0.55);
       background-color: rgba(255, 255, 255, 0.02);
     }
 
     .participant-item.is-self.streaming-live {
-      border-color: #22c55e !important;
-      box-shadow: 0 0 12px rgba(34, 197, 94, 0.30);
+      border-color: var(--accent-moss-hover) !important;
+      box-shadow: 0 0 10px rgba(62, 107, 53, 0.30);
     }
 
     .participant-item.is-ally.streaming-live {
-      border-color: #eab308 !important;
-      box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.35), 0 0 10px rgba(34, 197, 94, 0.25);
+      border-color: #7d6a32 !important;
+      box-shadow: 0 0 0 1px rgba(163, 135, 63, 0.30), 0 0 8px rgba(62, 107, 53, 0.22);
     }
 
     .participant-item.streaming-live {
-      border-color: #22c55e;
-      box-shadow: 0 0 10px rgba(34, 197, 94, 0.25);
+      border-color: var(--accent-moss);
+      box-shadow: 0 0 8px rgba(62, 107, 53, 0.24);
+    }
+
+    .nick-inline-editor {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .nick-inline-input {
+      width: 100%;
+      min-width: 68px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-moss);
+      background: #121512;
+      color: var(--text-primary);
+      font-size: 11px;
+      outline: none;
+    }
+
+    .nick-inline-save {
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-moss);
+      background: var(--accent-moss);
+      color: #e9f2e6;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .nick-inline-cancel {
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 4px;
+      border: 1px solid #44403c;
+      background: rgba(255, 255, 255, 0.05);
+      color: #a1a1aa;
+      font-size: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .participant-item.focused {
@@ -2339,9 +2554,9 @@
     }
 
     .kick-btn {
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.42);
-      color: #fca5a5;
+      background: rgba(130, 52, 52, 0.18);
+      border: 1px solid #6e3636;
+      color: #c98e8e;
       font-size: 10px;
       font-weight: 700;
       line-height: 1;
@@ -2353,20 +2568,21 @@
     }
 
     .kick-btn:hover {
-      background: rgba(239, 68, 68, 0.28);
-      border-color: #ef4444;
-      color: #ffffff;
+      background: rgba(150, 62, 62, 0.28);
+      border-color: #8b4747;
+      color: #e4bebe;
     }
 
     .btn-stream-danger {
-      background: rgba(239, 68, 68, 0.16) !important;
-      border: 1px solid #ef4444 !important;
-      color: #fca5a5 !important;
+      background: rgba(130, 52, 52, 0.18) !important;
+      border: 1px solid #6e3636 !important;
+      color: #c98e8e !important;
     }
 
     .btn-stream-danger:hover {
-      background: rgba(239, 68, 68, 0.30) !important;
-      color: #ffffff !important;
+      background: rgba(150, 62, 62, 0.30) !important;
+      border-color: #8b4747 !important;
+      color: #e4bebe !important;
     }
 
     .volume-capsule {
@@ -2375,16 +2591,16 @@
       gap: 8px;
       padding: 3px 10px 3px 4px;
       border-radius: 999px;
-      border: 1px solid rgba(77, 158, 72, 0.55);
-      background: rgba(46, 111, 43, 0.14);
-      box-shadow: 0 0 8px rgba(34, 197, 94, 0.16);
-      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      border: 1px solid var(--border-moss);
+      background: var(--accent-moss-soft);
+      box-shadow: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
     }
 
     .volume-capsule.is-muted {
-      border-color: rgba(239, 68, 68, 0.55);
-      background: rgba(239, 68, 68, 0.12);
-      box-shadow: 0 0 8px rgba(239, 68, 68, 0.14);
+      border-color: #6e3636;
+      background: rgba(130, 52, 52, 0.18);
+      box-shadow: none;
     }
 
     .volume-capsule .icon-btn {
@@ -2408,9 +2624,9 @@
     }
 
     .buffs-toggle-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #d4d4d8;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #a1a1aa;
       font-size: 9.5px;
       font-weight: 600;
       padding: 1px 6px;
@@ -2419,34 +2635,56 @@
     }
 
     .buffs-toggle-btn:hover {
-      border-color: rgba(77, 158, 72, 0.55);
-      color: #ffffff;
+      border-color: var(--border-moss);
+      color: var(--text-moss);
     }
 
     .stage-controls {
-      height: 54px;
-      padding: 0 14px;
+      min-height: 54px;
+      height: auto;
+      padding: 8px 14px;
       background-color: var(--bg-surface);
       border-top: 1px solid var(--border-subtle);
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-shrink: 0;
-    }
-
-    .controls-left {
-      display: flex;
-      align-items: center;
       gap: 8px;
       flex-shrink: 0;
     }
 
+    .controls-left,
+    .stage-controls-center,
     .controls-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .controls-left svg,
+    .stage-controls-center svg,
+    .controls-right svg {
       flex-shrink: 0;
+    }
+
+    @media (max-width: 1100px) {
+      .stage-controls {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .volume-slider {
+        width: 80px;
+      }
+      #pipBtn span,
+      #fullscreenLabel {
+        display: none;
+      }
+      #pipBtn,
+      #fullscreenBtn {
+        padding: 0 8px;
+      }
     }
 
     .volume-wrap {
@@ -2764,10 +3002,12 @@
     <div class="update-gate-card">
       <div class="brand-lockup" style="justify-content: center; margin-bottom: 4px;">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-primary);">
-            <rect x="2" y="3" width="20" height="14" rx="2" />
-            <path d="M8 21h8" />
-            <path d="M12 17v4" />
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.93 19.07a10 10 0 0 1 0-14.14" stroke="#8fb384" stroke-width="2" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" stroke="#8fb384" stroke-width="2" />
+            <path d="M7.76 16.24a6 6 0 0 1 0-8.49" stroke="#7dff6b" stroke-width="2.1" />
+            <path d="M16.24 7.76a6 6 0 0 1 0 8.49" stroke="#7dff6b" stroke-width="2.1" />
+            <circle cx="12" cy="12" r="2.2" fill="#7dff6b" stroke="#7dff6b" stroke-width="1" />
           </svg>
         </div>
         <div style="text-align: left;">
@@ -2804,7 +3044,8 @@
   </div>
 
   <!-- Botão e Modal de Perfil (Discord Conectado) -->
-  <button id="profileTopBtn" type="button" class="profile-top-btn hidden" title="Perfil conectado via Discord">
+  <button id="profileTopBtn" type="button" class="profile-top-btn hidden" title="Perfil conectado via Discord" style="display: inline-flex; align-items: center; gap: 6px;">
+    <span id="profileTopAvatarWrap" style="display: inline-flex; align-items: center;"></span>
     <span class="profile-status-dot" aria-hidden="true"></span>
     <span id="profileTopLabel">Perfil</span>
   </button>
@@ -2825,9 +3066,12 @@
       <span>User ID</span>
       <span id="profileModalUserId" class="mono" style="color: var(--text-secondary);">-</span>
     </div>
-    <div class="profile-modal-row" style="padding-top: 8px; border-top: 1px solid var(--border-subtle);">
+    <div class="profile-modal-row" style="padding-top: 8px; border-top: 1px solid var(--border-subtle); gap: 8px;">
       <span>Nickname</span>
-      <strong id="profileModalNickname" style="color: var(--text-primary);">-</strong>
+      <span style="display: inline-flex; align-items: center; gap: 5px;">
+        <input id="profileNickInput" type="text" maxlength="18" class="nick-inline-input" style="width: 120px; height: 26px;" placeholder="2 a 18 chars" />
+        <button id="profileNickSaveBtn" type="button" class="nick-inline-save" style="height: 26px; padding: 0 8px;">Salvar</button>
+      </span>
     </div>
     <div class="profile-modal-row">
       <span>Classe / Nível</span>
@@ -2857,15 +3101,17 @@
     <section class="lobby-card" aria-label="Login obrigatório" style="text-align: center;">
       <div class="brand-lockup" style="justify-content: center; margin-bottom: 18px;">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-primary);">
-            <rect x="2" y="3" width="20" height="14" rx="2" />
-            <path d="M8 21h8" />
-            <path d="M12 17v4" />
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.93 19.07a10 10 0 0 1 0-14.14" stroke="#8fb384" stroke-width="2" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" stroke="#8fb384" stroke-width="2" />
+            <path d="M7.76 16.24a6 6 0 0 1 0-8.49" stroke="#7dff6b" stroke-width="2.1" />
+            <path d="M16.24 7.76a6 6 0 0 1 0 8.49" stroke="#7dff6b" stroke-width="2.1" />
+            <circle cx="12" cy="12" r="2.2" fill="#7dff6b" stroke="#7dff6b" stroke-width="1" />
           </svg>
         </div>
         <div style="text-align: left;">
           <h1 class="brand-title">Abyss Live</h1>
-          <p class="brand-subtitle">Transmissão direta de jogos e áudio via P2P</p>
+          <p class="brand-subtitle">Transmissão P2P</p>
         </div>
       </div>
 
@@ -2890,15 +3136,17 @@
       <div class="brand-header">
         <div class="brand-lockup">
           <div class="brand-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-primary);">
-              <rect x="2" y="3" width="20" height="14" rx="2" />
-              <path d="M8 21h8" />
-              <path d="M12 17v4" />
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.93 19.07a10 10 0 0 1 0-14.14" stroke="#8fb384" stroke-width="2" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" stroke="#8fb384" stroke-width="2" />
+              <path d="M7.76 16.24a6 6 0 0 1 0-8.49" stroke="#7dff6b" stroke-width="2.1" />
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49" stroke="#7dff6b" stroke-width="2.1" />
+              <circle cx="12" cy="12" r="2.2" fill="#7dff6b" stroke="#7dff6b" stroke-width="1" />
             </svg>
           </div>
           <div>
             <h1 class="brand-title">Abyss Live</h1>
-            <p class="brand-subtitle">Transmissão direta de jogos e áudio via P2P</p>
+            <p class="brand-subtitle">Transmissão P2P</p>
           </div>
         </div>
         <button id="logoutBtn" type="button" class="icon-btn danger" title="Encerrar sessão">Sair</button>
@@ -2915,6 +3163,14 @@
       </div>
 
       <div class="character-select-section">
+        <div id="globalXpStrip" class="global-xp-strip" aria-label="Perfil, Nível e XP Global">
+          <span id="globalXpAvatarWrap" class="global-xp-avatar" aria-hidden="true">A</span>
+          <span id="globalXpNick" class="global-xp-nick">Jogador</span>
+          <span id="globalXpText" class="global-xp-label">LVL 0 · 0 / 100 XP</span>
+          <span class="global-xp-track">
+            <span id="globalXpFill" class="global-xp-fill" style="width: 0%;"></span>
+          </span>
+        </div>
         <div class="character-select-header">
           <span class="form-label" style="margin-bottom: 0;">Character Select</span>
         </div>
@@ -2925,18 +3181,10 @@
               <img id="characterPreviewImg" src="./avatars/bronze/plague_doctor.png" alt="Plague Doctor" />
             </div>
             <div class="character-preview-info" style="width: 100%;">
-              <div class="character-preview-top">
+              <div class="character-preview-top" style="justify-content: center;">
                 <span id="characterPreviewClass" class="character-preview-name" style="color: var(--text-primary); font-weight: 700; font-size: 16px;">Plague Doctor</span>
-                <span id="characterPreviewLvl" class="character-preview-lvl">Lvl 0</span>
               </div>
-              <div class="xp-meta-row" style="margin-top: 6px; font-size: 12px; color: var(--text-secondary);">
-                <span id="characterPreviewXpText" class="mono" style="color: #86efac; font-weight: 600;">0 / 100 XP</span>
-              </div>
-              <span class="xp-bar-track" style="height: 8px; margin-top: 5px;">
-                <span id="characterPreviewXpBase" class="xp-bar-fill" style="width: 0%;"></span>
-                <span id="characterPreviewXpSession" class="xp-bar-session" style="width: 0%;"></span>
-              </span>
-              <div id="characterPreviewStats" class="stat-mini-grid"></div>
+              <div id="characterPreviewLockBadge" class="hidden" style="margin-top: 6px; text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary);"></div>
               <div id="characterPreviewSkill" class="skill-dedicated-card"></div>
             </div>
           </div>
@@ -2966,28 +3214,16 @@
           </button>
           <button id="lobby2Btn" type="button" class="btn-secondary lobby-preset-btn" data-lobby-id="abyss-live-lobby2-4m2p">
             <svg class="lobby-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="3" width="20" height="14" rx="2" />
-              <line x1="8" y1="21" x2="16" y2="21" />
-              <line x1="12" y1="17" x2="12" y2="21" />
+              <circle cx="12" cy="12" r="2" />
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49" />
+              <path d="M7.76 16.24a6 6 0 0 1 0-8.49" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              <path d="M4.93 19.07a10 10 0 0 1 0-14.14" />
             </svg>
             <span class="lobby-card-title">Lobby 2</span>
             <span class="lobby-online-pill">
               <span class="lobby-online-dot" aria-hidden="true"></span>
               <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby2-4m2p">0 online</span>
-            </span>
-          </button>
-          <button id="lobby3Btn" type="button" class="btn-secondary lobby-preset-btn" data-lobby-id="abyss-live-lobby3-8r5q">
-            <svg class="lobby-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="6" y1="12" x2="10" y2="12" />
-              <line x1="8" y1="10" x2="8" y2="14" />
-              <line x1="15" y1="13" x2="15.01" y2="13" />
-              <line x1="18" y1="11" x2="18.01" y2="11" />
-              <rect x="2" y="6" width="20" height="12" rx="2" />
-            </svg>
-            <span class="lobby-card-title">Lobby 3</span>
-            <span class="lobby-online-pill">
-              <span class="lobby-online-dot" aria-hidden="true"></span>
-              <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby3-8r5q">0 online</span>
             </span>
           </button>
         </div>
@@ -3026,10 +3262,7 @@
       <div class="participants-section" style="flex: 1; overflow-y: auto;">
         <div class="section-title">
           <span>Participantes</span>
-          <span style="display: inline-flex; align-items: center; gap: 6px;">
-            <span id="partyBonusBadge" class="mono" style="font-size: 10px; color: #86efac;">+0% XP</span>
-            <span id="participantCount" class="mono">0/6</span>
-          </span>
+          <span id="participantCount" class="mono">0/10</span>
         </div>
         <div id="participantList" class="participant-list"></div>
       </div>
@@ -3065,7 +3298,7 @@
           <div id="partyXpBonusesRow" class="party-xp-badges">
             <span class="party-xp-chip muted">Party 1/6 (+0%)</span>
           </div>
-          <div id="partyAllBuffsPanel" class="party-all-buffs hidden"></div>
+          <div id="partyAllBuffsPanel" class="party-all-buffs"></div>
           <div id="partyXpStatusLine" style="margin-top: 5px; font-size: 10.5px; color: #d4d4d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Aguardando transmissão...</div>
           <span id="combatTurnPill" class="hidden"></span>
           <span id="combatActionText" class="hidden"></span>
@@ -3257,16 +3490,14 @@
 
       const SUPABASE_URL = 'https://bgwinsguuyccmnurkxeu.supabase.co';
       const SUPABASE_KEY = 'sb_publishable_IDNwYhgKaaueQNEy0fyJIw_6ZnQl3QO';
-      const FIXED_LOBBIES = ['lobby-1', 'lobby-2', 'lobby-3'];
+      const FIXED_LOBBIES = ['lobby-1', 'lobby-2'];
       const PRESET_LOBBIES = new Set([
         'abyss-live-lobby1-9x7k',
-        'abyss-live-lobby2-4m2p',
-        'abyss-live-lobby3-8r5q'
+        'abyss-live-lobby2-4m2p'
       ]);
       function resolveLobbyId(raw) {
         const s = String(raw || '').toLowerCase();
         if (s.includes('lobby-2') || s.includes('lobby 2') || s.includes('lobby2') || s.includes('sala 2') || s.includes('4m2p')) return 'lobby-2';
-        if (s.includes('lobby-3') || s.includes('lobby 3') || s.includes('lobby3') || s.includes('sala 3') || s.includes('8r5q')) return 'lobby-3';
         return 'lobby-1';
       }
       const getRoomChannelName = (lobbyId) => `abyss-dungeon-${resolveLobbyId(lobbyId)}`;
@@ -3274,8 +3505,7 @@
       let isJoiningRoom = false;
       const PRESET_LOBBY_LABELS = {
         'abyss-live-lobby1-9x7k': 'Lobby 1',
-        'abyss-live-lobby2-4m2p': 'Lobby 2',
-        'abyss-live-lobby3-8r5q': 'Lobby 3'
+        'abyss-live-lobby2-4m2p': 'Lobby 2'
       };
       function formatRoomLabel(roomId) {
         return PRESET_LOBBY_LABELS[roomId] || roomId;
@@ -3391,7 +3621,8 @@
         return VALID_AVATARS.has(normalized) ? normalized : fallback;
       }
 
-      const MAX_PARTICIPANTS = 6;
+      const MAX_ROOM_PARTICIPANTS = 10;
+      const MAX_PARTICIPANTS = MAX_ROOM_PARTICIPANTS;
 
       const PROFILES = {
         '1080p60': { width: 1920, height: 1080, fps: 60, maxBitrate: 10000000, label: '1080p 60fps 10Mbps' },
@@ -3420,8 +3651,7 @@
           iceServers: [
             { urls: 'stun:stun.l.google.com:19302' },
             { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' },
-            { urls: 'stun:global.stun.twilio.com:3478' }
+            { urls: 'stun:stun.cloudflare.com:3478' }
           ]
         }
       };
@@ -3650,9 +3880,13 @@
         return meta.user_name || meta.full_name || meta.name || session?.user?.email || 'Discord';
       }
 
+      let isEditingNick = false;
+
       function getMyDiscordAvatarUrl() {
-        const meta = state.session?.user?.user_metadata || {};
-        const raw = meta.avatar_url || meta.picture || '';
+        const user = state.session?.user || {};
+        const meta = user.user_metadata || {};
+        const identityData = Array.isArray(user.identities) && user.identities[0] ? (user.identities[0].identity_data || {}) : {};
+        const raw = meta.avatar_url || meta.picture || identityData.avatar_url || identityData.picture || '';
         return typeof raw === 'string' && /^https:\/\//i.test(raw) ? raw : null;
       }
 
@@ -3664,14 +3898,11 @@
         return state.session ? getDiscordHandle(state.session) : (state.displayName || 'Jogador');
       }
 
-      function promptEditCustomNick() {
-        const current = getMyCustomNick();
-        const nextRaw = window.prompt('Escolha seu nickname fixo (2 a 18 caracteres):', current);
-        if (nextRaw === null) return;
-        const clean = String(nextRaw).trim().slice(0, 18);
+      function commitCustomNick(nextRaw) {
+        const clean = String(nextRaw || '').trim().slice(0, 18);
         if (clean.length < 2) {
-          showToast('Nickname deve ter entre 2 e 18 caracteres.');
-          return;
+          showToast('Nickname deve ter entre 2 e 18 caracteres.', true);
+          return false;
         }
         try {
           localStorage.setItem('abyss_custom_nick', clean);
@@ -3680,9 +3911,26 @@
         if (dom.displayNameInput) dom.displayNameInput.value = clean;
         const me = state.peers.get(state.myPeerId);
         if (me) me.name = clean;
-        sendCurrentPresence();
+        isEditingNick = false;
+        syncMyPresence();
         renderParticipants();
         showToast(`Nickname atualizado para ${clean}`);
+        return true;
+      }
+
+      function promptEditCustomNick() {
+        const current = getMyCustomNick();
+        isEditingNick = true;
+        const nextRaw = window.prompt('Escolha seu nickname fixo (2 a 18 caracteres):', current);
+        if (nextRaw === null) {
+          isEditingNick = false;
+          renderParticipants();
+          return;
+        }
+        if (!commitCustomNick(nextRaw)) {
+          isEditingNick = false;
+          renderParticipants();
+        }
       }
 
       function formatXpCountdown(secs) {
@@ -3759,27 +4007,40 @@
       }
 
       function renderProfileUI() {
+        renderGlobalXpStrip();
         if (!dom.profileTopBtn) return;
         if (!state.session) {
           dom.profileTopBtn.classList.add('hidden');
           dom.profileModal?.classList.add('hidden');
           renderRanksTable(state.level);
-        renderStreamXpMini();
-        if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
+          renderStreamXpMini();
           return;
         }
         dom.profileTopBtn.classList.remove('hidden');
         const handle = getDiscordHandle(state.session);
+        const nick = getMyCustomNick();
+        const avatarUrl = getMyDiscordAvatarUrl();
+        const initial = (nick || handle || '?').trim().charAt(0).toUpperCase();
+        const avatarWrap = document.getElementById('profileTopAvatarWrap');
+        if (avatarWrap) {
+          avatarWrap.innerHTML = avatarUrl
+            ? `<img class="discord-mini-avatar" src="${escapeHtml(avatarUrl)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="discord-mini-fallback" style="display:none;" aria-hidden="true">${escapeHtml(initial)}</span>`
+            : `<span class="discord-mini-fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
+        }
         if (dom.profileTopLabel) {
-          dom.profileTopLabel.textContent = handle.startsWith('@') ? handle : `@${handle}`;
+          dom.profileTopLabel.textContent = nick;
         }
         if (dom.profileModalDiscord) dom.profileModalDiscord.textContent = handle;
         if (dom.profileModalUserId) {
           const uid = state.session.user?.id || '';
           dom.profileModalUserId.textContent = uid ? `${uid.slice(0, 8)}...` : '-';
         }
+        const nickInput = document.getElementById('profileNickInput');
+        if (nickInput && document.activeElement !== nickInput) {
+          nickInput.value = nick;
+        }
         if (dom.profileModalNickname) {
-          dom.profileModalNickname.textContent = state.displayName || dom.displayNameInput?.value?.trim() || handle;
+          dom.profileModalNickname.textContent = nick;
         }
         const av = getValidAvatar(state.avatar);
         const classLabel = AVATAR_LABELS[av] || 'Plague Doctor';
@@ -3788,7 +4049,7 @@
         if (dom.profileModalXpText) {
           dom.profileModalXpText.innerHTML = `${info.xp} / ${info.nextLevelXp} XP${info.gained > 0 ? ` <span class="xp-session-badge">+${info.gained} XP</span>` : ''}`;
         }
-        if (dom.profileModalXpFill) {
+        if (dom.profileModalXpFill && dom.profileModalXpFill.parentElement) {
           dom.profileModalXpFill.parentElement.innerHTML = `<span id="profileModalXpFill" class="xp-bar-fill" style="width: ${info.basePct.toFixed(1)}%;"></span><span class="xp-bar-session" style="width: ${info.sessionPct.toFixed(1)}%;"></span><span class="xp-bar-pending" style="width: ${info.pendingPct.toFixed(1)}%;"></span>`;
           dom.profileModalXpFill = document.getElementById('profileModalXpFill');
         }
@@ -4169,6 +4430,21 @@
         });
       }
 
+      const CLASS_UNLOCK_LEVELS = {
+        plague_doctor: 0,
+        goblin_rogue: 0,
+        ratman: 0,
+        stone_golem: 3,
+        orc_brutal: 6,
+        abomination: 9,
+        shadow_wraith: 12,
+        minotaur: 15,
+        skeleton_lich: 18,
+        crypt_stalker: 21,
+        dark_paladin: 24,
+        demon: 30
+      };
+
       const CLASS_XP_PASSIVES = {
         plague_doctor: { name: 'Névoa Tóxica', short: 'Névoa Tóxica +5%', bonus: 0.05, mode: 'always' },
         stone_golem: { name: 'Pele de Granito', short: 'Pele de Granito +5%', bonus: 0.05, mode: 'always' },
@@ -4299,12 +4575,20 @@
         const allBuffsEl = document.getElementById('partyAllBuffsPanel');
         if (allBuffsEl) {
           const activeNames = new Set((info.activeClassBuffs || []).map((b) => b.name));
-          allBuffsEl.innerHTML = Object.values(CLASS_XP_PASSIVES)
-            .map((p) => {
+          const summaryChips = [
+            `<span class="party-xp-chip${info.partyBonus > 0 ? '' : ' muted'}">Aliados ${info.memberCount}/${MAX_PARTICIPANTS} (+${Math.round(info.partyBonus * 100)}%)</span>`,
+            `<span class="party-xp-chip${info.isWatching ? '' : ' muted'}">Assistindo (+50%)</span>`,
+            `<span class="party-xp-chip${state.isStreaming ? '' : ' muted'}">Transmitindo (+40%)</span>`,
+            `<span class="party-xp-chip">Tempo (+${info.gain} XP / 10s)</span>`
+          ];
+          const classChips = Object.entries(CLASS_XP_PASSIVES)
+            .map(([cid, p]) => {
+              const clsName = AVATAR_LABELS[cid] || cid;
               const isOn = activeNames.has(p.name);
-              return `<span class="party-xp-chip${isOn ? '' : ' muted'}" title="${escapeHtml(p.short)}">${escapeHtml(p.short)}</span>`;
-            })
-            .join('');
+              const fullText = `${clsName} · ${p.short}`;
+              return `<span class="party-xp-chip${isOn ? '' : ' muted'}" title="${escapeHtml(fullText)}">${escapeHtml(fullText)}</span>`;
+            });
+          allBuffsEl.innerHTML = summaryChips.concat(classChips).join('');
         }
 
         if (statusEl) {
@@ -4358,7 +4642,7 @@
           }
 
           renderPartyXpPanel();
-          renderParticipants();
+          if (!isEditingNick) renderParticipants();
 
           if (leveledUp) {
             const myCard = document.querySelector(`[data-participant-card="${state.myPeerId}"]`);
@@ -4375,109 +4659,214 @@
 
       loadLocalPassiveXp();
 
-      function sendCurrentPresence() {
+      function buildMyPresencePayload() {
+        if (!state.roomJoinedAt) state.roomJoinedAt = Date.now();
+        const myNick = getMyCustomNick();
+        const { isWatching, watchingName } = getWatchingContext();
+        const classId = getValidAvatar(state.avatar);
+        const levelVal = Number.isFinite(Number(state.level)) ? Math.max(0, Math.floor(Number(state.level))) : 0;
+        const xpVal = Number.isFinite(Number(state.xp)) ? Math.max(0, Math.floor(Number(state.xp))) : 0;
+        state.displayName = myNick;
+        if (dom.displayNameInput) dom.displayNameInput.value = myNick;
+        return {
+          userId: String(getMyDungeonUserId()),
+          name: myNick,
+          avatarUrl: getMyDiscordAvatarUrl(),
+          classId,
+          avatar: classId,
+          lobbyId: activeTrackedLobbyId,
+          joinedAt: state.roomJoinedAt,
+          level: levelVal,
+          xp: xpVal,
+          xpToNext: xpToNext(levelVal),
+          isStreaming: Boolean(state.isStreaming),
+          isWatching: Boolean(isWatching),
+          watchingName: watchingName || null,
+          xpStatus: state.isStreaming ? 'streaming' : (isWatching ? 'watching' : 'idle'),
+          streamTitle: state.isStreaming ? (cleanStreamTitle(state.streamTitle) || null) : null,
+          streamIcon: state.isStreaming ? getSafeIcon(state.streamIcon) : null
+        };
+      }
+
+      function syncMyPresence() {
         try {
-          if (presenceChannel && presenceSubscribed && activeTrackedLobbyId) {
-            if (!state.roomJoinedAt) state.roomJoinedAt = Date.now();
-            const myNick = getMyCustomNick();
-            const { isWatching, watchingName } = getWatchingContext();
-            state.displayName = myNick;
-            if (dom.displayNameInput) dom.displayNameInput.value = myNick;
-            Promise.resolve(presenceChannel.track({
-              userId: getMyDungeonUserId(),
-              name: myNick,
-              avatarUrl: getMyDiscordAvatarUrl(),
-              lobbyId: activeTrackedLobbyId,
-              joinedAt: state.roomJoinedAt,
-              avatar: getValidAvatar(state.avatar),
-              level: state.level,
-              xp: state.xp,
-              isStreaming: Boolean(state.isStreaming),
-              isWatching: Boolean(isWatching),
-              watchingName: watchingName || null,
-              xpStatus: state.isStreaming ? 'streaming' : (isWatching ? 'watching' : 'idle'),
-              streamTitle: state.isStreaming ? (cleanStreamTitle(state.streamTitle) || null) : null,
-              streamIcon: state.isStreaming ? getSafeIcon(state.streamIcon) : null
-            })).catch(() => {});
+          const ch = activeRoomChannel || presenceChannel;
+          if (ch && presenceSubscribed && activeTrackedLobbyId) {
+            Promise.resolve(ch.track(buildMyPresencePayload())).catch(() => {});
           }
         } catch (_) {}
       }
 
+      function sendCurrentPresence() {
+        syncMyPresence();
+      }
+
+      function getPresenceMemberMap() {
+        const byUid = new Map();
+        const byName = new Map();
+        try {
+          const ch = activeRoomChannel || presenceChannel;
+          if (!ch) return { byUid, byName };
+          const stateMap = ch.presenceState();
+          for (const [key, entries] of Object.entries(stateMap)) {
+            if (!Array.isArray(entries) || entries.length === 0) continue;
+            const latest = entries[entries.length - 1];
+            if (!latest || (activeTrackedLobbyId && latest.lobbyId && latest.lobbyId !== activeTrackedLobbyId)) continue;
+            const uid = String(latest.userId || key);
+            const norm = {
+              userId: uid,
+              name: latest.name || 'Jogador',
+              avatarUrl: (typeof latest.avatarUrl === 'string' && /^https:\/\//i.test(latest.avatarUrl)) ? latest.avatarUrl : null,
+              classId: getValidAvatar(latest.classId || latest.avatar, DEFAULT_AVATAR),
+              level: Number.isFinite(Number(latest.level)) ? Math.max(0, Math.floor(Number(latest.level))) : 0,
+              xp: Number.isFinite(Number(latest.xp)) ? Math.max(0, Math.floor(Number(latest.xp))) : 0,
+              isStreaming: Boolean(latest.isStreaming),
+              isWatching: Boolean(latest.isWatching || latest.xpStatus === 'watching'),
+              watchingName: latest.watchingName || null
+            };
+            byUid.set(uid, norm);
+            byName.set(String(norm.name || '').trim().toLowerCase(), norm);
+          }
+        } catch (_) {}
+        return { byUid, byName };
+      }
+
+      function getGlobalXpState() {
+        let lvl = Number.isFinite(Number(state.level)) ? Math.max(0, Math.floor(Number(state.level))) : 0;
+        let xp = Number.isFinite(Number(state.xp)) ? Math.max(0, Math.floor(Number(state.xp))) : 0;
+        try {
+          const savedLvl = Number(localStorage.getItem('abyss_level'));
+          const savedXp = Number(localStorage.getItem('abyss_xp'));
+          if (Number.isFinite(savedLvl) && savedLvl >= 0) lvl = Math.floor(savedLvl);
+          if (Number.isFinite(savedXp) && savedXp >= 0) xp = Math.floor(savedXp);
+        } catch (_) {}
+        const nextXp = xpToNext(lvl);
+        const pct = Math.max(0, Math.min(100, (xp / Math.max(1, nextXp)) * 100));
+        return { level: lvl, xp, nextXp, pct };
+      }
+
+      function renderGlobalXpStrip() {
+        const avatarWrap = document.getElementById('globalXpAvatarWrap');
+        const nickEl = document.getElementById('globalXpNick');
+        const textEl = document.getElementById('globalXpText');
+        const fillEl = document.getElementById('globalXpFill');
+        const info = getGlobalXpState();
+        const nick = typeof getMyCustomNick === 'function' ? getMyCustomNick() : (state.displayName || 'Jogador');
+        const avatarUrl = typeof getMyDiscordAvatarUrl === 'function' ? getMyDiscordAvatarUrl() : null;
+        if (avatarWrap) {
+          if (avatarUrl) {
+            avatarWrap.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(nick)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;" />`;
+          } else {
+            avatarWrap.textContent = (nick.trim()[0] || 'A').toUpperCase();
+          }
+        }
+        if (nickEl) nickEl.textContent = nick;
+        if (textEl) textEl.textContent = `LVL ${info.level} · ${info.xp} / ${info.nextXp} XP`;
+        if (fillEl) fillEl.style.width = `${info.pct.toFixed(1)}%`;
+      }
+
+      function getClassPassiveModeLabel(mode) {
+        if (mode === 'watching') return 'Assistindo';
+        if (mode === 'streaming') return 'Transmitindo';
+        if (mode === 'party') return 'Party 2+';
+        return 'Passiva ativa';
+      }
+
+      let previewedCharacterId = null;
+
       function renderCharacterSelect() {
         const grid = document.getElementById('characterGrid');
         const previewImg = document.getElementById('characterPreviewImg');
-        const previewLvl = document.getElementById('characterPreviewLvl');
         const previewClass = document.getElementById('characterPreviewClass');
-        const previewXpBase = document.getElementById('characterPreviewXpBase');
-        const previewXpSession = document.getElementById('characterPreviewXpSession');
-        const previewXpText = document.getElementById('characterPreviewXpText');
-        const previewStats = document.getElementById('characterPreviewStats');
+        const previewLockBadge = document.getElementById('characterPreviewLockBadge');
         const previewSkill = document.getElementById('characterPreviewSkill');
+
+        renderGlobalXpStrip();
+        const globalXp = getGlobalXpState();
+        const globalLevel = globalXp.level;
 
         const current = getValidAvatar(state.avatar);
         state.avatar = current;
-        const currentObj = AVATARS.find((a) => a.id === current) || AVATARS[0];
-        const prog = getClassProgress(currentObj.id);
-        const xpInfo = computeXpBar(prog.xp, prog.level, false);
+        const previewId = getValidAvatar(previewedCharacterId || current, current);
+        const previewObj = AVATARS.find((a) => a.id === previewId) || AVATARS[0];
+        const previewReqLvl = CLASS_UNLOCK_LEVELS[previewObj.id] ?? 0;
+        const previewLocked = globalLevel < previewReqLvl;
 
-        if (previewImg && currentObj) {
-          previewImg.src = getAvatarSrc(currentObj.id);
-          previewImg.alt = currentObj.label;
+        if (previewImg && previewObj) {
+          previewImg.src = getAvatarSrc(previewObj.id);
+          previewImg.alt = previewObj.label;
+          previewImg.style.filter = previewLocked ? 'grayscale(1) brightness(0.5)' : '';
         }
-        if (previewLvl) previewLvl.textContent = `Lvl ${xpInfo.level}`;
-        if (previewClass && currentObj) previewClass.textContent = currentObj.label;
-        if (previewXpBase) previewXpBase.style.width = `${xpInfo.basePct.toFixed(1)}%`;
-        if (previewXpSession) previewXpSession.style.width = `0%`;
-        if (previewXpText) previewXpText.textContent = `${xpInfo.xp} / ${xpInfo.nextLevelXp} XP`;
-        if (previewStats && currentObj) {
-          const st = getHeroStats(currentObj.id, xpInfo.level);
-          previewStats.innerHTML = `
-            <div class="stat-mini-card">
-              <span class="stat-mini-icon" data-stat-icon="hp" aria-hidden="true">❤️</span>
-              <span class="stat-mini-label">HP</span>
-              <span class="stat-mini-value">${st.maxHp}</span>
-            </div>
-            <div class="stat-mini-card">
-              <span class="stat-mini-icon" data-stat-icon="atk" aria-hidden="true">⚔️</span>
-              <span class="stat-mini-label">ATK</span>
-              <span class="stat-mini-value">${st.atk}</span>
-            </div>
-            <div class="stat-mini-card">
-              <span class="stat-mini-icon" data-stat-icon="def" aria-hidden="true">🛡️</span>
-              <span class="stat-mini-label">DEF</span>
-              <span class="stat-mini-value">${st.def}</span>
-            </div>
-          `;
+        if (previewClass && previewObj) previewClass.textContent = previewObj.label;
+        if (previewLockBadge) {
+          if (previewLocked) {
+            previewLockBadge.classList.remove('hidden');
+            previewLockBadge.textContent = `Bloqueado · Requer LVL ${previewReqLvl}`;
+          } else {
+            previewLockBadge.classList.add('hidden');
+            previewLockBadge.textContent = '';
+          }
         }
-        if (previewSkill && currentObj?.skill) {
+        if (previewSkill && previewObj) {
+          const passive = CLASS_XP_PASSIVES[previewObj.id];
+          const modeLabel = passive ? getClassPassiveModeLabel(passive.mode) : 'Passiva';
+          const passivePct = passive ? Math.round(passive.bonus * 100) : 0;
+          const skillName = passive ? passive.name : (previewObj.skill?.name || 'Buff de Party');
+          const skillDesc = passive
+            ? `+${passivePct}% XP (${modeLabel.toLowerCase()}) para a party.`
+            : (previewObj.skill?.desc || '');
+          const fallbackSvg = `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
           previewSkill.innerHTML = `
-            <span class="skill-icon-slot" data-skill-icon aria-hidden="true">✨</span>
+            <span class="skill-icon-slot" data-skill-icon aria-hidden="true">
+              <img src="./skills/${previewObj.id}.png" alt="${escapeHtml(skillName)}" style="image-rendering: pixelated;" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';" />
+              <span style="display: none; align-items: center; justify-content: center; width: 100%; height: 100%;">${fallbackSvg}</span>
+            </span>
             <span class="skill-card-body">
               <span class="skill-card-header">
-                <span class="skill-card-name">${escapeHtml(currentObj.skill.name)}</span>
-                <span class="skill-cd-badge">Cooldown: ${currentObj.skill.cooldownSec}s</span>
+                <span class="skill-card-name">${escapeHtml(skillName)}</span>
+                <span class="skill-cd-badge">${escapeHtml(modeLabel)}</span>
               </span>
-              <span class="skill-card-desc" style="display: block;">${escapeHtml(currentObj.skill.desc)}</span>
+              <span class="skill-card-desc" style="display: block;">${escapeHtml(skillDesc)}</span>
             </span>
           `;
         }
 
         if (!grid) return;
         grid.innerHTML = '';
-        for (const av of AVATARS) {
-          const avProg = getClassProgress(av.id);
-          const avLvl = Number.isFinite(Number(avProg.level)) ? Math.max(0, Number(avProg.level)) : 0;
+        const orderedAvatars = [...AVATARS].sort((a, b) => {
+          const order = Object.keys(CLASS_UNLOCK_LEVELS);
+          const diffLvl = (CLASS_UNLOCK_LEVELS[a.id] ?? 0) - (CLASS_UNLOCK_LEVELS[b.id] ?? 0);
+          if (diffLvl !== 0) return diffLvl;
+          return order.indexOf(a.id) - order.indexOf(b.id);
+        });
+        for (const av of orderedAvatars) {
+          const reqLvl = CLASS_UNLOCK_LEVELS[av.id] ?? 0;
+          const isLocked = globalLevel < reqLvl;
           const isSelected = av.id === current;
-          const showBadge = isSelected || avLvl > 1;
+          const isPreviewing = av.id === previewId;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `character-card${isSelected ? ' selected' : ''}`;
-          btn.title = `${av.label} · Lvl ${avLvl}`;
+          btn.className = `character-card${isSelected ? ' selected' : ''}${isLocked ? ' locked' : ''}${isPreviewing ? ' previewing' : ''}`;
+          btn.title = isLocked ? `${av.label} · Desbloqueia no LVL ${reqLvl}` : av.label;
           btn.setAttribute('role', 'radio');
           btn.setAttribute('aria-checked', String(isSelected));
-          btn.setAttribute('aria-label', av.label);
-          btn.innerHTML = `<img src="${getAvatarSrc(av.id)}" alt="${escapeHtml(av.label)}" />${showBadge ? `<span class="character-lvl-tag">Lvl ${avLvl}</span>` : ''}`;
+          btn.setAttribute('aria-disabled', String(isLocked));
+          btn.setAttribute('aria-label', isLocked ? `${av.label} (Bloqueado LVL ${reqLvl})` : av.label);
+          const lockHtml = isLocked
+            ? `<span class="character-lock-overlay" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>LVL ${reqLvl}</span></span>`
+            : '';
+          btn.innerHTML = `<img src="${getAvatarSrc(av.id)}" alt="${escapeHtml(av.label)}" />${lockHtml}`;
           btn.addEventListener('click', () => {
+            previewedCharacterId = av.id;
+            if (isLocked) {
+              renderCharacterSelect();
+              const freshBtn = grid.querySelector(`[aria-label="${av.label} (Bloqueado LVL ${reqLvl})"]`);
+              if (freshBtn) {
+                freshBtn.classList.add('lock-feedback');
+                setTimeout(() => freshBtn.classList.remove('lock-feedback'), 260);
+              }
+              return;
+            }
             state.avatar = av.id;
             localStorage.setItem(STORAGE_KEYS.avatar, av.id);
             renderCharacterSelect();
@@ -6230,7 +6619,9 @@
       }
 
       function renderParticipants() {
+        if (isEditingNick) return;
         const list = Array.from(state.peers.values());
+        const { byUid: presenceByUid, byName: presenceByName } = getPresenceMemberMap();
         dom.participantCount.textContent = `${list.length}/${MAX_PARTICIPANTS}`;
         dom.participantList.innerHTML = '';
         const myFooterEl = document.getElementById('myHeroFooter');
@@ -6238,7 +6629,11 @@
 
         for (const p of list) {
           const isMe = p.peerId === state.myPeerId;
-          const isLive = isMe ? state.isStreaming : (p.isStreaming && state.remoteStreams.has(p.peerId));
+          const pKeyName = String(p.name || '').trim().toLowerCase();
+          const presMember = !isMe
+            ? (presenceByUid.get(String(p.userId || '')) || presenceByUid.get(String(p.peerId || '')) || presenceByName.get(pKeyName) || null)
+            : null;
+          const isLive = isMe ? state.isStreaming : Boolean((p.isStreaming && state.remoteStreams.has(p.peerId)) || (presMember && presMember.isStreaming && state.remoteStreams.has(p.peerId)));
           const isFocused = state.focusedPeerId === p.peerId;
 
           const item = document.createElement('div');
@@ -6247,27 +6642,31 @@
           if (isLive) item.classList.add('streaming', 'streaming-live', 'clickable');
           if (isFocused) item.classList.add('focused');
 
-          const initial = (p.name || '?').trim().charAt(0).toUpperCase();
-          const validAvatar = getValidAvatar(p.avatar, null);
+          const displayNameToShow = isMe ? getMyCustomNick() : (presMember?.name || p.name || 'Jogador');
+          const initial = (displayNameToShow || '?').trim().charAt(0).toUpperCase();
+          const validAvatar = getValidAvatar(isMe ? state.avatar : (presMember?.classId || p.avatar), null);
           const classLabel = validAvatar ? AVATAR_LABELS[validAvatar] : '';
           const classPassive = validAvatar ? CLASS_XP_PASSIVES[validAvatar] : null;
-          const levelVal = Number.isFinite(Number(isMe ? state.level : p.level)) ? Math.max(0, Math.floor(Number(isMe ? state.level : p.level))) : 0;
-          const xpVal = Number.isFinite(Number(isMe ? state.xp : p.xp)) ? Math.max(0, Math.floor(Number(isMe ? state.xp : p.xp))) : 0;
+          const levelVal = Number.isFinite(Number(isMe ? state.level : presMember?.level ?? p.level))
+            ? Math.max(0, Math.floor(Number(isMe ? state.level : presMember?.level ?? p.level)))
+            : 0;
+          const xpVal = Number.isFinite(Number(isMe ? state.xp : presMember?.xp ?? p.xp))
+            ? Math.max(0, Math.floor(Number(isMe ? state.xp : presMember?.xp ?? p.xp)))
+            : 0;
           const xpReq = Math.max(1, xpToNext(levelVal));
           const xpPct = Math.min(100, Math.max(0, (xpVal / xpReq) * 100));
-          const myDungeonId = isMe ? getMyDungeonUserId() : (p.userId || p.peerId);
+          const myDungeonId = isMe ? getMyDungeonUserId() : (presMember?.userId || p.userId || p.peerId);
           const localWatchInfo = getWatchingContext();
-          const isPeerWatching = isMe ? localWatchInfo.isWatching : Boolean(p.isWatching || p.xpStatus === 'watching');
-          const displayNameToShow = isMe ? getMyCustomNick() : (p.name || 'Jogador');
+          const isPeerWatching = isMe ? localWatchInfo.isWatching : Boolean(presMember?.isWatching || p.isWatching || p.xpStatus === 'watching');
           const rawDiscordAvatar = isMe
             ? getMyDiscordAvatarUrl()
-            : (p.avatarUrl || null);
+            : (presMember?.avatarUrl || null);
           const safeDiscordAvatar = (typeof rawDiscordAvatar === 'string' && /^https:\/\//i.test(rawDiscordAvatar))
             ? rawDiscordAvatar
             : null;
           const discordAvatarHtml = safeDiscordAvatar
-            ? `<img class="discord-mini-avatar" src="${escapeHtml(safeDiscordAvatar)}" alt="" />`
-            : `<span class="discord-mini-fallback" aria-hidden="true">${escapeHtml((displayNameToShow || '?').trim().charAt(0).toUpperCase())}</span>`;
+            ? `<img class="discord-mini-avatar" src="${escapeHtml(safeDiscordAvatar)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="discord-mini-fallback" style="display:none;" aria-hidden="true">${escapeHtml(initial)}</span>`
+            : `<span class="discord-mini-fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
           const statusBadgeHtml = isLive
             ? '<span class="live-badge-pill"><span class="live-pulse-dot" aria-hidden="true"></span>AO VIVO</span>'
             : (isPeerWatching
@@ -6290,18 +6689,18 @@
                   </span>
                 </span>
                 <span class="participant-text" style="min-width: 0; overflow: hidden;">
-                  <span style="display: flex; align-items: center; gap: 5px; min-width: 0;">
+                  <span class="nick-row" style="display: flex; align-items: center; gap: 5px; min-width: 0;">
                     <span class="hero-lvl-badge" style="flex-shrink: 0;">Lvl ${levelVal}</span>
                     ${discordAvatarHtml}
                     <span class="participant-name" style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayNameToShow)}</span>
                     ${isMe ? '<button type="button" class="nick-edit-btn" title="Editar nickname">✏️</button>' : ''}
                   </span>
                   <span class="participant-class" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(classLabel || 'Aventureiro')}</span>
-                  ${classPassive ? `<span class="participant-passive-line" title="${escapeHtml(classPassive.short)}">✦ ${escapeHtml(classPassive.short)}</span>` : '<span class="participant-passive-line">&nbsp;</span>'}
+                  ${classPassive ? `<span class="participant-passive-line" title="${escapeHtml(classPassive.name)}">✦ ${escapeHtml(classPassive.name)}</span>` : '<span class="participant-passive-line">&nbsp;</span>'}
                   <span class="xp-bar-track" style="height: 6px; margin-top: 3px;" title="XP ${xpVal} / ${xpReq}">
-                    <span style="display: block; height: 100%; width: ${xpPct.toFixed(1)}%; background: linear-gradient(90deg, #2e6f2b, #4d9e48); transition: width 0.35s ease;"></span>
+                    <span style="display: block; height: 100%; width: ${xpPct.toFixed(1)}%; background: linear-gradient(90deg, var(--accent-moss), var(--accent-moss-hover)); transition: width 0.35s ease;"></span>
                   </span>
-                  <span class="mono" style="display: block; margin-top: 2px; color: #d4f7d0; font-weight: 600; font-size: 10px; white-space: nowrap;">XP ${xpVal} / ${xpReq}</span>
+                  <span class="mono" style="display: block; margin-top: 2px; color: var(--text-moss); font-weight: 600; font-size: 10px; white-space: nowrap;">XP ${xpVal} / ${xpReq}</span>
                 </span>
               </span>
             </span>
@@ -6332,7 +6731,39 @@
           if (editBtn) {
             editBtn.addEventListener('click', (ev) => {
               ev.stopPropagation();
-              promptEditCustomNick();
+              const nickRow = item.querySelector('.nick-row');
+              if (!nickRow) {
+                promptEditCustomNick();
+                return;
+              }
+              isEditingNick = true;
+              const current = getMyCustomNick();
+              nickRow.innerHTML = `
+                <span class="nick-inline-editor">
+                  <input type="text" class="nick-inline-input" maxlength="18" value="${escapeHtml(current)}" aria-label="Novo nickname" />
+                  <button type="button" class="nick-inline-save">Salvar</button>
+                  <button type="button" class="nick-inline-cancel" title="Cancelar">✕</button>
+                </span>
+              `;
+              const inp = nickRow.querySelector('.nick-inline-input');
+              const saveBtn = nickRow.querySelector('.nick-inline-save');
+              const cancelBtn = nickRow.querySelector('.nick-inline-cancel');
+              inp?.focus();
+              inp?.select();
+              const finishSave = () => {
+                if (!commitCustomNick(inp?.value || '')) inp?.focus();
+              };
+              const finishCancel = () => {
+                isEditingNick = false;
+                renderParticipants();
+              };
+              saveBtn?.addEventListener('click', (e2) => { e2.stopPropagation(); finishSave(); });
+              cancelBtn?.addEventListener('click', (e2) => { e2.stopPropagation(); finishCancel(); });
+              inp?.addEventListener('keydown', (e2) => {
+                e2.stopPropagation();
+                if (e2.key === 'Enter') finishSave();
+                if (e2.key === 'Escape') finishCancel();
+              });
             });
           }
 
@@ -6479,10 +6910,6 @@
 
       dom.lobby2Btn.addEventListener('click', () => {
         enterRoom('abyss-live-lobby2-4m2p');
-      });
-
-      dom.lobby3Btn.addEventListener('click', () => {
-        enterRoom('abyss-live-lobby3-8r5q');
       });
 
       dom.quickJoinBtn.addEventListener('click', () => {
@@ -6681,7 +7108,7 @@
       // =====================================================
       const BOSS_SPAWN_SEC = 5; // revert para 1800 após teste
       const AUTO_TICK_SEC = 5;
-      const MAX_PARTY = 6;
+      const MAX_PARTY = MAX_ROOM_PARTICIPANTS;
       const BOSS_NAMES = [
         'Guardião da Cripta',
         'Algoz do Abismo',
@@ -7606,14 +8033,17 @@
               updateLobbyPresenceBadges();
               logLobbySync(channelName);
               renderPartyXpPanel();
+              if (!isEditingNick) renderParticipants();
             })
             .on('presence', { event: 'join' }, () => {
               updateLobbyPresenceBadges();
               renderPartyXpPanel();
+              if (!isEditingNick) renderParticipants();
             })
             .on('presence', { event: 'leave' }, () => {
               updateLobbyPresenceBadges();
               renderPartyXpPanel();
+              if (!isEditingNick) renderParticipants();
             })
             .on('broadcast', { event: 'admin_kick' }, ({ payload }) => {
               if (!payload || resolveLobbyId(payload.roomId || payload.lobbyId) !== resolvedId) return;
@@ -7877,6 +8307,19 @@
         await syncRpgProfile();
         renderProfileUI();
         showToast('Perfil e XP atualizados.');
+      });
+      document.getElementById('profileNickSaveBtn')?.addEventListener('click', () => {
+        const inp = document.getElementById('profileNickInput');
+        if (commitCustomNick(inp?.value || '')) {
+          renderProfileUI();
+        }
+      });
+      document.getElementById('profileNickInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          if (commitCustomNick(e.currentTarget.value || '')) {
+            renderProfileUI();
+          }
+        }
       });
 
       if (window.electronAPI && typeof window.electronAPI.onAuthCallback === 'function') {

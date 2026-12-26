@@ -1,0 +1,185 @@
+=== GIT STATUS ===
+## main...origin/main
+ M index.html
+?? assets-src/
+?? project_snapshot.txt
+
+=== GIT LOG (LAST 5) ===
+dbb5652 feat: release v1.5.3 with castle bg, cropped bottom-aligned sprites, tier frames & lobby UI
+c23a6c4 feat: release v1.5.3 with 8-bit castle bg, pixel-art tier frames & animations
+3922ecd chore: checkpoint release v1.5.2 with all 4 avatar tiers (bronze/prata/ouro/platina)
+5c520c0 feat: mandatory auto-updater gate, XP RPC sync fix (v1.4.8)
+f30cbe2 feat: mandatory auto-updater gate, XP RPC sync fix and v1.4.7 release
+
+=== GIT TAGS ===
+v1.5.3
+v1.5.2
+v1.4.8
+v1.4.7
+v1.4.6
+v1.4.5
+v1.4.4
+v1.4.3
+v1.4.2
+v1.4.0
+v1.3.0
+v1.2.0
+arenacast
+
+=== PROJECT FILES ===
+.antigravityignore
+.gitignore
+README.md
+abyss-debug.txt
+index-backup.html
+index.html
+metadata.json
+package.json
+rules.md
+tsconfig.json
+vercel.json
+vite.config.ts
+electron\main.js
+electron\preload.cjs
+public\bg-castle.png
+public\avatars\bronze\abomination.png
+public\avatars\bronze\crypt_stalker.png
+public\avatars\bronze\dark_paladin.png
+public\avatars\bronze\demon.png
+public\avatars\bronze\goblin_rogue.png
+public\avatars\bronze\minotaur.png
+public\avatars\bronze\orc_brutal.png
+public\avatars\bronze\plague_doctor.png
+public\avatars\bronze\ratman.png
+public\avatars\bronze\shadow_wraith.png
+public\avatars\bronze\skeleton_lich.png
+public\avatars\bronze\stone_golem.png
+public\avatars\ouro\abomination.png
+public\avatars\ouro\crypt_stalker.png
+public\avatars\ouro\dark_paladin.png
+public\avatars\ouro\demon.png
+public\avatars\ouro\goblin_rogue.png
+public\avatars\ouro\minotaur.png
+public\avatars\ouro\orc_brutal.png
+public\avatars\ouro\plague_doctor.png
+public\avatars\ouro\ratman.png
+public\avatars\ouro\shadow_wraith.png
+public\avatars\ouro\skeleton_lich.png
+public\avatars\ouro\stone_golem.png
+public\avatars\platina\abomination.png
+public\avatars\platina\crypt_stalker.png
+public\avatars\platina\dark_paladin.png
+public\avatars\platina\demon.png
+public\avatars\platina\goblin_rogue.png
+public\avatars\platina\minotaur.png
+public\avatars\platina\orc_brutal.png
+public\avatars\platina\plague_doctor.png
+public\avatars\platina\ratman.png
+public\avatars\platina\shadow_wraith.png
+public\avatars\platina\skeleton_lich.png
+public\avatars\platina\stone_golem.png
+public\avatars\prata\abomination.png
+public\avatars\prata\crypt_stalker.png
+public\avatars\prata\dark_paladin.png
+public\avatars\prata\demon.png
+public\avatars\prata\goblin_rogue.png
+public\avatars\prata\minotaur.png
+public\avatars\prata\orc_brutal.png
+public\avatars\prata\plague_doctor.png
+public\avatars\prata\ratman.png
+public\avatars\prata\shadow_wraith.png
+public\avatars\prata\skeleton_lich.png
+public\avatars\prata\stone_golem.png
+src\App.tsx
+src\index.css
+src\main.tsx
+
+=== PUBLIC/AVATARS PNG COUNTS ===
+bronze: 12 PNGs
+ouro: 12 PNGs
+platina: 12 PNGs
+prata: 12 PNGs
+
+=== PACKAGE.JSON ===
+{
+  "name": "react-example",
+  "private": true,
+  "version": "1.5.3",
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist server.js release",
+    "lint": "tsc --noEmit",
+    "electron:dev": "electron .",
+    "electron:build": "vite build && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@supabase/supabase-js": "^2.120.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.11",
+    "express": "^4.21.2",
+    "loopback-capture": "^5.0.0",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.27.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  },
+  "build": {
+    "appId": "com.arenacast.app",
+    "productName": "Abyss Live",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/loopback-capture/**/*",
+      "node_modules/bindings/**/*",
+      "**/*.node"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "artifactName": "Abyss-Live-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "muriloluck",
+        "repo": "abyss-live"
+      }
+    ]
+  }
+}
