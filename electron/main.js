@@ -264,13 +264,13 @@ function createWindow() {
 
 ipcMain.handle('capture:get-sources', async () => {
   const sources = await desktopCapturer.getSources({
-    types: ['window'],
+    types: ['window', 'screen'],
     thumbnailSize: { width: 320, height: 180 },
     fetchWindowIcons: true
   });
 
   const selfTitle = mainWindow && !mainWindow.isDestroyed() ? mainWindow.getTitle() : '';
-  const filtered = sources.filter((s) => s.name && s.name !== selfTitle);
+  const filtered = sources.filter((s) => s.name && (s.id.startsWith('screen:') || s.name !== selfTitle));
 
   const hwnds = [];
   const hwndBySourceId = new Map();
@@ -290,6 +290,7 @@ ipcMain.handle('capture:get-sources', async () => {
     const procInfo = hwnd ? pidMap[hwnd] : null;
     return {
       id: s.id,
+      type: s.id.startsWith('screen:') ? 'screen' : 'window',
       name: s.name,
       thumbnail: s.thumbnail ? s.thumbnail.toDataURL() : '',
       appIcon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.resize({ width: 24, height: 24 }).toDataURL() : null,

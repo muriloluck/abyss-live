@@ -2954,10 +2954,14 @@
     <div class="picker-modal">
       <div class="picker-header">
         <div>
-          <h2 id="pickerModalTitle" class="picker-title">Selecionar janela do jogo</h2>
+          <h2 id="pickerModalTitle" class="picker-title">Selecionar fonte de transmissão</h2>
           <p class="picker-sub">Áudio isolado por processo via WASAPI (sem Discord ou outros sons)</p>
         </div>
         <button id="closePickerBtn" type="button" class="icon-btn">Cancelar</button>
+      </div>
+      <div style="display: flex; gap: 8px; padding: 10px 20px 0 20px; border-bottom: 1px solid var(--border-subtle);">
+        <button id="pickerTabJogos" type="button" class="switch-tab active" style="border-bottom-left-radius: 0; border-bottom-right-radius: 0;">Jogos</button>
+        <button id="pickerTabScreen" type="button" class="switch-tab" style="border-bottom-left-radius: 0; border-bottom-right-radius: 0;">Screen</button>
       </div>
       <div class="picker-audio-bar">
         <label for="pickerAudioSelect" class="picker-audio-label">Áudio isolado (WASAPI):</label>
@@ -4010,11 +4014,21 @@
         } catch (_) {}
       }
 
-      // SDP & WebRTC Encoding Optimization
-      function optimizeSdpForGame(sdp, profile) {
+      // SDP & WebRTC Encoding Optimization (piso mínimo de 50% do bitrate máximo)
+      function getBitrateBounds(maxBps) {
+        const maxBitrate = Math.round(Number(maxBps) || 10000000);
+        const minBitrate = Math.round(maxBitrate * 0.5);
+        return {
+          maxBitrate,
+          minBitrate,
+          maxKbps: Math.round(maxBitrate / 1000),
+          minKbps: Math.round(minBitrate / 1000)
+        };
+      }
+
+      function applyVideoBitrateToSdp(sdp, maxKbps, minKbps) {
         if (!sdp) return sdp;
-        const kbps = Math.round(profile.maxBitrate / 1000);
-        const minKbps = Math.max(800, Math.round(kbps * 0.4));
+        const startKbps = Math.round(maxKbps * 0.75);
         const lines = sdp.split('\r\n');
         const out = [];
         let inVideo = false;
@@ -4029,21 +4043,20 @@
             continue;
           }
           if (inVideo && line.startsWith('b=AS:')) {
-            out.push(`b=AS:${kbps}`);
+            out.push(`b=AS:${maxKbps}`);
             bandwidthInserted = true;
             continue;
           }
           if (inVideo && !bandwidthInserted && line.startsWith('c=')) {
             out.push(line);
-            out.push(`b=AS:${kbps}`);
+            out.push(`b=AS:${maxKbps}`);
             bandwidthInserted = true;
             continue;
           }
           if (inVideo && line.startsWith('a=fmtp:')) {
-            let modified = line;
-            if (!modified.includes('x-google-max-bitrate')) {
-              modified += `;x-google-max-bitrate=${kbps};x-google-min-bitrate=${minKbps};x-google-start-bitrate=${Math.round(kbps * 0.75)}`;
-            }
+            let modified = line
+              .replace(/;x-google-(?:min|max|start)-bitrate=\d+/g, '');
+            modified += `;x-google-min-bitrate=${minKbps};x-google-start-bitrate=${startKbps};x-google-max-bitrate=${maxKbps}`;
             out.push(modified);
             continue;
           }
@@ -4052,8 +4065,15 @@
         return out.join('\r\n');
       }
 
+      function optimizeSdpForGame(sdp, profile) {
+        if (!sdp || !profile) return sdp;
+        const bounds = getBitrateBounds(profile.maxBitrate);
+        return applyVideoBitrateToSdp(sdp, bounds.maxKbps, bounds.minKbps);
+      }
+
       async function applyEncodingToPeerConnection(pc, profile) {
-        if (!pc || typeof pc.getSenders !== 'function') return;
+        if (!pc || typeof pc.getSenders !== 'function' || !profile) return;
+        const bounds = getBitrateBounds(profile.maxBitrate);
         const senders = pc.getSenders();
         for (const sender of senders) {
           if (sender.track && sender.track.kind === 'video' && typeof sender.getParameters === 'function') {
@@ -4062,20 +4082,31 @@
               if (!params.encodings || params.encodings.length === 0) {
                 params.encodings = [{}];
               }
-              params.degradationPreference = 'maintain-framerate';
-              params.encodings[0].maxBitrate = profile.maxBitrate;
+              params.degradationPreference = 'maintain-resolution';
+              params.encodings[0].maxBitrate = bounds.maxBitrate;
+              params.encodings[0].scaleResolutionDownBy = 1.0;
               params.encodings[0].maxFramerate = profile.fps;
               params.encodings[0].priority = 'high';
               params.encodings[0].networkPriority = 'high';
               await sender.setParameters(params);
+              console.log('[STREAM BITRATE]', {
+                maxMbps: bounds.maxBitrate / 1e6,
+                minMbps: bounds.minBitrate / 1e6,
+                degradationPreference: params.degradationPreference
+              });
             } catch (_) {
-              // Fallback if browser rejects optional encoding fields
               try {
                 const fallbackParams = sender.getParameters();
                 if (fallbackParams.encodings && fallbackParams.encodings.length > 0) {
-                  fallbackParams.degradationPreference = 'maintain-framerate';
-                  fallbackParams.encodings[0].maxBitrate = profile.maxBitrate;
+                  fallbackParams.degradationPreference = 'maintain-resolution';
+                  fallbackParams.encodings[0].maxBitrate = bounds.maxBitrate;
+                  fallbackParams.encodings[0].scaleResolutionDownBy = 1.0;
                   await sender.setParameters(fallbackParams);
+                  console.log('[STREAM BITRATE]', {
+                    maxMbps: bounds.maxBitrate / 1e6,
+                    minMbps: bounds.minBitrate / 1e6,
+                    degradationPreference: fallbackParams.degradationPreference
+                  });
                 }
               } catch (__) {}
             }
@@ -4787,10 +4818,40 @@
             const sources = await electronBridge.getCaptureSources();
 
             if (!sources || !sources.length) {
-              showToast('Nenhuma janela aberta encontrada para captura.', true);
+              showToast('Nenhuma janela ou tela encontrada para captura.', true);
               finish(null);
               return;
             }
+
+            const SYSTEM_WINDOW_PATTERNS = [
+              'abyss live', 'file explorer', 'explorador de arquivos', 'windows explorer',
+              'settings', 'configurações', 'configuracoes', 'calculator', 'calculadora',
+              'notepad', 'bloco de notas', 'task manager', 'gerenciador de tarefas',
+              'control panel', 'painel de controle', 'command prompt', 'powershell',
+              'windows terminal', 'program manager', 'microsoft text input application',
+              'windows input experience', 'search', 'pesquisa', 'snipping tool',
+              'ferramenta de captura', 'photos', 'fotos', 'paint', 'microsoft store',
+              'xbox game bar', 'action center'
+            ];
+            const GENERIC_FOLDER_NAMES = new Set([
+              'downloads', 'documentos', 'documents', 'área de trabalho', 'area de trabalho',
+              'desktop', 'imagens', 'pictures', 'vídeos', 'videos', 'músicas', 'musicas',
+              'music', 'este computador', 'this pc', 'explorer'
+            ]);
+
+            const isIgnoredGameWindow = (src) => {
+              const name = String(src?.name || '').trim();
+              if (!name) return true;
+              const lower = name.toLowerCase();
+              const procLower = String(src?.processName || '').trim().toLowerCase();
+              if (procLower === 'explorer' || procLower === 'applicationframehost') {
+                if (GENERIC_FOLDER_NAMES.has(lower) || /^[a-zA-Z]:\\/.test(name)) return true;
+              }
+              if (/^[a-zA-Z]:\\/.test(name)) return true;
+              if (GENERIC_FOLDER_NAMES.has(lower)) return true;
+              if (SYSTEM_WINDOW_PATTERNS.some((pat) => lower === pat || lower.includes(pat))) return true;
+              return false;
+            };
 
             const procGroup = document.createElement('optgroup');
             procGroup.label = 'Processos abertos (WASAPI Process Loopback)';
@@ -4809,36 +4870,72 @@
               dom.pickerAudioSelect.appendChild(procGroup);
             }
 
-            for (const src of sources) {
-              const card = document.createElement('button');
-              card.type = 'button';
-              card.className = 'picker-card';
-              const procLabel = src.processName
-                ? `${src.processName}${src.pid ? ` · PID ${src.pid}` : ''}`
-                : (src.pid ? `PID ${src.pid}` : 'Janela');
+            const tabJogos = document.getElementById('pickerTabJogos');
+            const tabScreen = document.getElementById('pickerTabScreen');
+            let activeTab = 'jogos';
 
-              card.innerHTML = `
-                <img class="picker-thumb" src="${src.thumbnail}" alt="${escapeHtml(src.name)}" />
-                <div class="picker-card-meta">
-                  ${src.appIcon ? `<img class="picker-app-icon" src="${src.appIcon}" alt="" />` : ''}
-                  <div class="picker-card-text">
-                    <div class="picker-card-title">${escapeHtml(src.name)}</div>
-                    <div class="picker-card-proc">${escapeHtml(procLabel)}</div>
-                  </div>
-                </div>
-              `;
-              card.addEventListener('click', () => {
-                const selection = dom.pickerAudioSelect.value;
-                if (selection === 'none') {
-                  finish({ source: src, audioPid: null });
-                } else if (selection.startsWith('pid:')) {
-                  finish({ source: src, audioPid: Number(selection.slice(4)) || null });
-                } else {
-                  finish({ source: src, audioPid: src.pid || null });
-                }
+            const renderGrid = () => {
+              tabJogos?.classList.toggle('active', activeTab === 'jogos');
+              tabScreen?.classList.toggle('active', activeTab === 'screen');
+              dom.pickerGrid.innerHTML = '';
+
+              const list = sources.filter((src) => {
+                const isScreen = src.type === 'screen' || String(src.id || '').startsWith('screen:');
+                if (activeTab === 'screen') return isScreen;
+                return !isScreen && !isIgnoredGameWindow(src);
               });
-              dom.pickerGrid.appendChild(card);
-            }
+
+              if (!list.length) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 36px 16px; color: var(--text-secondary); font-size: 13px;';
+                emptyMsg.textContent = activeTab === 'screen'
+                  ? 'Nenhuma tela disponível para captura.'
+                  : 'Nenhum jogo ou aplicativo aberto';
+                dom.pickerGrid.appendChild(emptyMsg);
+                return;
+              }
+
+              for (const src of list) {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'picker-card';
+                const isScreen = src.type === 'screen' || String(src.id || '').startsWith('screen:');
+                const procLabel = isScreen
+                  ? 'Tela inteira'
+                  : (src.processName
+                    ? `${src.processName}${src.pid ? ` · PID ${src.pid}` : ''}`
+                    : (src.pid ? `PID ${src.pid}` : 'Janela'));
+
+                card.innerHTML = `
+                  <img class="picker-thumb" src="${src.thumbnail}" alt="${escapeHtml(src.name)}" />
+                  <div class="picker-card-meta">
+                    ${src.appIcon ? `<img class="picker-app-icon" src="${src.appIcon}" alt="" />` : ''}
+                    <div class="picker-card-text">
+                      <div class="picker-card-title">${escapeHtml(src.name)}</div>
+                      <div class="picker-card-proc">${escapeHtml(procLabel)}</div>
+                    </div>
+                  </div>
+                `;
+                card.addEventListener('click', () => {
+                  const selection = dom.pickerAudioSelect.value;
+                  if (selection === 'none') {
+                    finish({ source: src, audioPid: null });
+                  } else if (selection.startsWith('pid:')) {
+                    finish({ source: src, audioPid: Number(selection.slice(4)) || null });
+                  } else {
+                    finish({ source: src, audioPid: src.pid || null });
+                  }
+                });
+                dom.pickerGrid.appendChild(card);
+              }
+            };
+
+            const onTabJogos = () => { activeTab = 'jogos'; renderGrid(); };
+            const onTabScreen = () => { activeTab = 'screen'; renderGrid(); };
+            if (tabJogos) tabJogos.onclick = onTabJogos;
+            if (tabScreen) tabScreen.onclick = onTabScreen;
+
+            renderGrid();
           } catch (_) {
             showToast('Erro ao listar janelas no Electron.', true);
             finish(null);
