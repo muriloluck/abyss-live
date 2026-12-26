@@ -112,7 +112,8 @@
       width: 100vw;
       height: 100vh;
       object-fit: cover;
-      object-position: center;
+      object-position: 62% center;
+      transform: scale(1.12);
       z-index: 0;
       pointer-events: none;
       opacity: 0.42;
@@ -210,23 +211,23 @@
 
     .skill-dedicated-card {
       margin-top: 10px;
-      padding: 10px 12px;
+      padding: 12px 14px;
       border-radius: 8px;
       background-color: #0b0e0f;
       border: 1px solid rgba(77, 158, 72, 0.35);
       display: flex;
       align-items: flex-start;
-      gap: 10px;
+      gap: 12px;
       width: 100%;
-      height: 82px;
-      min-height: 82px;
+      height: 112px;
+      min-height: 112px;
       overflow: hidden;
     }
 
     .skill-icon-slot {
-      width: 30px;
-      height: 30px;
-      border-radius: 6px;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
       background-color: var(--accent-moss-soft);
       border: 1px solid var(--border-moss);
       display: inline-flex;
@@ -246,8 +247,8 @@
     }
 
     .skill-icon-fallback {
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -263,32 +264,33 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
     }
 
     .skill-card-name {
-      font-size: 12px;
+      font-size: 15px;
       font-weight: 700;
-      color: #86efac;
+      color: #c9e2c3;
+      line-height: 1.25;
     }
 
     .skill-cd-badge {
-      padding: 1px 6px;
+      padding: 2px 8px;
       border-radius: 999px;
-      background-color: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background-color: rgba(62, 107, 53, 0.2);
+      border: 1px solid var(--border-moss);
       font-family: var(--font-mono);
       font-size: 10px;
-      color: var(--text-secondary);
+      color: var(--text-moss);
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .skill-card-desc {
-      margin-top: 3px;
-      font-size: 11px;
-      line-height: 1.35;
-      color: var(--text-secondary);
+      margin-top: 5px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #b5c4b1;
     }
 
     @media (max-width: 760px) {
@@ -337,45 +339,79 @@
     .global-xp-strip {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 6px 10px;
-      margin-bottom: 10px;
-      border-radius: var(--radius-sm);
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-moss);
+      gap: 14px;
+      padding: 12px 14px;
+      min-height: 74px;
+      margin-bottom: 14px;
+      border-radius: var(--radius-md);
+      background-color: #151b15;
+      border: 1px solid var(--accent-moss);
+      box-shadow: inset 0 1px 0 rgba(143, 179, 132, 0.08);
     }
 
     .global-xp-avatar {
-      width: 24px;
-      height: 24px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       object-fit: cover;
-      border: 1px solid var(--border-moss);
+      border: 2px solid var(--text-moss);
       background-color: var(--bg-canvas);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
+      font-size: 18px;
       font-weight: 700;
       color: var(--text-moss);
       flex-shrink: 0;
     }
 
+    .global-xp-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .global-xp-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+    }
+
     .global-xp-nick {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary);
-      max-width: 140px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .global-xp-lvl-badge {
+      padding: 2px 10px;
+      border-radius: 999px;
+      background-color: rgba(62, 107, 53, 0.28);
+      border: 1px solid var(--text-moss);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #c9e2c3;
+      white-space: nowrap;
       flex-shrink: 0;
+    }
+
+    .global-xp-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
     .global-xp-label {
       font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 600;
       color: var(--text-moss);
       white-space: nowrap;
       flex-shrink: 0;
@@ -383,7 +419,7 @@
 
     .global-xp-track {
       flex: 1;
-      height: 5px;
+      height: 11px;
       border-radius: 999px;
       background-color: var(--bg-canvas);
       border: 1px solid var(--border-subtle);
@@ -920,15 +956,20 @@
     .participants-section {
       position: relative;
       isolation: isolate;
+      overflow-x: hidden;
+      overflow-y: auto;
     }
 
     .participants-section::before {
       content: "";
       position: absolute;
       inset: 0;
-      background:
-        linear-gradient(180deg, rgba(24, 24, 27, 0.48), rgba(18, 18, 18, 0.56)),
-        url('./bg-castle.png') center / cover no-repeat;
+      background-image:
+        linear-gradient(180deg, rgba(24, 24, 27, 0.64), rgba(18, 18, 18, 0.72)),
+        url('./bg-castle.png');
+      background-size: cover;
+      background-repeat: no-repeat;
+      background-position: 49% 28%;
       opacity: 0.78;
       pointer-events: none;
       z-index: 0;
@@ -2723,24 +2764,38 @@
 
     .party-buffs-list {
       margin: 0;
-      padding: 0 0 0 14px;
-      list-style: disc;
+      padding: 0;
+      list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 7px;
     }
 
     .party-buffs-list li {
-      font-size: 10.5px;
-      line-height: 1.3;
-      color: var(--text-moss);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      line-height: 1.4;
+      color: #c9e2c3;
+      white-space: normal;
+      overflow: visible;
+    }
+
+    .party-buff-skill-head {
+      font-weight: 700;
+      color: #c9e2c3;
+      font-size: 12px;
+    }
+
+    .party-buff-skill-desc {
+      display: block;
+      font-size: 11.5px;
+      line-height: 1.38;
+      color: #b5c4b1;
+      margin-top: 1px;
     }
 
     .party-buffs-list li.inactive {
-      color: var(--text-muted);
+      color: #7a867c;
     }
 
     .buffs-toggle-btn {
@@ -2967,6 +3022,12 @@
     .picker-card:hover {
       border-color: var(--accent);
       background-color: var(--bg-hover);
+    }
+
+    .picker-card.selected {
+      border-color: var(--text-moss);
+      background-color: var(--accent-moss-soft);
+      box-shadow: 0 0 0 1px var(--text-moss);
     }
 
     .picker-thumb {
@@ -3285,11 +3346,18 @@
       <div class="character-select-section">
         <div id="globalXpStrip" class="global-xp-strip" aria-label="Perfil, Nível e XP Global">
           <span id="globalXpAvatarWrap" class="global-xp-avatar" aria-hidden="true">A</span>
-          <span id="globalXpNick" class="global-xp-nick">Jogador</span>
-          <span id="globalXpText" class="global-xp-label">LVL 0 · 0 / 100 XP</span>
-          <span class="global-xp-track">
-            <span id="globalXpFill" class="global-xp-fill" style="width: 0%;"></span>
-          </span>
+          <div class="global-xp-main">
+            <div class="global-xp-top-row">
+              <span id="globalXpNick" class="global-xp-nick">Jogador</span>
+              <span id="globalXpLvlBadge" class="global-xp-lvl-badge">LVL 0</span>
+            </div>
+            <div class="global-xp-progress-row">
+              <span class="global-xp-track">
+                <span id="globalXpFill" class="global-xp-fill" style="width: 0%;"></span>
+              </span>
+              <span id="globalXpText" class="global-xp-label">0 / 120 XP (0%)</span>
+            </div>
+          </div>
         </div>
         <div class="character-select-header">
           <span class="form-label" style="margin-bottom: 0;">Character Select</span>
@@ -3562,17 +3630,18 @@
       <div class="picker-header">
         <div>
           <h2 id="pickerModalTitle" class="picker-title">Selecionar fonte de transmissão</h2>
-          <p class="picker-sub">Áudio isolado por processo via WASAPI (sem Discord ou outros sons)</p>
         </div>
-        <button id="closePickerBtn" type="button" class="icon-btn">Cancelar</button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button id="closePickerBtn" type="button" class="icon-btn">Cancelar</button>
+          <button id="confirmPickerBtn" type="button" class="btn-primary" style="width: auto; height: 34px; padding: 0 14px; font-size: 12px;" disabled>Iniciar transmissão</button>
+        </div>
       </div>
       <div style="display: flex; gap: 8px; padding: 10px 20px 0 20px; border-bottom: 1px solid var(--border-subtle);">
         <button id="pickerTabJogos" type="button" class="switch-tab active" style="border-bottom-left-radius: 0; border-bottom-right-radius: 0;">Jogos</button>
         <button id="pickerTabScreen" type="button" class="switch-tab" style="border-bottom-left-radius: 0; border-bottom-right-radius: 0;">Screen</button>
       </div>
-      <div class="picker-audio-bar">
-        <label for="pickerAudioSelect" class="picker-audio-label">Áudio isolado (WASAPI):</label>
-        <select id="pickerAudioSelect" class="profile-select" style="margin-bottom: 0; flex: 1; min-width: 220px;" aria-label="Processo para captura de áudio isolada"></select>
+      <div class="picker-audio-bar hidden" style="display: none;" aria-hidden="true">
+        <select id="pickerAudioSelect" class="profile-select" style="display: none;"></select>
       </div>
       <div id="pickerGrid" class="picker-grid"></div>
     </div>
@@ -4544,38 +4613,57 @@
       };
 
       const CLASS_XP_PASSIVES = {
-        plague_doctor: { name: 'Névoa Tóxica', short: 'Névoa Tóxica +5%', bonus: 0.05, mode: 'always' },
-        stone_golem: { name: 'Pele de Granito', short: 'Pele de Granito +5%', bonus: 0.05, mode: 'always' },
-        skeleton_lich: { name: 'Colheita de Almas', short: 'Colheita de Almas +8%', bonus: 0.08, mode: 'always' },
-        orc_brutal: { name: 'Grito de Guerra', short: 'Grito de Guerra +6%', bonus: 0.06, mode: 'always' },
-        demon: { name: 'Chama Abissal', short: 'Chama Abissal +8% ao vivo', bonus: 0.08, mode: 'streaming' },
-        abomination: { name: 'Regeneração Putrefata', short: 'Regen. Putrefata +5%', bonus: 0.05, mode: 'always' },
-        goblin_rogue: { name: 'Saque Rápido', short: 'Saque Rápido +6%', bonus: 0.06, mode: 'always' },
-        minotaur: { name: 'Investida Imparável', short: 'Investida +5% party', bonus: 0.05, mode: 'party' },
-        shadow_wraith: { name: 'Passo Espectral', short: 'Passo Espectral +7% assistindo', bonus: 0.07, mode: 'watching' },
-        ratman: { name: 'Instinto de Beco', short: 'Instinto de Beco +10% assistindo', bonus: 0.10, mode: 'watching' },
-        dark_paladin: { name: 'Aura Profana', short: 'Aura Profana +8% assistindo', bonus: 0.08, mode: 'watching' },
-        crypt_stalker: { name: 'Caçada Silenciosa', short: 'Caçada Silenciosa +7% assistindo', bonus: 0.07, mode: 'watching' }
+        plague_doctor: { name: 'Névoa Tóxica', short: 'Névoa Tóxica +5%/classe', bonus: 0.05, mode: 'party', badge: 'Party', desc: '+5% XP para a party por cada classe única ativa na sala.' },
+        goblin_rogue: { name: 'Olho no Butim', short: 'Olho no Butim +15%', bonus: 0.15, mode: 'watching', badge: 'Assistindo', desc: '+15% XP próprio enquanto estiver assistindo.' },
+        ratman: { name: 'Instinto de Bando', short: 'Instinto de Bando +6%/aliado', bonus: 0.06, mode: 'always', badge: 'Ativo', desc: '+6% XP próprio por cada aliado ativo na sala.' },
+        stone_golem: { name: 'Muralha de Pedra', short: 'Muralha de Pedra +4 XP', bonus: 0, flatXp: 4, mode: 'always', badge: 'Ativo', desc: '+4 XP fixo extra por tick antes dos multiplicadores.' },
+        orc_brutal: { name: 'Grito de Guerra', short: 'Grito de Guerra +12%', bonus: 0.12, mode: 'streaming', badge: 'Ao vivo', desc: '+12% XP para a party quando estiver transmitindo.' },
+        abomination: { name: 'Mutação Instável', short: 'Mutação Instável ×1.25', bonus: 0, multiplier: 1.25, mode: 'always', badge: 'Sinergia', desc: 'Multiplica por 1.25 (+25%) as demais passivas percentuais ativas.' },
+        shadow_wraith: { name: 'Presença Espectral', short: 'Presença Espectral +20%', bonus: 0.20, mode: 'watching', badge: 'Assistindo', desc: '+20% XP próprio ao assistir com apenas 1 streamer ativo.' },
+        minotaur: { name: 'Fúria da Arena', short: 'Fúria da Arena +8%/viewer', bonus: 0.08, mode: 'streaming', badge: 'Ao vivo', desc: '+8% XP próprio transmitindo por cada espectador assistindo.' },
+        skeleton_lich: { name: 'Pacto de Ossos', short: 'Pacto de Ossos +2%/10min', bonus: 0.02, mode: 'always', badge: 'Sessão', desc: '+2% XP a cada 10 min contínuos ativo (máx. +20%).' },
+        crypt_stalker: { name: 'Emboscada Silenciosa', short: 'Emboscada +12%/+8%', bonus: 0.12, mode: 'party', badge: '3+ ativos', desc: 'Com 3+ ativos: +12% XP assistindo e +8% XP transmitindo.' },
+        dark_paladin: { name: 'Aura Profana', short: 'Aura Profana +10%', bonus: 0.10, mode: 'party', badge: 'Party', desc: '+10% XP para a party ativa (não empilha).' },
+        demon: { name: 'Pacto Abissal', short: 'Pacto Abissal +25%/+15%', bonus: 0.25, allyBonus: 0.15, mode: 'always', badge: 'Ativo', desc: '+25% XP próprio e +15% XP para aliados ativos.' }
       };
 
+      let activeXpSessionStartedAt = null;
+
+      const MAX_LEVEL = 30;
+
+      function getXpForNextLevel(level) {
+        const lvl = Number.isFinite(Number(level)) ? Math.max(0, Math.min(MAX_LEVEL, Math.floor(Number(level)))) : 0;
+        return Math.round((120 * Math.pow(lvl + 1, 2)) / 10) * 10;
+      }
+
       function xpToNext(level) {
-        const lvl = Number.isFinite(Number(level)) ? Math.max(0, Math.floor(Number(level))) : 0;
-        return Math.round(100 * Math.pow(1.35, lvl));
+        return getXpForNextLevel(level);
       }
 
       function loadLocalPassiveXp() {
         try {
           const savedXp = Number(localStorage.getItem('abyss_xp'));
           const savedLvl = Number(localStorage.getItem('abyss_level'));
-          if (Number.isFinite(savedLvl) && savedLvl >= 0) state.level = Math.floor(savedLvl);
-          if (Number.isFinite(savedXp) && savedXp >= 0) state.xp = Math.floor(savedXp);
+          if (Number.isFinite(savedLvl) && savedLvl >= 0) {
+            state.level = Math.min(MAX_LEVEL, Math.floor(savedLvl));
+          }
+          if (Number.isFinite(savedXp) && savedXp >= 0) {
+            const cap = getXpForNextLevel(state.level);
+            state.xp = state.level >= MAX_LEVEL ? cap : Math.min(cap, Math.floor(savedXp));
+          }
         } catch (_) {}
       }
 
       function saveLocalPassiveXp() {
         try {
-          localStorage.setItem('abyss_xp', String(Math.max(0, Math.floor(Number(state.xp) || 0))));
-          localStorage.setItem('abyss_level', String(Math.max(0, Math.floor(Number(state.level) || 0))));
+          const safeLvl = Math.min(MAX_LEVEL, Math.max(0, Math.floor(Number(state.level) || 0)));
+          const safeXp = safeLvl >= MAX_LEVEL
+            ? getXpForNextLevel(MAX_LEVEL)
+            : Math.min(getXpForNextLevel(safeLvl), Math.max(0, Math.floor(Number(state.xp) || 0)));
+          state.level = safeLvl;
+          state.xp = safeXp;
+          localStorage.setItem('abyss_xp', String(safeXp));
+          localStorage.setItem('abyss_level', String(safeLvl));
         } catch (_) {}
       }
 
@@ -4595,39 +4683,142 @@
       function computePassiveXpBonus() {
         const roomMembers = typeof getLobbyActiveHeroes === 'function' ? getLobbyActiveHeroes() : [];
         const myUid = String(getMyDungeonUserId());
+        const myClassId = getValidAvatar(state.avatar, DEFAULT_AVATAR);
         const { isWatching, watchingName } = getWatchingContext();
+        const isEarning = Boolean(state.isStreaming || isWatching);
+
+        if (isEarning) {
+          if (!activeXpSessionStartedAt) activeXpSessionStartedAt = Date.now();
+        } else {
+          activeXpSessionStartedAt = null;
+        }
+
         const activeMembers = roomMembers.filter((m) => {
           const isSelf = String(m?.userId || '') === myUid;
-          if (isSelf) return Boolean(state.isStreaming || isWatching);
+          if (isSelf) return isEarning;
           return Boolean(m && (m.isStreaming || m.isWatching));
         });
         const memberCount = activeMembers.length;
-        const base = 10;
-        const partyBonus = memberCount >= 2 ? (memberCount - 1) * 0.05 : 0;
-        const watchBonus = isWatching ? 0.50 : 0;
-        const streamBonus = state.isStreaming ? 0.40 : 0;
+        const activeStreamers = activeMembers.filter((m) => {
+          const isSelf = String(m?.userId || '') === myUid;
+          return isSelf ? Boolean(state.isStreaming) : Boolean(m && m.isStreaming);
+        });
+        const activeWatchers = activeMembers.filter((m) => {
+          const isSelf = String(m?.userId || '') === myUid;
+          return isSelf ? Boolean(isWatching) : Boolean(m && m.isWatching);
+        });
+        const activeAlliesCount = activeMembers.filter((m) => String(m?.userId || '') !== myUid).length;
         const uniqueClasses = Array.from(new Set(
           activeMembers.map((m) => getValidAvatar(m && m.classId, null)).filter(Boolean)
         ));
+
+        const base = 10;
+        let flatBonus = 0;
+        const partyBonus = isEarning && memberCount >= 2 ? (memberCount - 1) * 0.05 : 0;
+        const watchBonus = isWatching ? 0.50 : 0;
+        const streamBonus = state.isStreaming ? 0.40 : 0;
         let classPartyBonusRaw = 0;
+        let hasAbomination = false;
+        const abominationMember = activeMembers.find((m) => getValidAvatar(m && m.classId, null) === 'abomination');
         const activeClassBuffs = [];
-        for (const cid of uniqueClasses) {
-          const passive = CLASS_XP_PASSIVES[cid];
-          if (!passive) continue;
-          const isActive =
-            passive.mode === 'always' ||
-            (passive.mode === 'party' && memberCount >= 2) ||
-            (passive.mode === 'watching' && isWatching) ||
-            (passive.mode === 'streaming' && state.isStreaming);
-          if (!isActive) continue;
-          classPartyBonusRaw += passive.bonus;
-          activeClassBuffs.push(passive);
+
+        if (isEarning) {
+          const seenSingle = new Set();
+          for (const m of activeMembers) {
+            const cid = getValidAvatar(m && m.classId, null);
+            const passive = cid ? CLASS_XP_PASSIVES[cid] : null;
+            if (!cid || !passive) continue;
+            const isSelf = String(m?.userId || '') === myUid;
+            const ownerName = isSelf ? getMyCustomNick() : (m.name || AVATAR_LABELS[cid] || cid);
+
+            if (cid === 'plague_doctor' && !seenSingle.has(cid)) {
+              seenSingle.add(cid);
+              const val = uniqueClasses.length * 0.05;
+              if (val > 0) {
+                classPartyBonusRaw += val;
+                activeClassBuffs.push({ ...passive, ownerName, valueText: `+${Math.round(val * 100)}%` });
+              }
+            } else if (cid === 'goblin_rogue' && isSelf && isWatching) {
+              classPartyBonusRaw += 0.15;
+              activeClassBuffs.push({ ...passive, ownerName, valueText: '+15%' });
+            } else if (cid === 'ratman' && isSelf && activeAlliesCount > 0) {
+              const val = activeAlliesCount * 0.06;
+              classPartyBonusRaw += val;
+              activeClassBuffs.push({ ...passive, ownerName, valueText: `+${Math.round(val * 100)}%` });
+            } else if (cid === 'stone_golem' && isSelf) {
+              flatBonus += 4;
+              activeClassBuffs.push({ ...passive, ownerName, valueText: '+4 XP' });
+            } else if (cid === 'orc_brutal' && !seenSingle.has(cid)) {
+              const orcStreaming = isSelf ? Boolean(state.isStreaming) : Boolean(m && m.isStreaming);
+              if (orcStreaming) {
+                seenSingle.add(cid);
+                classPartyBonusRaw += 0.12;
+                activeClassBuffs.push({ ...passive, ownerName, valueText: '+12%' });
+              }
+            } else if (cid === 'abomination' && !seenSingle.has(cid)) {
+              seenSingle.add(cid);
+              hasAbomination = true;
+            } else if (cid === 'shadow_wraith' && isSelf && isWatching && activeStreamers.length === 1) {
+              classPartyBonusRaw += 0.20;
+              activeClassBuffs.push({ ...passive, ownerName, valueText: '+20%' });
+            } else if (cid === 'minotaur' && isSelf && state.isStreaming && activeWatchers.length > 0) {
+              const val = activeWatchers.length * 0.08;
+              classPartyBonusRaw += val;
+              activeClassBuffs.push({ ...passive, ownerName, valueText: `+${Math.round(val * 100)}%` });
+            } else if (cid === 'skeleton_lich' && isSelf && activeXpSessionStartedAt) {
+              const blocks10m = Math.floor((Date.now() - activeXpSessionStartedAt) / 600000);
+              const val = Math.min(0.20, blocks10m * 0.02);
+              if (val > 0) {
+                classPartyBonusRaw += val;
+                activeClassBuffs.push({ ...passive, ownerName, valueText: `+${Math.round(val * 100)}%` });
+              }
+            } else if (cid === 'crypt_stalker' && isSelf && memberCount >= 3) {
+              let val = 0;
+              if (isWatching) val += 0.12;
+              if (state.isStreaming) val += 0.08;
+              if (val > 0) {
+                classPartyBonusRaw += val;
+                activeClassBuffs.push({ ...passive, ownerName, valueText: `+${Math.round(val * 100)}%` });
+              }
+            } else if (cid === 'dark_paladin' && !seenSingle.has(cid)) {
+              seenSingle.add(cid);
+              classPartyBonusRaw += 0.10;
+              activeClassBuffs.push({ ...passive, ownerName, valueText: '+10%' });
+            } else if (cid === 'demon') {
+              if (isSelf) {
+                classPartyBonusRaw += 0.25;
+                activeClassBuffs.push({ ...passive, ownerName, valueText: '+25%' });
+              } else if (!seenSingle.has('demon_ally')) {
+                seenSingle.add('demon_ally');
+                classPartyBonusRaw += 0.15;
+                activeClassBuffs.push({ ...passive, ownerName, valueText: '+15%' });
+              }
+            }
+          }
         }
-        const classPartyBonus = Math.min(0.30, classPartyBonusRaw);
-        const totalMult = partyBonus + watchBonus + streamBonus + classPartyBonus;
-        const gain = Math.round(base * (1 + totalMult));
+
+        const classPartyBonus = isEarning
+          ? (hasAbomination ? classPartyBonusRaw * 1.25 : classPartyBonusRaw)
+          : 0;
+        if (isEarning && hasAbomination && abominationMember && classPartyBonusRaw > 0) {
+          const abomOwner = String(abominationMember.userId || '') === myUid
+            ? getMyCustomNick()
+            : (abominationMember.name || 'Abomination');
+          activeClassBuffs.push({
+            ...CLASS_XP_PASSIVES.abomination,
+            ownerName: abomOwner,
+            valueText: `×1.25 (+${Math.round((classPartyBonus - classPartyBonusRaw) * 100)}%)`
+          });
+        }
+
+        const totalMult = isEarning ? (partyBonus + watchBonus + streamBonus + classPartyBonus) : 0;
+        const effectiveBase = base + flatBonus;
+        const gain = isEarning ? Math.round(effectiveBase * (1 + totalMult)) : 0;
         return {
           base,
+          flatBonus,
+          myClassId,
+          isEarning,
           memberCount,
           activeMembers,
           partyBonus,
@@ -4679,41 +4870,34 @@
 
         const allBuffsEl = document.getElementById('partyAllBuffsPanel');
         if (allBuffsEl) {
-          const roomMembers = typeof getLobbyActiveHeroes === 'function' ? getLobbyActiveHeroes() : [];
-          const myUid = String(getMyDungeonUserId());
-          const partyPct = Math.round(info.partyBonus * 100);
-          const listItems = [
-            `<li>Base: +10 XP/10s</li>`,
-            `<li class="${info.partyBonus > 0 ? '' : 'inactive'}">Party (${info.memberCount}): +${partyPct}%</li>`,
-            `<li class="${info.isWatching ? '' : 'inactive'}">Assistindo: ${info.isWatching ? '+50%' : 'Inativo'}</li>`,
-            `<li class="${state.isStreaming ? '' : 'inactive'}">Transmitindo: ${state.isStreaming ? '+40%' : 'Inativo'}</li>`
-          ];
-
-          const seenRoomClasses = new Set();
-          for (const m of roomMembers) {
-            const cid = getValidAvatar(m && m.classId, null);
-            const p = cid ? CLASS_XP_PASSIVES[cid] : null;
-            if (!p || seenRoomClasses.has(cid)) continue;
-            seenRoomClasses.add(cid);
-            const ownerName = m.name || AVATAR_LABELS[cid] || cid;
-            const isSelf = String(m?.userId || '') === myUid;
-            const isMemberActive = isSelf ? Boolean(state.isStreaming || info.isWatching) : Boolean(m && (m.isStreaming || m.isWatching));
-            const isActive = isMemberActive && (
-              p.mode === 'always' ||
-              (p.mode === 'party' && info.memberCount >= 2) ||
-              (p.mode === 'watching' && info.isWatching) ||
-              (p.mode === 'streaming' && state.isStreaming)
-            );
-            const pct = Math.round((p.bonus || 0) * 100);
-            listItems.push(
-              `<li class="${isActive ? '' : 'inactive'}" title="${escapeHtml(`${p.name} (${ownerName}): +${pct}%`)}">${escapeHtml(p.name)} (${escapeHtml(ownerName)}): +${pct}%</li>`
-            );
+          const listItems = [];
+          if (Array.isArray(info.activeClassBuffs) && info.activeClassBuffs.length > 0) {
+            for (const cb of info.activeClassBuffs) {
+              const head = `${cb.name} (${cb.ownerName || 'Aliado'}): ${cb.valueText || `+${Math.round((cb.bonus || 0) * 100)}%`}`;
+              const desc = cb.desc || '';
+              listItems.push(
+                `<li><span class="party-buff-skill-head">${escapeHtml(head)}</span>${desc ? `<span class="party-buff-skill-desc">${escapeHtml(desc)}</span>` : ''}</li>`
+              );
+            }
+          } else {
+            listItems.push(`<li class="inactive">Nenhuma skill ativa no momento</li>`);
           }
+
+          const skillBonusPct = Math.round((info.classPartyBonus || 0) * 100);
+          const breakdownParts = [];
+          if (info.flatBonus > 0) breakdownParts.push(`Base ${info.base}+${info.flatBonus}`);
+          else breakdownParts.push(`Base ${info.base}`);
+          if (info.partyBonus > 0) breakdownParts.push(`Party +${Math.round(info.partyBonus * 100)}%`);
+          if (info.watchBonus > 0) breakdownParts.push(`Assistindo +${Math.round(info.watchBonus * 100)}%`);
+          if (info.streamBonus > 0) breakdownParts.push(`Ao vivo +${Math.round(info.streamBonus * 100)}%`);
+          if (skillBonusPct > 0) breakdownParts.push(`Skills +${skillBonusPct}%`);
+          const breakdownTitle = breakdownParts.join(' · ');
+          const gainLabel = info.gain > 0 ? `+${info.gain}/10s` : '0/10s';
 
           allBuffsEl.innerHTML = `
             <div class="party-all-buffs-title">
               <span>Buffs &amp; Sinergia</span>
-              <span class="combat-turn-pill mono" style="background: var(--accent-moss-soft); border-color: var(--border-moss); color: var(--text-moss);">+${totalPct}% XP · +${info.gain}/10s</span>
+              <span class="combat-turn-pill mono" title="${escapeHtml(breakdownTitle)}" style="background: var(--accent-moss-soft); border-color: var(--border-moss); color: #c9e2c3; font-size: 13px; font-weight: 700; padding: 3px 9px;">+${skillBonusPct}% XP · ${gainLabel}</span>
             </div>
             <ul class="party-buffs-list">${listItems.join('')}</ul>
           `;
@@ -4748,14 +4932,34 @@
         passiveXpTimer = setInterval(() => {
           if (!activeTrackedLobbyId && !state.roomCode) return;
           const info = computePassiveXpBonus();
-          const prevLevel = Number.isFinite(Number(state.level)) ? Math.max(0, Math.floor(Number(state.level))) : 0;
+          if (info.gain <= 0) {
+            const me = state.peers.get(state.myPeerId);
+            if (me) {
+              me.isWatching = info.isWatching;
+              me.watchingName = info.watchingName;
+            }
+            renderPartyXpPanel();
+            return;
+          }
+          const prevLevel = Number.isFinite(Number(state.level)) ? Math.min(MAX_LEVEL, Math.max(0, Math.floor(Number(state.level)))) : 0;
+          if (prevLevel >= MAX_LEVEL) {
+            state.level = MAX_LEVEL;
+            state.xp = getXpForNextLevel(MAX_LEVEL);
+            saveLocalPassiveXp();
+            renderPartyXpPanel();
+            return;
+          }
           let curXp = (Number.isFinite(Number(state.xp)) ? Math.max(0, Math.floor(Number(state.xp))) : 0) + info.gain;
           let curLevel = prevLevel;
           let leveledUp = false;
-          while (curXp >= xpToNext(curLevel)) {
-            curXp -= xpToNext(curLevel);
+          while (curLevel < MAX_LEVEL && curXp >= getXpForNextLevel(curLevel)) {
+            curXp -= getXpForNextLevel(curLevel);
             curLevel += 1;
             leveledUp = true;
+          }
+          if (curLevel >= MAX_LEVEL) {
+            curLevel = MAX_LEVEL;
+            curXp = getXpForNextLevel(MAX_LEVEL);
           }
           state.xp = curXp;
           state.level = curLevel;
@@ -4868,14 +5072,18 @@
           if (Number.isFinite(savedLvl) && savedLvl >= 0) lvl = Math.floor(savedLvl);
           if (Number.isFinite(savedXp) && savedXp >= 0) xp = Math.floor(savedXp);
         } catch (_) {}
-        const nextXp = xpToNext(lvl);
-        const pct = Math.max(0, Math.min(100, (xp / Math.max(1, nextXp)) * 100));
-        return { level: lvl, xp, nextXp, pct };
+        lvl = Math.min(MAX_LEVEL, Math.max(0, lvl));
+        const isMax = lvl >= MAX_LEVEL;
+        const nextXp = Math.max(1, getXpForNextLevel(lvl));
+        const safeXp = isMax ? nextXp : Math.min(nextXp, Math.max(0, xp));
+        const pct = isMax ? 100 : Math.max(0, Math.min(100, (safeXp / nextXp) * 100));
+        return { level: lvl, xp: safeXp, nextXp, pct, isMax };
       }
 
       function renderGlobalXpStrip() {
         const avatarWrap = document.getElementById('globalXpAvatarWrap');
         const nickEl = document.getElementById('globalXpNick');
+        const lvlBadgeEl = document.getElementById('globalXpLvlBadge');
         const textEl = document.getElementById('globalXpText');
         const fillEl = document.getElementById('globalXpFill');
         const info = getGlobalXpState();
@@ -4889,7 +5097,8 @@
           }
         }
         if (nickEl) nickEl.textContent = nick;
-        if (textEl) textEl.textContent = `LVL ${info.level} · ${info.xp} / ${info.nextXp} XP`;
+        if (lvlBadgeEl) lvlBadgeEl.textContent = info.isMax ? `LVL ${MAX_LEVEL} · MAX` : `LVL ${info.level}`;
+        if (textEl) textEl.textContent = info.isMax ? 'MAX' : `XP ${info.xp} / ${info.nextXp}`;
         if (fillEl) fillEl.style.width = `${info.pct.toFixed(1)}%`;
       }
 
@@ -4937,13 +5146,24 @@
         }
         if (previewSkill && previewObj) {
           const passive = CLASS_XP_PASSIVES[previewObj.id];
-          const modeLabel = passive ? getClassPassiveModeLabel(passive.mode) : 'Passiva';
-          const passivePct = passive ? Math.round(passive.bonus * 100) : 0;
+          const modeLabel = passive?.badge || (passive ? getClassPassiveModeLabel(passive.mode) : 'Passiva');
           const skillName = passive ? passive.name : (previewObj.skill?.name || 'Buff de Party');
-          const skillDesc = passive
-            ? `+${passivePct}% XP (${modeLabel.toLowerCase()}) para a party.`
-            : (previewObj.skill?.desc || '');
-          const fallbackSvg = `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+          const skillDesc = passive?.desc || previewObj.skill?.desc || '';
+          const skillSvgMap = {
+            plague_doctor: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-5 9a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 17l-5-9V3"/><path d="M7.5 16h9"/></svg>`,
+            goblin_rogue: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/></svg>`,
+            ratman: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v8"/><path d="M9.5 10.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 1.5-2.5 1.5-2.5.4-2.5 1.5 1.1 2 2.5 2 2.5-.9 2.5-2"/></svg>`,
+            stone_golem: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3Z"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>`,
+            orc_brutal: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4 20 10"/><path d="M4 20 17 7"/><path d="M11 3c3 0 6 2 7 5l-5 5c-3-1-5-4-5-7l3-3Z"/></svg>`,
+            abomination: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.9 4.9l2.8 2.8"/><path d="M16.3 16.3l2.8 2.8"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>`,
+            shadow_wraith: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7v10l3-2 4 2 4-2 3 2V10a7 7 0 0 0-7-7Z"/><circle cx="9.5" cy="11" r="1"/><circle cx="14.5" cy="11" r="1"/></svg>`,
+            minotaur: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c0 4 2 6 5 6"/><path d="M20 5c0 4-2 6-5 6"/><circle cx="12" cy="14" r="5"/><path d="M10 15h4"/></svg>`,
+            skeleton_lich: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7c0 2.8 1.6 5.2 4 6.3V19h6v-2.7c2.4-1.1 4-3.5 4-6.3a7 7 0 0 0-7-7Z"/><circle cx="9.5" cy="10.5" r="1.2"/><circle cx="14.5" cy="10.5" r="1.2"/><path d="M10 19v2"/><path d="M14 19v2"/></svg>`,
+            crypt_stalker: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>`,
+            dark_paladin: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M7 7h10"/><path d="M5 12c0 5 3 8 7 10 4-2 7-5 7-10"/></svg>`,
+            demon: `<svg class="skill-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3-1-3 0-5 1-7Z"/></svg>`
+          };
+          const fallbackSvg = skillSvgMap[previewObj.id] || skillSvgMap.plague_doctor;
           previewSkill.innerHTML = `
             <span class="skill-icon-slot" data-skill-icon aria-hidden="true">
               <img src="./skills/${previewObj.id}.png" alt="${escapeHtml(skillName)}" style="image-rendering: pixelated;" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';" />
@@ -5836,25 +6056,37 @@
           autoOpt.textContent = 'Mesmo processo da janela selecionada (automático)';
           dom.pickerAudioSelect.appendChild(autoOpt);
 
-          const noneOpt = document.createElement('option');
-          noneOpt.value = 'none';
-          noneOpt.textContent = 'Sem áudio (somente vídeo)';
-          dom.pickerAudioSelect.appendChild(noneOpt);
+          const confirmBtn = document.getElementById('confirmPickerBtn');
+          let selectedSource = null;
+          if (confirmBtn) {
+            confirmBtn.textContent = state.isStreaming ? 'Trocar transmissão' : 'Iniciar transmissão';
+            confirmBtn.disabled = true;
+          }
 
           dom.electronPickerModal.classList.remove('hidden');
 
           const finish = (choice) => {
             dom.electronPickerModal.classList.add('hidden');
             dom.closePickerBtn.removeEventListener('click', onCancel);
+            confirmBtn?.removeEventListener('click', onConfirm);
             dom.electronPickerModal.removeEventListener('click', onBackdrop);
             resolve(choice);
           };
           const onCancel = () => finish(null);
+          const onConfirm = () => {
+            if (!selectedSource) return;
+            const audioPid = selectedSource.pid || null;
+            if (!audioPid) {
+              showToast('Esta janela não possui áudio isolado — transmitindo somente vídeo.');
+            }
+            finish({ source: selectedSource, audioPid });
+          };
           const onBackdrop = (e) => {
             if (e.target === dom.electronPickerModal) finish(null);
           };
 
           dom.closePickerBtn.addEventListener('click', onCancel);
+          confirmBtn?.addEventListener('click', onConfirm);
           dom.electronPickerModal.addEventListener('click', onBackdrop);
 
           try {
@@ -5941,7 +6173,7 @@
               for (const src of list) {
                 const card = document.createElement('button');
                 card.type = 'button';
-                card.className = 'picker-card';
+                card.className = `picker-card${selectedSource && selectedSource.id === src.id ? ' selected' : ''}`;
                 const isScreen = src.type === 'screen' || String(src.id || '').startsWith('screen:');
                 const procLabel = isScreen
                   ? 'Tela inteira'
@@ -5960,14 +6192,10 @@
                   </div>
                 `;
                 card.addEventListener('click', () => {
-                  const selection = dom.pickerAudioSelect.value;
-                  if (selection === 'none') {
-                    finish({ source: src, audioPid: null });
-                  } else if (selection.startsWith('pid:')) {
-                    finish({ source: src, audioPid: Number(selection.slice(4)) || null });
-                  } else {
-                    finish({ source: src, audioPid: src.pid || null });
-                  }
+                  selectedSource = src;
+                  dom.pickerGrid.querySelectorAll('.picker-card').forEach((el) => el.classList.remove('selected'));
+                  card.classList.add('selected');
+                  if (confirmBtn) confirmBtn.disabled = false;
                 });
                 dom.pickerGrid.appendChild(card);
               }
@@ -6373,6 +6601,11 @@
         if (!state.isStreaming || !state.localStream) return;
 
         const profile = PROFILES[state.profileKey];
+        const oldStream = state.localStream;
+        const oldVideoTrack = oldStream.getVideoTracks()[0] || null;
+        const oldSourceId = state.streamSourceId || null;
+        const oldTrackId = oldVideoTrack ? oldVideoTrack.id : null;
+        let newSourceId = null;
         let newVideoStream = null;
         let newVideoTrack = null;
         let newAudioTrack = null;
@@ -6386,9 +6619,13 @@
           if (!picked || !picked.source) return; // Cancelado: mantém transmissão atual intacta
 
           const { source: selected, audioPid } = picked;
+          newSourceId = selected.id || null;
           nextSourceTitle = selected.name ? String(selected.name).trim() : '';
           nextSourceIcon = getSafeIcon(selected.appIcon);
           try {
+            if (electronBridge && typeof electronBridge.setPendingSource === 'function') {
+              await electronBridge.setPendingSource(selected.id);
+            }
             newVideoStream = await navigator.mediaDevices.getUserMedia({
               audio: false,
               video: {
@@ -6404,12 +6641,16 @@
           } catch (_) {
             showToast('Não foi possível capturar a nova janela. Transmissão atual mantida.', true);
             return;
+          } finally {
+            if (electronBridge && typeof electronBridge.setPendingSource === 'function') {
+              try { await electronBridge.setPendingSource(null); } catch (_) {}
+            }
           }
 
           newVideoTrack = newVideoStream.getVideoTracks()[0];
-          if (!newVideoTrack) {
+          if (!newVideoTrack || newVideoTrack.readyState !== 'live') {
             newVideoStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
-            showToast('Nenhuma trilha de vídeo encontrada na nova janela.', true);
+            showToast('Nenhuma trilha de vídeo ativa encontrada na nova janela.', true);
             return;
           }
 
@@ -6419,9 +6660,9 @@
               newAudioTrack = isolatedAudio.track;
               newElectronAudioCleanup = isolatedAudio.cleanup;
               newHasAudio = true;
+            } else {
+              showToast('Esta janela não gerou áudio — transmitindo somente vídeo.');
             }
-          } else {
-            stopIsolatedProcessAudio();
           }
         } else {
           if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return;
@@ -6454,7 +6695,8 @@
           newVideoTrack = newVideoStream.getVideoTracks()[0];
           newAudioTrack = newVideoStream.getAudioTracks()[0] || null;
           newHasAudio = Boolean(newAudioTrack);
-          if (!newVideoTrack) {
+          newSourceId = newVideoTrack?.getSettings?.().deviceId || newVideoTrack?.id || null;
+          if (!newVideoTrack || newVideoTrack.readyState !== 'live') {
             newVideoStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
             return;
           }
@@ -6464,29 +6706,58 @@
           newVideoTrack.contentHint = 'motion';
         }
 
-        const oldTracks = state.localStream.getTracks();
+        const oldTracks = oldStream.getTracks();
         const oldCleanup = state.electronAudioCleanup;
+        const nextTracks = newAudioTrack ? [newVideoTrack, newAudioTrack] : [newVideoTrack];
+        const nextStream = new MediaStream(nextTracks);
 
-        // Substitui trilhas de vídeo e áudio nos RTCPeerConnections ativos sem fechar a live
+        const findSenderByKind = (pc, kind) => {
+          const senders = pc.getSenders();
+          const direct = senders.find((s) => s.track && s.track.kind === kind);
+          if (direct) return direct;
+          if (typeof pc.getTransceivers === 'function') {
+            const tr = pc.getTransceivers().find((t) => t.receiver && t.receiver.track && t.receiver.track.kind === kind);
+            if (tr && tr.sender) return tr.sender;
+          }
+          return null;
+        };
+
+        let replacedPeers = 0;
         for (const call of state.outgoingCalls.values()) {
           const pc = call.peerConnection;
           if (!pc) continue;
-          const senders = pc.getSenders();
-          const videoSender = senders.find((s) => s.track && s.track.kind === 'video');
+          const videoSender = findSenderByKind(pc, 'video');
           if (videoSender) {
-            try { await videoSender.replaceTrack(newVideoTrack); } catch (_) {}
+            try {
+              await videoSender.replaceTrack(newVideoTrack);
+              replacedPeers += 1;
+            } catch (_) {}
+          } else {
+            try {
+              pc.addTrack(newVideoTrack, nextStream);
+              replacedPeers += 1;
+            } catch (_) {}
           }
-          const audioSender = senders.find((s) => s.track && s.track.kind === 'audio');
+
+          const audioSender = findSenderByKind(pc, 'audio');
           if (audioSender) {
             try { await audioSender.replaceTrack(newAudioTrack || null); } catch (_) {}
           } else if (newAudioTrack) {
-            try { pc.addTrack(newAudioTrack, state.localStream); } catch (_) {}
+            try { pc.addTrack(newAudioTrack, nextStream); } catch (_) {}
           }
           await applyEncodingToPeerConnection(pc, profile);
         }
 
-        const nextTracks = newAudioTrack ? [newVideoTrack, newAudioTrack] : [newVideoTrack];
-        state.localStream = new MediaStream(nextTracks);
+        console.log('[SWITCH]', {
+          oldSourceId,
+          newSourceId,
+          oldTrackId,
+          newTrackId: newVideoTrack.id,
+          replacedPeers
+        });
+
+        state.localStream = nextStream;
+        state.streamSourceId = newSourceId;
         state.localHasAudio = newHasAudio;
         state.localAudioCustomActive = Boolean(newElectronAudioCleanup);
         state.electronAudioCleanup = newElectronAudioCleanup;
@@ -6498,17 +6769,17 @@
         }, { once: true });
 
         if (state.focusedPeerId === state.myPeerId) {
-          dom.mainVideo.srcObject = state.localStream;
-          dom.mainVideo.play().catch(() => {});
+          dom.mainVideo.srcObject = nextStream;
+          await dom.mainVideo.play().catch(() => {});
         }
 
-        // Encerra trilhas antigas somente após concluir a troca
+        // Encerra trilhas antigas somente no final
         oldTracks.forEach((track) => {
           if (track !== newVideoTrack && track !== newAudioTrack) {
             try { track.stop(); } catch (_) {}
           }
         });
-        if (oldCleanup && oldCleanup !== newElectronAudioCleanup) {
+        if (oldCleanup && oldCleanup !== newElectronAudioCleanup && !newElectronAudioCleanup) {
           try { oldCleanup(); } catch (_) {}
         }
 
@@ -6798,14 +7069,17 @@
           const validAvatar = getValidAvatar(isMe ? state.avatar : (presMember?.classId || p.avatar), null);
           const classLabel = validAvatar ? AVATAR_LABELS[validAvatar] : '';
           const classPassive = validAvatar ? CLASS_XP_PASSIVES[validAvatar] : null;
-          const levelVal = Number.isFinite(Number(isMe ? state.level : presMember?.level ?? p.level))
+          const rawLevelVal = Number.isFinite(Number(isMe ? state.level : presMember?.level ?? p.level))
             ? Math.max(0, Math.floor(Number(isMe ? state.level : presMember?.level ?? p.level)))
             : 0;
-          const xpVal = Number.isFinite(Number(isMe ? state.xp : presMember?.xp ?? p.xp))
+          const levelVal = Math.min(MAX_LEVEL, rawLevelVal);
+          const isMaxLvl = levelVal >= MAX_LEVEL;
+          const xpReq = Math.max(1, getXpForNextLevel(levelVal));
+          const rawXpVal = Number.isFinite(Number(isMe ? state.xp : presMember?.xp ?? p.xp))
             ? Math.max(0, Math.floor(Number(isMe ? state.xp : presMember?.xp ?? p.xp)))
             : 0;
-          const xpReq = Math.max(1, xpToNext(levelVal));
-          const xpPct = Math.min(100, Math.max(0, (xpVal / xpReq) * 100));
+          const xpVal = isMaxLvl ? xpReq : Math.min(xpReq, rawXpVal);
+          const xpPct = isMaxLvl ? 100 : Math.min(100, Math.max(0, (xpVal / xpReq) * 100));
           const myDungeonId = isMe ? getMyDungeonUserId() : (presMember?.userId || p.userId || p.peerId);
           const localWatchInfo = getWatchingContext();
           const isPeerWatching = isMe ? localWatchInfo.isWatching : Boolean(presMember?.isWatching || p.isWatching || p.xpStatus === 'watching');
@@ -6853,12 +7127,12 @@
               <span class="participant-meta-line" title="${escapeHtml(classPassive ? classPassive.name : '')}">
                 ${classPassive ? `<span class="participant-meta-skill">✦ ${escapeHtml(classPassive.name)}</span>` : '&nbsp;'}
               </span>
-              <span class="xp-bar-track" style="height: 5px; margin: 1px 0 0 0;" title="XP ${xpVal} / ${xpReq}">
+              <span class="xp-bar-track" style="height: 5px; margin: 1px 0 0 0;" title="${isMaxLvl ? `LVL ${MAX_LEVEL} · MAX` : `XP ${xpVal} / ${xpReq}`}">
                 <span style="display: block; height: 100%; width: ${xpPct.toFixed(1)}%; background: linear-gradient(90deg, var(--accent-moss), var(--text-moss)); transition: width 0.35s ease;"></span>
               </span>
               <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                <span class="mono" style="color: var(--text-primary); font-weight: 700; font-size: 10px; white-space: nowrap;">Lvl ${levelVal}</span>
-                <span class="mono" style="color: var(--text-moss); font-weight: 600; font-size: 10px; white-space: nowrap;">XP ${xpVal} / ${xpReq}</span>
+                <span class="mono" style="color: var(--text-primary); font-weight: 700; font-size: 10px; white-space: nowrap;">${isMaxLvl ? `LVL ${MAX_LEVEL} · MAX` : `Lvl ${levelVal}`}</span>
+                <span class="mono" style="color: var(--text-moss); font-weight: 600; font-size: 10px; white-space: nowrap;">${isMaxLvl ? 'MAX' : `XP ${xpVal} / ${xpReq}`}</span>
               </span>
               <span class="participant-row-bottom">
                 <span style="display: inline-flex; align-items: center; min-width: 0; flex-shrink: 0;">${statusBadgeHtml}</span>
