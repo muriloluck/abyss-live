@@ -2977,11 +2977,21 @@
 
       const SUPABASE_URL = 'https://bgwinsguuyccmnurkxeu.supabase.co';
       const SUPABASE_KEY = 'sb_publishable_IDNwYhgKaaueQNEy0fyJIw_6ZnQl3QO';
+      const FIXED_LOBBIES = ['lobby-1', 'lobby-2', 'lobby-3'];
       const PRESET_LOBBIES = new Set([
         'abyss-live-lobby1-9x7k',
         'abyss-live-lobby2-4m2p',
         'abyss-live-lobby3-8r5q'
       ]);
+      function resolveLobbyId(raw) {
+        const s = String(raw || '').toLowerCase();
+        if (s.includes('lobby-2') || s.includes('lobby 2') || s.includes('lobby2') || s.includes('sala 2') || s.includes('4m2p')) return 'lobby-2';
+        if (s.includes('lobby-3') || s.includes('lobby 3') || s.includes('lobby3') || s.includes('sala 3') || s.includes('8r5q')) return 'lobby-3';
+        return 'lobby-1';
+      }
+      const getRoomChannelName = (lobbyId) => `abyss-dungeon-${resolveLobbyId(lobbyId)}`;
+      let activeRoomChannel = null;
+      let isJoiningRoom = false;
       const PRESET_LOBBY_LABELS = {
         'abyss-live-lobby1-9x7k': 'Lobby 1',
         'abyss-live-lobby2-4m2p': 'Lobby 2',
@@ -6186,6 +6196,7 @@
             name: state.displayName || AVATAR_LABELS[classId] || 'Você',
             classId,
             level: p.level || 0,
+            joinedAt: Number(state.roomJoinedAt) || Date.now(),
             hp: st.maxHp,
             maxHp: st.maxHp,
             mp: 0,
@@ -6196,8 +6207,76 @@
             buffDmgReduce: 0
           });
         }
+        if (Array.isArray(ghostHeroes) && ghostHeroes.length > 0) {
+          for (const g of ghostHeroes) {
+            if (g && g.userId && !heroMap.has(g.userId)) {
+              const st = getHeroStats(g.classId, g.level);
+              heroMap.set(g.userId, {
+                userId: g.userId,
+                name: g.name,
+                classId: g.classId,
+                level: g.level,
+                joinedAt: g.joinedAt,
+                hp: st.maxHp,
+                maxHp: st.maxHp,
+                mp: 0,
+                maxMp: 100,
+                atk: st.atk,
+                def: st.def,
+                dead: false,
+                buffDmgReduce: 0
+              });
+            }
+          }
+        }
         return Array.from(heroMap.values()).slice(0, MAX_PARTY);
       }
+
+      const ghostHeroes = [];
+
+      window.__addGhostHero = function (name = 'GhostBot', classId = 'ratman', level = 3) {
+        const safeClass = getValidAvatar(classId, 'ratman');
+        const safeLvl = Number.isFinite(Number(level)) ? Math.max(0, Number(level)) : 3;
+        const st = getHeroStats(safeClass, safeLvl);
+        const uid = `ghost-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const ghost = {
+          userId: uid,
+          peerId: uid,
+          name: String(name || 'GhostBot'),
+          classId: safeClass,
+          avatar: safeClass,
+          level: safeLvl,
+          xp: safeLvl * safeLvl * 100,
+          hp: st.maxHp,
+          maxHp: st.maxHp,
+          mp: 0,
+          maxMp: 100,
+          atk: st.atk,
+          def: st.def,
+          dead: false,
+          buffDmgReduce: 0,
+          isStreaming: false,
+          hasAudio: false,
+          joinedAt: Date.now() + 999999
+        };
+        ghostHeroes.push(ghost);
+        state.peers.set(uid, ghost);
+        renderParticipants();
+        updatePartyBonusBadge();
+        return ghost;
+      };
+
+      window.__clearGhostHeroes = function () {
+        ghostHeroes.length = 0;
+        for (const key of Array.from(state.peers.keys())) {
+          if (String(key).startsWith('ghost-')) state.peers.delete(key);
+        }
+        if (Array.isArray(dungeonState.partyHp)) {
+          dungeonState.partyHp = dungeonState.partyHp.filter((h) => !String(h.userId || '').startsWith('ghost-'));
+        }
+        renderParticipants();
+        updatePartyBonusBadge();
+      };
 
       function broadcastDungeonEvent(eventName, payload) {
         if (!presenceChannel || !presenceSubscribed || !activeTrackedLobbyId) return;
@@ -6950,37 +7029,61 @@
         logLobbyCheck();
       }
 
-      function trackLobbyPresence(lobbyId) {
-        activeTrackedLobbyId = PRESET_LOBBIES.has(lobbyId) ? lobbyId : null;
-        sendCurrentPresence();
+      function logLobbySync(channelName) {
+        const resolvedId = resolveLobbyId(activeTrackedLobbyId || state.roomCode);
+        const members = getLobbyActiveHeroes();
+        const isHost = computeDeterministicHost();
+        let sbHost = '';
+        try { sbHost = new URL(SUPABASE_URL).host; } catch (_) {}
+        console.log('[LOBBY SYNC]', {
+          supabaseHost: sbHost,
+          lobbyId: resolvedId,
+          channelName: channelName || getRoomChannelName(resolvedId),
+          myUserId: String(getMyDungeonUserId()),
+          hostId: dungeonState.hostId || null,
+          isHost,
+          memberIds: members.map((m) => String(m.userId))
+        });
       }
 
-      function untrackLobbyPresence() {
-        activeTrackedLobbyId = null;
+      async function joinRoomChannel(lobbyId) {
+        if (!supabaseClient || isJoiningRoom) return;
+        isJoiningRoom = true;
         try {
-          if (presenceChannel && presenceSubscribed) {
-            Promise.resolve(presenceChannel.untrack()).catch(() => {});
+          const resolvedId = resolveLobbyId(lobbyId);
+          const channelName = getRoomChannelName(resolvedId);
+          if (activeRoomChannel) {
+            try { await supabaseClient.removeChannel(activeRoomChannel); } catch (_) {}
+            activeRoomChannel = null;
           }
-        } catch (_) {}
-      }
-
-      function initLobbyPresence() {
-        try {
-          supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
-          const clientKey = `abyss-${generateShortCode(8).toLowerCase()}`;
-          presenceChannel = supabaseClient.channel(PRESENCE_CHANNEL_NAME, {
-            config: { presence: { key: clientKey } }
+          if (!state.roomJoinedAt) state.roomJoinedAt = Date.now();
+          const myUserId = String(getMyDungeonUserId());
+          const ch = supabaseClient.channel(channelName, {
+            config: {
+              broadcast: { self: true },
+              presence: { key: myUserId }
+            }
           });
+          activeRoomChannel = ch;
+          presenceChannel = ch;
+          presenceSubscribed = false;
 
-          presenceChannel
-            .on('presence', { event: 'sync' }, updateLobbyPresenceBadges)
-            .on('presence', { event: 'join' }, updateLobbyPresenceBadges)
+          ch
+            .on('presence', { event: 'sync' }, () => {
+              updateLobbyPresenceBadges();
+              logLobbySync(channelName);
+            })
+            .on('presence', { event: 'join' }, () => {
+              updateLobbyPresenceBadges();
+              if (isDungeonHost() && (dungeonState.combatRunning || dungeonState.phase === 'defeat' || dungeonState.phase === 'victory')) {
+                emitDungeonState();
+              }
+            })
             .on('presence', { event: 'leave' }, updateLobbyPresenceBadges)
             .on('broadcast', { event: 'dungeon_state' }, ({ payload }) => {
-              if (!payload || payload.lobbyId !== activeTrackedLobbyId) return;
-              if (state.isStreaming) return;
+              if (!payload || resolveLobbyId(payload.lobbyId) !== resolvedId) return;
+              if (isDungeonHost()) return;
               console.log('[DUNGEON SYNC RX]', payload);
-              // Ignora eventos atrasados de turno 'boss' se a batalha local já terminou no mesmo battleRunId
               if (
                 payload.phase === 'boss' &&
                 (dungeonState.phase === 'defeat' || dungeonState.phase === 'victory') &&
@@ -7011,30 +7114,78 @@
               startViewerAtbAnimation();
             })
             .on('broadcast', { event: 'dungeon_skill' }, ({ payload }) => {
-              if (!payload || payload.lobbyId !== activeTrackedLobbyId) return;
+              if (!payload || resolveLobbyId(payload.lobbyId) !== resolvedId) return;
               applyIncomingSkillDamage(payload);
             })
             .on('broadcast', { event: 'boss_defeated' }, ({ payload }) => {
-              if (!payload || payload.lobbyId !== activeTrackedLobbyId) return;
-              if (state.isStreaming) return;
+              if (!payload || resolveLobbyId(payload.lobbyId) !== resolvedId) return;
+              if (isDungeonHost()) return;
               dungeonState.phase = 'victory';
               dungeonState.lastXpReward = Number(payload.xpReward) || 0;
               renderDungeonBar();
               creditBossVictoryXp(dungeonState.lastXpReward);
             })
             .on('broadcast', { event: 'boss_defeat' }, ({ payload }) => {
-              if (!payload || payload.lobbyId !== activeTrackedLobbyId) return;
-              if (state.isStreaming) return;
+              if (!payload || resolveLobbyId(payload.lobbyId) !== resolvedId) return;
+              if (isDungeonHost()) return;
               dungeonState.phase = 'defeat';
               renderDungeonBar();
               logDungeonEvent('Party derrotada — Boss venceu');
               showToast('Party derrotada — Boss venceu.');
             })
             .subscribe((status) => {
+              presenceSubscribed = status === 'SUBSCRIBED';
+              if (presenceSubscribed) {
+                sendCurrentPresence();
+                logLobbySync(channelName);
+              }
+            });
+        } catch (_) {}
+        finally {
+          isJoiningRoom = false;
+        }
+      }
+
+      function trackLobbyPresence(lobbyId) {
+        const resolved = resolveLobbyId(lobbyId);
+        activeTrackedLobbyId = PRESET_LOBBIES.has(lobbyId) ? lobbyId : resolved;
+        if (dom.roomCodeHeader) {
+          dom.roomCodeHeader.textContent = `${formatRoomLabel(lobbyId)} · ${resolved}`;
+        }
+        joinRoomChannel(resolved);
+      }
+
+      function untrackLobbyPresence() {
+        activeTrackedLobbyId = null;
+        try {
+          if (presenceChannel && presenceSubscribed) {
+            Promise.resolve(presenceChannel.untrack()).catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      function initLobbyPresence() {
+        try {
+          supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+          const clientKey = `abyss-${generateShortCode(8).toLowerCase()}`;
+          const lobbyPresenceCh = supabaseClient.channel(PRESENCE_CHANNEL_NAME, {
+            config: { presence: { key: clientKey } }
+          });
+          if (!activeRoomChannel) {
+            presenceChannel = lobbyPresenceCh;
+          }
+
+          lobbyPresenceCh
+            .on('presence', { event: 'sync' }, updateLobbyPresenceBadges)
+            .on('presence', { event: 'join' }, updateLobbyPresenceBadges)
+            .on('presence', { event: 'leave' }, updateLobbyPresenceBadges)
+            .subscribe((status) => {
               try {
-                presenceSubscribed = status === 'SUBSCRIBED';
-                if (presenceSubscribed && activeTrackedLobbyId) {
-                  sendCurrentPresence();
+                if (!activeRoomChannel) {
+                  presenceSubscribed = status === 'SUBSCRIBED';
+                  if (presenceSubscribed && activeTrackedLobbyId) {
+                    sendCurrentPresence();
+                  }
                 }
               } catch (_) {}
             });
