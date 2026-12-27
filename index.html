@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Abyss Live - Transmissão de Jogos P2P</title>
+  <link rel="icon" href="./icon.ico" />
   <meta name="description" content="Transmissão de jogos e janelas com áudio original em baixa latência via WebRTC P2P diretamente no navegador." />
   <meta property="og:title" content="Abyss Live - Transmissão de Jogos P2P" />
   <meta property="og:description" content="Transmissão de jogos e janelas com áudio original em baixa latência via WebRTC P2P diretamente no navegador." />
@@ -3027,13 +3028,26 @@
     .friend-avatar-img {
       width: 28px;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 9999px;
       object-fit: cover;
-      object-position: center top;
-      image-rendering: pixelated;
+      object-position: center;
       background-color: #090b0c;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       display: block;
+    }
+
+    .friend-avatar-fallback {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: #1e2425;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-moss);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .friend-status-dot {
@@ -5320,6 +5334,7 @@
           peerId: state.myPeerId || myUid,
           userId: myUid,
           name: getMyCustomNick(),
+          avatarUrl: getMyDiscordAvatarUrl(),
           classId: getValidAvatar(state.avatar, DEFAULT_AVATAR),
           level: Number.isFinite(Number(state.level)) ? Math.max(0, Math.floor(Number(state.level))) : 0,
           status,
@@ -5374,10 +5389,14 @@
               if (!id && !name) continue;
               const dictKey = id || name.toLowerCase();
               const classId = getValidAvatar(latest.classId, DEFAULT_AVATAR);
+              const rawAvatarUrl = (typeof latest.avatarUrl === 'string' && /^https:\/\//i.test(latest.avatarUrl)) ? latest.avatarUrl : null;
+              const prevKnown = knownPeers[dictKey] || null;
+              const avatarUrl = rawAvatarUrl || (prevKnown && typeof prevKnown.avatarUrl === 'string' && /^https:\/\//i.test(prevKnown.avatarUrl) ? prevKnown.avatarUrl : null);
               onlineByKey.set(dictKey, {
                 id: dictKey,
                 userId: id,
                 name: name || 'Jogador',
+                avatarUrl,
                 classId,
                 status: latest.status || 'idle',
                 roomId: latest.roomId || null
@@ -5385,6 +5404,7 @@
               knownPeers[dictKey] = {
                 id: dictKey,
                 name: name || 'Jogador',
+                avatarUrl,
                 classId,
                 lastSeen: Date.now()
               };
@@ -5431,9 +5451,14 @@
             if (canJoin) row.type = 'button';
             row.className = `friend-item${canJoin ? ' clickable' : ''}`;
             row.title = canJoin ? `Clique para entrar em ${roomLabel}` : m.name;
+            const initial = (m.name || 'A').trim().charAt(0).toUpperCase();
+            const safeAvatar = (typeof m.avatarUrl === 'string' && /^https:\/\//i.test(m.avatarUrl)) ? m.avatarUrl : null;
+            const avatarHtml = safeAvatar
+              ? `<img class="friend-avatar-img" src="${escapeHtml(safeAvatar)}" alt="${escapeHtml(m.name)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="friend-avatar-fallback" style="display:none;" aria-hidden="true">${escapeHtml(initial)}</span>`
+              : `<span class="friend-avatar-fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
             row.innerHTML = `
               <span class="friend-avatar-wrap">
-                <img class="friend-avatar-img" src="${getAvatarSrc(m.classId)}" alt="${escapeHtml(m.name)}" />
+                ${avatarHtml}
                 <span class="friend-status-dot ${dotClass}" aria-hidden="true"></span>
               </span>
               <span class="friend-info">
@@ -5454,13 +5479,17 @@
         if (offlineListEl) {
           offlineListEl.innerHTML = '';
           for (const m of offlineMembers) {
-            const cid = getValidAvatar(m.classId, DEFAULT_AVATAR);
+            const initial = (m.name || 'A').trim().charAt(0).toUpperCase();
+            const safeAvatar = (typeof m.avatarUrl === 'string' && /^https:\/\//i.test(m.avatarUrl)) ? m.avatarUrl : null;
+            const avatarHtml = safeAvatar
+              ? `<img class="friend-avatar-img" src="${escapeHtml(safeAvatar)}" alt="${escapeHtml(m.name)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="friend-avatar-fallback" style="display:none;" aria-hidden="true">${escapeHtml(initial)}</span>`
+              : `<span class="friend-avatar-fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
             const row = document.createElement('div');
             row.className = 'friend-item offline';
             row.title = m.name;
             row.innerHTML = `
               <span class="friend-avatar-wrap">
-                <img class="friend-avatar-img" src="${getAvatarSrc(cid)}" alt="${escapeHtml(m.name)}" />
+                ${avatarHtml}
                 <span class="friend-status-dot" aria-hidden="true"></span>
               </span>
               <span class="friend-info">
@@ -5663,6 +5692,7 @@
           btn.addEventListener('click', () => {
             previewedCharacterId = av.id;
             if (isLocked) {
+              playClassSelectSfx(av.id, false);
               renderCharacterSelect();
               const freshBtn = grid.querySelector(`[aria-label="${av.label} (Bloqueado LVL ${reqLvl})"]`);
               if (freshBtn) {
@@ -5671,6 +5701,7 @@
               }
               return;
             }
+            playClassSelectSfx(av.id, true);
             state.avatar = av.id;
             localStorage.setItem(STORAGE_KEYS.avatar, av.id);
             renderCharacterSelect();
@@ -5836,9 +5867,35 @@
       // Room Entry & PeerJS Signaling Mesh
       let sfxEnabled = true;
       const sfxAudio = {
-        on: Object.assign(new Audio('./sfx/portal-on.mp3'), { preload: 'auto', volume: 0.35 }),
-        off: Object.assign(new Audio('./sfx/portal-off.mp3'), { preload: 'auto', volume: 0.35 })
+        on: Object.assign(new Audio('./sfx/portal-on.mp3'), { preload: 'auto', volume: 0.28 }),
+        off: Object.assign(new Audio('./sfx/portal-off.mp3'), { preload: 'auto', volume: 0.28 })
       };
+      const classSelectSfxCache = new Map();
+      let currentClassSelectAudio = null;
+
+      function playClassSelectSfx(classId, isUnlocked) {
+        if (!sfxEnabled || !isUnlocked || !classId) return;
+        if (currentClassSelectAudio) {
+          try {
+            currentClassSelectAudio.pause();
+            currentClassSelectAudio.currentTime = 0;
+          } catch (_) {}
+        }
+        let audio = classSelectSfxCache.get(classId);
+        if (!audio) {
+          audio = new Audio(`./sfx/chars/${classId}.mp3`);
+          audio.preload = 'auto';
+          audio.volume = 0.25;
+          classSelectSfxCache.set(classId, audio);
+        } else {
+          audio.volume = 0.25;
+        }
+        currentClassSelectAudio = audio;
+        try {
+          audio.currentTime = 0;
+          audio.play().catch(() => {});
+        } catch (_) {}
+      }
       const sfxLastPlayedAt = { on: 0, off: 0 };
       let roomSyncedPeerIds = new Set();
       let roomInitialSyncDone = false;
