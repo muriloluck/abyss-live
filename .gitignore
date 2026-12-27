@@ -20,3 +20,5 @@ Thumbs.db
 *.pfx
 *.p12
 secrets.*
+.vercel
+.env*

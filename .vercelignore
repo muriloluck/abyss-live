@@ -1,0 +1,10 @@
+﻿node_modules
+release
+assets-src
+dist
+electron
+*.exe
+*.blockmap
+*.tmp
+project_snapshot.txt
+.antigravityignore
