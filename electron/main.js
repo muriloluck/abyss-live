@@ -77,11 +77,20 @@ function getResourceIconPath(filename) {
 }
 
 function getAppIconPath() {
-  return getResourceIconPath('icon.ico');
+  const primaryPath = app.isPackaged
+    ? path.join(__dirname, '../dist/task-icon.png')
+    : path.join(__dirname, '../public/task-icon.png');
+  if (fs.existsSync(primaryPath)) return primaryPath;
+  const fallbacks = ['tray-icon.ico', 'icon.ico'];
+  for (const name of fallbacks) {
+    const candidatePath = getResourceIconPath(name);
+    if (fs.existsSync(candidatePath)) return candidatePath;
+  }
+  return primaryPath;
 }
 
 function getTrayIconPath() {
-  const candidates = ['tray-icon.ico', 'tray-icon.png', 'icon.ico'];
+  const candidates = ['task-icon.ico', 'tray-icon.ico', 'tray-icon.png', 'icon.ico'];
   for (const name of candidates) {
     const candidatePath = getResourceIconPath(name);
     if (fs.existsSync(candidatePath)) return candidatePath;
@@ -227,6 +236,12 @@ function createWindow() {
       sandbox: true
     }
   });
+
+  if (process.platform === 'win32' && !appIcon.isEmpty()) {
+    try {
+      mainWindow.setIcon(appIcon);
+    } catch {}
+  }
 
   const devUrl = process.env.ELECTRON_START_URL;
   const distIndex = path.join(__dirname, '../dist/index.html');
