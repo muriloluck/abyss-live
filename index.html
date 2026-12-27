@@ -5305,9 +5305,9 @@
       let globalOnlineChannel = null;
       let globalOnlineSubscribed = false;
 
-      function buildGlobalPresencePayload() {
+      function buildGlobalPresencePayload(overrideRoomId = undefined) {
         const myUid = String(getMyDungeonUserId() || '');
-        const myRoom = activeTrackedLobbyId || state.roomCode || null;
+        const myRoom = overrideRoomId !== undefined ? overrideRoomId : (activeTrackedLobbyId || state.roomCode || null);
         let status = 'idle';
         if (state.isAfk) status = 'afk';
         else if (state.isStreaming) status = 'live';
@@ -5320,15 +5320,17 @@
           classId: getValidAvatar(state.avatar, DEFAULT_AVATAR),
           level: Number.isFinite(Number(state.level)) ? Math.max(0, Math.floor(Number(state.level))) : 0,
           status,
-          roomId: myRoom
+          roomId: myRoom,
+          updatedAt: Date.now()
         };
       }
 
-      function syncGlobalPresence() {
+      function syncGlobalPresence(overrideRoomId = undefined) {
         try {
           if (!globalOnlineChannel || !globalOnlineSubscribed) return;
           if (!state.session) return;
-          Promise.resolve(globalOnlineChannel.track(buildGlobalPresencePayload())).catch(() => {});
+          Promise.resolve(globalOnlineChannel.track(buildGlobalPresencePayload(overrideRoomId))).catch(() => {});
+          renderGlobalOnlineList();
         } catch (_) {}
       }
 
@@ -7930,12 +7932,20 @@
       }
 
       function leaveRoomCleanup() {
-        if (state.roomCode || activeTrackedLobbyId) playSfx('off');
+        const wasInRoom = Boolean(state.roomCode || activeTrackedLobbyId);
+        if (wasInRoom) playSfx('off');
         roomSyncedPeerIds.clear();
         roomInitialSyncDone = false;
         state.isLeaving = true;
         stopPassiveXpLoop();
         untrackLobbyPresence();
+        if (activeRoomChannel && supabaseClient && typeof supabaseClient.removeChannel === 'function') {
+          const oldCh = activeRoomChannel;
+          activeRoomChannel = null;
+          presenceSubscribed = false;
+          try { supabaseClient.removeChannel(oldCh); } catch (_) {}
+        }
+        syncGlobalPresence(null);
         clearTimeout(state.failoverTimer);
         clearTimeout(state.reconnectTimer);
         stopTelemetryLoop();
@@ -9107,56 +9117,59 @@
           presenceChannel = ch;
           presenceSubscribed = false;
 
-          ch
-            .on('presence', { event: 'sync' }, () => {
-              const myUid = String(getMyDungeonUserId() || '');
-              const stateMap = ch.presenceState ? ch.presenceState() : {};
-              const presentIds = new Set();
-              for (const [k, entries] of Object.entries(stateMap || {})) {
-                const latest = Array.isArray(entries) && entries.length ? entries[entries.length - 1] : null;
-                const uid = String(latest?.userId || k || '').trim();
-                if (uid) presentIds.add(uid);
+          let roomLeaveDebounceTimer = null;
+          const collectPresentUserIds = () => {
+            const stateMap = ch.presenceState ? ch.presenceState() : {};
+            const presentIds = new Set();
+            for (const [k, entries] of Object.entries(stateMap || {})) {
+              const latest = Array.isArray(entries) && entries.length ? entries[entries.length - 1] : null;
+              const uid = String(latest?.userId || k || '').trim();
+              if (uid) presentIds.add(uid);
+            }
+            return presentIds;
+          };
+
+          const handleRoomPresenceDiff = () => {
+            const myUid = String(getMyDungeonUserId() || '');
+            const presentIds = collectPresentUserIds();
+            if (!roomInitialSyncDone) {
+              roomSyncedPeerIds = new Set(presentIds);
+              roomInitialSyncDone = true;
+            } else {
+              for (const uid of presentIds) {
+                if (uid !== myUid && !roomSyncedPeerIds.has(uid)) {
+                  roomSyncedPeerIds.add(uid);
+                  playSfx('on');
+                }
               }
-              if (!roomInitialSyncDone) {
-                roomSyncedPeerIds = new Set(presentIds);
-                roomInitialSyncDone = true;
-              } else {
-                for (const uid of presentIds) {
-                  if (uid !== myUid && !roomSyncedPeerIds.has(uid)) {
-                    roomSyncedPeerIds.add(uid);
+              clearTimeout(roomLeaveDebounceTimer);
+              roomLeaveDebounceTimer = setTimeout(() => {
+                if (ch !== activeRoomChannel) return;
+                const confirmedIds = collectPresentUserIds();
+                for (const uid of Array.from(roomSyncedPeerIds)) {
+                  if (uid !== myUid && !confirmedIds.has(uid)) {
+                    roomSyncedPeerIds.delete(uid);
+                    playSfx('off');
                   }
                 }
-                for (const uid of Array.from(roomSyncedPeerIds)) {
-                  if (!presentIds.has(uid)) roomSyncedPeerIds.delete(uid);
-                }
-              }
+              }, 800);
+            }
+          };
+
+          ch
+            .on('presence', { event: 'sync' }, () => {
+              handleRoomPresenceDiff();
               updateLobbyPresenceBadges();
               logLobbySync(channelName);
               renderPartyXpPanel();
               if (!isEditingNick) renderParticipants();
             })
-            .on('presence', { event: 'join' }, ({ key, newPresences }) => {
-              const myUid = String(getMyDungeonUserId() || '');
-              const latest = Array.isArray(newPresences) && newPresences.length ? newPresences[newPresences.length - 1] : null;
-              const joinedUid = String(latest?.userId || key || '').trim();
-              if (roomInitialSyncDone && joinedUid && joinedUid !== myUid && !roomSyncedPeerIds.has(joinedUid)) {
-                roomSyncedPeerIds.add(joinedUid);
-                playSfx('on');
-              } else if (joinedUid) {
-                roomSyncedPeerIds.add(joinedUid);
-              }
+            .on('presence', { event: 'join' }, () => {
               updateLobbyPresenceBadges();
               renderPartyXpPanel();
               if (!isEditingNick) renderParticipants();
             })
-            .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
-              const myUid = String(getMyDungeonUserId() || '');
-              const latest = Array.isArray(leftPresences) && leftPresences.length ? leftPresences[leftPresences.length - 1] : null;
-              const leftUid = String(latest?.userId || key || '').trim();
-              if (roomInitialSyncDone && leftUid && leftUid !== myUid && roomSyncedPeerIds.has(leftUid)) {
-                roomSyncedPeerIds.delete(leftUid);
-                playSfx('off');
-              }
+            .on('presence', { event: 'leave' }, () => {
               updateLobbyPresenceBadges();
               renderPartyXpPanel();
               if (!isEditingNick) renderParticipants();
@@ -9259,6 +9272,7 @@
           dom.roomCodeHeader.textContent = formatRoomLabel(lobbyId);
         }
         joinRoomChannel(resolved);
+        syncGlobalPresence(activeTrackedLobbyId);
       }
 
       function untrackLobbyPresence() {
@@ -9268,6 +9282,7 @@
             Promise.resolve(presenceChannel.untrack()).catch(() => {});
           }
         } catch (_) {}
+        syncGlobalPresence(null);
       }
 
       function initLobbyPresence() {
