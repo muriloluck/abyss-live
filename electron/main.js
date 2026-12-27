@@ -70,15 +70,27 @@ function applyStartWithWindows(enabled) {
   }
 }
 
-function getTrayIconPath() {
+function getResourceIconPath(filename) {
   return app.isPackaged
-    ? path.join(process.resourcesPath, 'icon.ico')
-    : path.join(__dirname, '../public/icon.ico');
+    ? path.join(process.resourcesPath, filename)
+    : path.join(__dirname, '../public', filename);
 }
 
-function getAppNativeIcon() {
-  const iconPath = getTrayIconPath();
-  if (fs.existsSync(iconPath)) {
+function getAppIconPath() {
+  return getResourceIconPath('icon.ico');
+}
+
+function getTrayIconPath() {
+  const candidates = ['tray-icon.ico', 'tray-icon.png', 'icon.ico'];
+  for (const name of candidates) {
+    const candidatePath = getResourceIconPath(name);
+    if (fs.existsSync(candidatePath)) return candidatePath;
+  }
+  return getAppIconPath();
+}
+
+function getNativeIconFromPath(iconPath) {
+  if (iconPath && fs.existsSync(iconPath)) {
     const img = nativeImage.createFromPath(iconPath);
     if (!img.isEmpty()) return img;
   }
@@ -99,7 +111,7 @@ function showMainWindow() {
 
 function createTray() {
   if (tray) return tray;
-  tray = new Tray(getAppNativeIcon());
+  tray = new Tray(getNativeIconFromPath(getTrayIconPath()));
   tray.setToolTip('Abyss Live');
   const contextMenu = Menu.buildFromTemplate([
     {
@@ -199,7 +211,7 @@ function stopActiveAudioCapture() {
 }
 
 function createWindow() {
-  const appIcon = getAppNativeIcon();
+  const appIcon = getNativeIconFromPath(getAppIconPath());
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -422,10 +434,6 @@ function setupAutoUpdater() {
   });
 }
 
-ipcMain.handle('get-app-version', () => {
-  return app.getVersion();
-});
-
 ipcMain.handle('app:get-version', () => {
   return app.getVersion();
 });
@@ -476,45 +484,6 @@ ipcMain.handle('settings:set-minimize-to-tray', (_event, enabled) => {
     createTray();
   }
   return { ok: true, settings: appSettings };
-});
-
-ipcMain.handle('check-for-updates', async () => {
-  if (!app.isPackaged) {
-    return { ok: false, error: 'Disponível apenas no app empacotado.' };
-  }
-  try {
-    await autoUpdater.checkForUpdates();
-    return { ok: true };
-  } catch (err) {
-    const message = err && err.message ? err.message : 'Erro ao verificar atualização.';
-    sendUpdateEvent('update-error', { message });
-    return { ok: false, error: message };
-  }
-});
-
-ipcMain.handle('download-update', async () => {
-  if (!app.isPackaged) {
-    return { ok: false, error: 'Disponível apenas no app empacotado.' };
-  }
-  try {
-    await autoUpdater.downloadUpdate();
-    return { ok: true };
-  } catch (err) {
-    const message = err && err.message ? err.message : 'Erro ao baixar atualização.';
-    sendUpdateEvent('update-error', { message });
-    return { ok: false, error: message };
-  }
-});
-
-ipcMain.handle('install-update', () => {
-  if (!app.isPackaged) {
-    return { ok: false, error: 'Disponível apenas no app empacotado.' };
-  }
-  isQuittingForUpdate = true;
-  isQuitting = true;
-  stopActiveAudioCapture();
-  autoUpdater.quitAndInstall(true, true);
-  return { ok: true };
 });
 
 let pendingAuthUrl = null;
@@ -665,7 +634,7 @@ app.on('before-quit', (event) => {
       }
     };
 
-    const fallbackTimer = setTimeout(finishQuit, 1000);
+    const fallbackTimer = setTimeout(finishQuit, 500);
     ipcMain.once('app:quit-ready', finishQuit);
 
     try {

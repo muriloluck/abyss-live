@@ -22,7 +22,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setStartWithWindows: (enabled) => ipcRenderer.invoke('settings:set-start-with-windows', Boolean(enabled)),
   setMinimizeToTray: (enabled) => ipcRenderer.invoke('settings:set-minimize-to-tray', Boolean(enabled)),
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
-  downloadUpdate: () => ipcRenderer.invoke('download-update'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   onUpdateStatus: (callback) => subscribe('update-status', callback),
   onUpdateChecking: (callback) => subscribe('update-checking', callback),

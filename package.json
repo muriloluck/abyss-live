@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
@@ -54,6 +54,14 @@
       {
         "from": "public/icon.ico",
         "to": "icon.ico"
+      },
+      {
+        "from": "public/tray-icon.ico",
+        "to": "tray-icon.ico"
+      },
+      {
+        "from": "public/tray-icon.png",
+        "to": "tray-icon.png"
       }
     ],
     "asarUnpack": [
@@ -62,6 +70,7 @@
       "**/*.node"
     ],
     "win": {
+      "icon": "public/icon.ico",
       "target": [
         {
           "target": "nsis",

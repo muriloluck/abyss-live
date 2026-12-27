@@ -1,185 +1,147 @@
-=== GIT STATUS ===
-## main...origin/main
- M index.html
-?? assets-src/
-?? project_snapshot.txt
+# Abyss Live — Project Snapshot (Mapa Técnico)
+Gerado em: 2026-12-26
 
-=== GIT LOG (LAST 5) ===
-dbb5652 feat: release v1.5.3 with castle bg, cropped bottom-aligned sprites, tier frames & lobby UI
-c23a6c4 feat: release v1.5.3 with 8-bit castle bg, pixel-art tier frames & animations
-3922ecd chore: checkpoint release v1.5.2 with all 4 avatar tiers (bronze/prata/ouro/platina)
-5c520c0 feat: mandatory auto-updater gate, XP RPC sync fix (v1.4.8)
-f30cbe2 feat: mandatory auto-updater gate, XP RPC sync fix and v1.4.7 release
+## 1. Árvore de Pastas e Arquivos Reais
+(Ignorados: node_modules/, dist/, release/, assets-src/, package-lock.json, .git/)
 
-=== GIT TAGS ===
-v1.5.3
-v1.5.2
-v1.4.8
-v1.4.7
-v1.4.6
-v1.4.5
-v1.4.4
-v1.4.3
-v1.4.2
-v1.4.0
-v1.3.0
-v1.2.0
-arenacast
+- .antigravityignore
+- .env.example
+- .gitignore
+- abyss-debug.txt
+- electron/main.js
+- electron/preload.cjs
+- index.html
+- index-backup.html
+- metadata.json
+- package.json
+- project_snapshot.txt
+- public/bg-castle.png
+- public/avatars/bronze/abomination.png
+- public/avatars/bronze/crypt_stalker.png
+- public/avatars/bronze/dark_paladin.png
+- public/avatars/bronze/demon.png
+- public/avatars/bronze/goblin_rogue.png
+- public/avatars/bronze/minotaur.png
+- public/avatars/bronze/orc_brutal.png
+- public/avatars/bronze/plague_doctor.png
+- public/avatars/bronze/ratman.png
+- public/avatars/bronze/shadow_wraith.png
+- public/avatars/bronze/skeleton_lich.png
+- public/avatars/bronze/stone_golem.png
+- README.md
+- rules.md
+- src/App.tsx
+- src/index.css
+- src/main.tsx
+- tsconfig.json
+- vercel.json
+- vite.config.ts
 
-=== PROJECT FILES ===
-.antigravityignore
-.gitignore
-README.md
-abyss-debug.txt
-index-backup.html
-index.html
-metadata.json
-package.json
-rules.md
-tsconfig.json
-vercel.json
-vite.config.ts
-electron\main.js
-electron\preload.cjs
-public\bg-castle.png
-public\avatars\bronze\abomination.png
-public\avatars\bronze\crypt_stalker.png
-public\avatars\bronze\dark_paladin.png
-public\avatars\bronze\demon.png
-public\avatars\bronze\goblin_rogue.png
-public\avatars\bronze\minotaur.png
-public\avatars\bronze\orc_brutal.png
-public\avatars\bronze\plague_doctor.png
-public\avatars\bronze\ratman.png
-public\avatars\bronze\shadow_wraith.png
-public\avatars\bronze\skeleton_lich.png
-public\avatars\bronze\stone_golem.png
-public\avatars\ouro\abomination.png
-public\avatars\ouro\crypt_stalker.png
-public\avatars\ouro\dark_paladin.png
-public\avatars\ouro\demon.png
-public\avatars\ouro\goblin_rogue.png
-public\avatars\ouro\minotaur.png
-public\avatars\ouro\orc_brutal.png
-public\avatars\ouro\plague_doctor.png
-public\avatars\ouro\ratman.png
-public\avatars\ouro\shadow_wraith.png
-public\avatars\ouro\skeleton_lich.png
-public\avatars\ouro\stone_golem.png
-public\avatars\platina\abomination.png
-public\avatars\platina\crypt_stalker.png
-public\avatars\platina\dark_paladin.png
-public\avatars\platina\demon.png
-public\avatars\platina\goblin_rogue.png
-public\avatars\platina\minotaur.png
-public\avatars\platina\orc_brutal.png
-public\avatars\platina\plague_doctor.png
-public\avatars\platina\ratman.png
-public\avatars\platina\shadow_wraith.png
-public\avatars\platina\skeleton_lich.png
-public\avatars\platina\stone_golem.png
-public\avatars\prata\abomination.png
-public\avatars\prata\crypt_stalker.png
-public\avatars\prata\dark_paladin.png
-public\avatars\prata\demon.png
-public\avatars\prata\goblin_rogue.png
-public\avatars\prata\minotaur.png
-public\avatars\prata\orc_brutal.png
-public\avatars\prata\plague_doctor.png
-public\avatars\prata\ratman.png
-public\avatars\prata\shadow_wraith.png
-public\avatars\prata\skeleton_lich.png
-public\avatars\prata\stone_golem.png
-src\App.tsx
-src\index.css
-src\main.tsx
+## 2. Versão, Scripts e Dependências (package.json)
+- Versão: 1.6.7 (main: electron/main.js, productName: "Abyss Live", appId: com.arenacast.app)
+- build.extraResources: public/icon.ico -> icon.ico
+- build.publish: GitHub (muriloluck/abyss-live), target NSIS x64
+- Scripts:
+  - dev: vite --port=3000 --host=0.0.0.0
+  - build: vite build
+  - preview: vite preview
+  - clean: rm -rf dist server.js release
+  - lint: tsc --noEmit
+  - electron:dev: electron .
+  - electron:build: vite build && electron-builder --win nsis
+- Dependências principais:
+  - @supabase/supabase-js ^2.120.1
+  - @google/genai ^2.4.0
+  - electron-updater ^6.8.11
+  - loopback-capture ^5.0.0
+  - express ^4.21.2
+  - react / react-dom ^19.0.1
+  - lucide-react ^0.546.0
+  - vite ^8.3.0
+  - tailwindcss ^4.3.3
+- DevDependencies chave:
+  - electron ^45.8.1
+  - electron-builder ^26.18.0
+  - typescript ^7.0.2
 
-=== PUBLIC/AVATARS PNG COUNTS ===
-bronze: 12 PNGs
-ouro: 12 PNGs
-platina: 12 PNGs
-prata: 12 PNGs
+## 3. Electron Main Process (electron/main.js)
+- Nota: o arquivo real é electron/main.js (não electron/main.cjs).
+- Single-instance lock: app.requestSingleInstanceLock() -> app.quit() se não obtiver; evento second-instance restaura/foca mainWindow e processa deep link abysslive://.
+- Deep link: protocolo abysslive:// via setAsDefaultProtocolClient + open-url + dispatchAuthCallback -> IPC auth:callback.
+- Janela principal (createWindow): BrowserWindow 1280x800 (min 960x600), icon via getAppNativeIcon() (nativeImage.createFromPath), preload electron/preload.cjs, contextIsolation: true, nodeIntegration: false, sandbox: true.
+- Tray Windows: variável global tray; getTrayIconPath() usa process.resourcesPath/icon.ico (empacotado) ou ../public/icon.ico (dev) com fs.existsSync() e fallback PNG data URL embutido. Menu: Open / Quit.
+- Captura de vídeo: session.defaultSession.setDisplayMediaRequestHandler usa pendingSourceId e zera imediatamente (pendingSourceId = null) após consumo.
+- Encerramento (before-quit): envia app:before-quit ao renderer, aguarda ipcMain.once('app:quit-ready') (fallback 1000ms), para loopback-capture e chama tray.destroy().
+- Auto-updater (electron-updater): autoDownload = true, autoInstallOnAppQuit = true; eventos update-checking, update-available, update-not-available, update-progress, update-downloaded, update-error e update-status.
+- Handlers IPC registrados:
+  - capture:get-sources
+  - capture:set-pending-source
+  - audio-capture:start (pid) / audio-capture:stop
+  - get-app-version / app:get-version
+  - update:check / update:install
+  - check-for-updates / download-update / install-update
+  - settings:get / settings:set-start-with-windows / settings:set-minimize-to-tray
+  - shell:open-external
+  - listener único: app:quit-ready
 
-=== PACKAGE.JSON ===
-{
-  "name": "react-example",
-  "private": true,
-  "version": "1.5.3",
-  "type": "module",
-  "main": "electron/main.js",
-  "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build",
-    "preview": "vite preview",
-    "clean": "rm -rf dist server.js release",
-    "lint": "tsc --noEmit",
-    "electron:dev": "electron .",
-    "electron:build": "vite build && electron-builder --win nsis"
-  },
-  "dependencies": {
-    "@google/genai": "^2.4.0",
-    "@supabase/supabase-js": "^2.120.1",
-    "@tailwindcss/vite": "^4.3.3",
-    "@vitejs/plugin-react": "^6.1.1",
-    "dotenv": "^17.2.3",
-    "electron-updater": "^6.8.11",
-    "express": "^4.21.2",
-    "loopback-capture": "^5.0.0",
-    "lucide-react": "^0.546.0",
-    "react": "^19.0.1",
-    "react-dom": "^19.0.1",
-    "vite": "^8.3.0"
-  },
-  "devDependencies": {
-    "@types/express": "^4.17.21",
-    "@types/node": "^22.14.0",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "autoprefixer": "^10.4.21",
-    "electron": "^45.8.1",
-    "electron-builder": "^26.18.0",
-    "esbuild": "^0.27.0",
-    "tailwindcss": "^4.3.3",
-    "tsx": "^4.21.0",
-    "typescript": "^7.0.2"
-  },
-  "build": {
-    "appId": "com.arenacast.app",
-    "productName": "Abyss Live",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/**/*"
-    ],
-    "asarUnpack": [
-      "node_modules/loopback-capture/**/*",
-      "node_modules/bindings/**/*",
-      "**/*.node"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": true,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": false,
-      "artifactName": "Abyss-Live-Setup-${version}.${ext}"
-    },
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "muriloluck",
-        "repo": "abyss-live"
-      }
-    ]
-  }
-}
+## 4. Frontend e Lógica Principal (index.html)
+- Telas / Seções UI e IDs chave:
+  - #updateGateOverlay: bloqueio obrigatório de versão no boot.
+  - #authScreen: login Discord OAuth (#discordLoginBtn) + SVG de ondas/sinal.
+  - #lobbyScreen: header Abyss Live ("Transmissão P2P"), #globalXpStrip (avatar Discord + nick + LVL badge + XP X / Y + barra), Character Select (#characterGrid 4x3 + #characterPreviewCard altura fixa 368px com skill/passiva 112px), "Salas disponíveis" com 2 lobbys fixos (#lobby1Btn, #lobby2Btn).
+  - #workspaceScreen:
+    - .sidebar (288px): header SALA P2P, .participants-section (fundo bg-castle.png, background-size: cover, background-position: 49% 28%, overlay escuro 0.64–0.72), #participantList (cards horizontais com retrato full-height + classe abaixo da foto + skill/XP/status à direita), #partyAllBuffsPanel (BUFFS & SINERGIA fixo com skills ativas + badge +X% XP · +X/10s), barra fixa ● Conectado | P2P.
+    - .stage: .stage-topbar (#focusedName sem prefixo "Ao vivo:"), .video-viewport (#mainVideo, #emptyStage), .stage-controls (#volumeCapsule, #streamTelemetry "1080p · XX fps", #profileSelect, #toggleStreamBtn / #switchWindowBtn / #leaveStreamBtn exclusivos mutuamente, PiP, Tela cheia).
+  - #electronPickerModal: abas Jogos / Screen, seleção manual (.picker-card.selected) + botão #confirmPickerBtn ("Iniciar transmissão" / "Trocar transmissão"), barra WASAPI oculta (áudio isolado automático do PID selecionado).
+- Caminhos de Assets usados:
+  - Sprites de classes: ./avatars/bronze/<classId>.png
+  - Ícones de skills: ./skills/<classId>.png (com fallback SVG inline exclusivo por classe em skillSvgMap)
+  - Background: ./bg-castle.png (tela inicial #appBg e sidebar .participants-section::before)
+- Supabase Realtime (sem chaves/tokens):
+  - Canais: PRESENCE_CHANNEL_NAME = 'abyss-lobby-presence' e sala getRoomChannelName(lobbyId) = 'abyss-dungeon-' + resolveLobbyId(lobbyId).
+  - Salas fixas: FIXED_LOBBIES = ['lobby-1', 'lobby-2'] (Lobby 1: abyss-live-lobby1-9x7k, Lobby 2: abyss-live-lobby2-4m2p).
+  - Presence key: String(getMyDungeonUserId()) (sobrescreve sessão da mesma conta).
+  - Deduplicação em renderParticipants(): agrupa por userId mantendo maior joinedAt.
+  - Payload de Presence (buildMyPresencePayload): userId, name, avatarUrl, classId, level, xp, isStreaming, isWatching, joinedAt, streamTitle, streamIcon.
+  - Cleanup: beforeunload / pagehide / app:before-quit chamam untrack() e supabaseClient.removeChannel().
+- WebRTC / STUN (PEER_OPTIONS.config.iceServers):
+  - stun:stun.l.google.com:19302
+  - stun:stun1.l.google.com:19302
+  - stun:stun.cloudflare.com:3478
+- Qualidade padrão: 1080p60 (1920x1080 · 60 fps · 10 Mbps) e 720p60 (1280x720 · 60 fps · 10 Mbps).
+- Lógica de XP e Progressão:
+  - MAX_LEVEL = 30
+  - Fórmula: getXpForNextLevel(level) = Math.round((120 * Math.pow(level + 1, 2)) / 10) * 10
+  - Persistência: localStorage (abyss_xp, abyss_level), normalizado para level <= 30 e barra 0–100%. Em level >= 30 exibe "LVL 30 · MAX".
+  - Tick de 10s (passiveXpTimer): concede XP somente se isStreaming || isWatching (parado = 0 XP / 0/10s).
+  - Regra de Party: apenas membros ativos (isStreaming || isWatching) entram no bônus de party (+5%/aliado ativo a partir de 2) e ativam sinergias.
+  - CLASS_UNLOCK_LEVELS (ordem crescente do grid): plague_doctor (0), goblin_rogue (0), ratman (0), stone_golem (3), orc_brutal (6), abomination (9), shadow_wraith (12), minotaur (15), skeleton_lich (18), crypt_stalker (21), dark_paladin (24), demon (30).
+  - CLASS_XP_PASSIVES (12 efeitos únicos):
+    - plague_doctor — Névoa Tóxica: +5% XP party por classe única ativa.
+    - goblin_rogue — Olho no Butim: +15% XP próprio assistindo.
+    - ratman — Instinto de Bando: +6% XP próprio por aliado ativo.
+    - stone_golem — Muralha de Pedra: +4 XP fixo por tick (antes dos multiplicadores).
+    - orc_brutal — Grito de Guerra: +12% XP party quando transmitindo.
+    - abomination — Mutação Instável: ×1.25 sobre demais passivas percentuais ativas.
+    - shadow_wraith — Presença Espectral: +20% XP próprio assistindo com 1 streamer ativo.
+    - minotaur — Fúria da Arena: +8% XP próprio transmitindo por espectador assistindo.
+    - skeleton_lich — Pacto de Ossos: +2% XP a cada 10 min contínuos ativo (máx. +20%).
+    - crypt_stalker — Emboscada Silenciosa: 3+ ativos -> +12% assistindo / +8% transmitindo.
+    - dark_paladin — Aura Profana: +10% XP party (não empilha).
+    - demon — Pacto Abissal: +25% XP próprio e +15% XP aliados ativos.
+- Fluxo de Captura e Troca de Janela (switchWindowBroadcast):
+  - Captura newVideoStream (com setPendingSource limpo em finally no Electron) + áudio isolado do novo PID antes de encerrar o stream antigo.
+  - Valida newVideoTrack.readyState === 'live'.
+  - Localiza sender via findSenderByKind(pc, kind) (sender.track?.kind ou transceiver.receiver?.track?.kind) e executa replaceTrack (ou pc.addTrack se ausente) em todos os outgoingCalls.
+  - Atualiza state.localStream, state.streamSourceId, preview local (dom.mainVideo.srcObject + play()), encerra oldTracks apenas no final e reenvia sendCurrentPresence() + broadcastDataToPeers().
+  - Log de diagnóstico ativo: console.log('[SWITCH]', { oldSourceId, newSourceId, oldTrackId, newTrackId, replacedPeers }).
+
+## 5. Pendências / Arquivos Duplicados ou Obsoletos
+- public/icon.ico ainda não existe (referenciado em package.json build.extraResources e electron/main.js getTrayIconPath(); atualmente usa fallback PNG embutido).
+- public/skills/ ainda não existe (index.html referencia ./skills/<classId>.png com fallback SVG inline temático).
+- Referência ao main process: arquivo real é electron/main.js (prompts antigos citavam electron/main.cjs).
+- ID interno do Brutal Orc é orc_brutal (não brutal_orc).
+- Arquivos auxiliares/potencialmente obsoletos na raiz: index-backup.html, abyss-debug.txt.
+- Log temporário console.log('[SWITCH]', ...) ainda presente em switchWindowBroadcast().
+- Handlers de update duplicados em electron/main.js: (update:check / update:install) e (check-for-updates / download-update / install-update), além de (get-app-version / app:get-version).
+- Código legado desativado/oculto em index.html (#dungeonBar, #partyAtbBar, #battleBtnRow, #combatLogPanel, #streamXpMini).

@@ -2905,6 +2905,63 @@
       min-width: 36px;
     }
 
+    .crypt-section {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .crypt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      opacity: 0.72;
+    }
+
+    .peer-context-menu {
+      position: fixed;
+      z-index: 9999;
+      min-width: 178px;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      background-color: #18181b;
+      border: 1px solid #2e3434;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .peer-context-menu-item {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 4px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .peer-context-menu-item:hover {
+      background-color: rgba(255, 255, 255, 0.07);
+    }
+
+    .peer-context-menu-item.danger {
+      color: #f87171;
+    }
+
+    .peer-context-menu-item.danger:hover {
+      background-color: rgba(239, 68, 68, 0.14);
+    }
+
+    .peer-context-menu-sep {
+      height: 1px;
+      margin: 3px 4px;
+      background-color: #2e3434;
+    }
+
     .toast {
       position: fixed;
       bottom: 70px;
@@ -3366,7 +3423,7 @@
           <div id="characterGrid" class="character-grid" role="radiogroup" aria-label="Character Select" style="max-width: none; width: 100%; margin: 0;"></div>
           <div id="characterPreviewCard" class="character-preview-card">
             <div class="character-preview-avatar">
-              <img id="characterPreviewImg" src="./avatars/bronze/plague_doctor.png" alt="Plague Doctor" />
+              <img id="characterPreviewImg" src="./avatars/bronze/plague_doctor.png?v=2" alt="Plague Doctor" />
             </div>
             <div class="character-preview-info" style="width: 100%;">
               <div class="character-preview-top" style="justify-content: center;">
@@ -3453,48 +3510,18 @@
           <span id="participantCount" class="mono">0/10</span>
         </div>
         <div id="participantList" class="participant-list"></div>
+        <div id="cryptSection" class="crypt-section hidden">
+          <div class="section-title" style="color: var(--text-muted);">
+            <span>Crypt · AFK</span>
+            <span id="cryptCount" class="mono">0</span>
+          </div>
+          <div id="cryptList" class="crypt-list"></div>
+        </div>
       </div>
 
       <div class="battle-window-wrap" style="display: flex; flex-direction: column; flex-shrink: 0;">
         <div id="myHeroFooter" class="my-hero-footer hidden" style="display: none;"></div>
-
-        <div id="dungeonBar" class="sidebar-dungeon-box hidden" style="display: none;" role="region" aria-label="Dungeon Co-op">
-          <div id="dungeonContent" class="dungeon-info" style="overflow: visible;"></div>
-        </div>
-
-        <div id="partyAtbBar" style="display: none; margin: 0 8px 4px 8px;">
-          <div class="atb-bar-track" style="margin-top: 0; height: 6px;" title="ATB">
-            <div id="partyAtbFill" class="atb-bar-fill-hero" style="width: 0%; background-color: #f59e0b;"></div>
-          </div>
-        </div>
-
         <div id="partyAllBuffsPanel" class="party-all-buffs" role="region" aria-label="Buffs e Sinergia"></div>
-
-        <div id="battleBtnRow" style="display: none; margin: 0 8px 6px 8px; height: 34px; align-items: center;">
-          <button id="externalBattleBtn" type="button" class="btn-primary hidden" style="width: 100%; height: 34px; font-size: 12px;">Iniciar Batalha</button>
-          <div id="viewerReadyStatus" class="hidden" style="width: 100%; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); font-size: 11px; color: #94a3b8; font-weight: 600;">Pronto · Aguardando Host iniciar...</div>
-        </div>
-      </div>
-
-      <div id="combatLogPanel" class="combat-log-panel hidden" style="display: none;">
-        <div id="combatLogList" class="combat-log-list" role="log" aria-live="polite">
-          <span id="combatLogIcon" class="combat-log-icon" data-log-icon aria-hidden="true">⏳</span>
-          <span id="combatLogText" class="combat-log-text">Aguardando eventos da Dungeon...</span>
-        </div>
-      </div>
-
-      <div id="streamXpMini" class="stream-xp-mini hidden" style="display: none;">
-        <div class="xp-meta-row" style="margin-top: 0; margin-bottom: 4px;">
-          <span id="streamXpMiniLevel" class="mono" style="color: #f4f4f5; font-weight: 600;">Lvl 0</span>
-          <span id="streamXpMiniText" class="mono">0 / 100 XP</span>
-          <span id="streamXpMiniGain" class="xp-session-badge hidden">+0 XP</span>
-        </div>
-        <span class="xp-bar-track" style="margin-top: 0;">
-          <span id="streamXpMiniBase" class="xp-bar-fill" style="width: 0%;"></span>
-          <span id="streamXpMiniSession" class="xp-bar-session" style="width: 0%;"></span>
-          <span id="streamXpMiniPending" class="xp-bar-pending" style="width: 0%;"></span>
-        </span>
-        <div id="streamXpMiniCountdown" class="xp-meta-row" style="margin-top: 4px; color: #86efac; font-family: var(--font-mono);"></div>
       </div>
 
       <div class="sidebar-footer">
@@ -3647,6 +3674,8 @@
     </div>
   </div>
 
+  <div id="peerContextMenu" class="peer-context-menu hidden" role="menu" aria-label="Ações do participante"></div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script type="module">
@@ -3713,7 +3742,7 @@
       }
 
       function getAvatarSrc(slug) {
-        return `./avatars/bronze/${getValidAvatar(slug)}.png`;
+        return `./avatars/bronze/${getValidAvatar(slug)}.png?v=2`;
       }
 
       function loadAvatarProgress() {
@@ -5013,6 +5042,7 @@
           xpToNext: xpToNext(levelVal),
           isStreaming: Boolean(state.isStreaming),
           isWatching: Boolean(isWatching),
+          isAfk: Boolean(state.isAfk),
           watchingName: watchingName || null,
           xpStatus: state.isStreaming ? 'streaming' : (isWatching ? 'watching' : 'idle'),
           streamTitle: state.isStreaming ? (cleanStreamTitle(state.streamTitle) || null) : null,
@@ -5410,6 +5440,8 @@
         state.reconnectAttempts = 0;
         state.roomCode = code;
         state.displayName = displayName;
+        state.isAfk = false;
+        state.roomJoinedAt = Date.now();
         updateUrlRoom(code);
 
         dom.lobbyScreen.classList.add('hidden');
@@ -5527,7 +5559,7 @@
           state.hubClients.clear();
           // Ensure self is registered in Hub directory
           hubPeer.on('connection', (conn) => handleHubClientConnection(conn));
-          // Connect self to hub? No need, self is already in state.peers, Hub manages everyone else
+          renderParticipants();
         });
 
         hubPeer.on('error', (err) => {
@@ -5538,6 +5570,7 @@
             try { hubPeer.destroy(); } catch (_) {}
             state.hubPeer = null;
             connectToHub();
+            renderParticipants();
           }
         });
       }
@@ -6433,10 +6466,31 @@
         if (call.peerConnection) {
           const pc = call.peerConnection;
           let disconnectTimer = null;
+          const markPeerDisconnected = () => {
+            if (state.isLeaving || !remotePeerId || remotePeerId === state.myPeerId) return;
+            state.outgoingCalls.delete(remotePeerId);
+            state.remoteStreams.delete(remotePeerId);
+            if (state.peers.has(remotePeerId)) {
+              state.peers.delete(remotePeerId);
+              if (state.focusedPeerId === remotePeerId) focusStream(null);
+              renderParticipants();
+              renderPartyXpPanel();
+              renderStreamSwitcher();
+            }
+          };
+          pc.addEventListener('connectionstatechange', () => {
+            if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+              clearTimeout(disconnectTimer);
+              markPeerDisconnected();
+            }
+          });
           pc.addEventListener('iceconnectionstatechange', () => {
             if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
               clearTimeout(disconnectTimer);
               applyEncodingToPeerConnection(pc, PROFILES[state.profileKey]);
+            } else if (pc.iceConnectionState === 'closed') {
+              clearTimeout(disconnectTimer);
+              markPeerDisconnected();
             } else if (pc.iceConnectionState === 'failed') {
               clearTimeout(disconnectTimer);
               if (state.isStreaming && !state.isLeaving && state.peers.has(remotePeerId)) {
@@ -6748,14 +6802,6 @@
           await applyEncodingToPeerConnection(pc, profile);
         }
 
-        console.log('[SWITCH]', {
-          oldSourceId,
-          newSourceId,
-          oldTrackId,
-          newTrackId: newVideoTrack.id,
-          replacedPeers
-        });
-
         state.localStream = nextStream;
         state.streamSourceId = newSourceId;
         state.localHasAudio = newHasAudio;
@@ -7044,8 +7090,26 @@
           }
         }
         const list = Array.from(dedupedByUid.values()).map((entry) => entry.peer);
+        list.sort((a, b) => {
+          const aMe = a.peerId === state.myPeerId;
+          const bMe = b.peerId === state.myPeerId;
+          const aUid = String(aMe ? getMyDungeonUserId() : (a.userId || a.peerId));
+          const bUid = String(bMe ? getMyDungeonUserId() : (b.userId || b.peerId));
+          const aPres = !aMe ? (presenceByUid.get(aUid) || null) : null;
+          const bPres = !bMe ? (presenceByUid.get(bUid) || null) : null;
+          const aLive = aMe ? Boolean(state.isStreaming) : Boolean((a.isStreaming || aPres?.isStreaming) && state.remoteStreams.has(a.peerId));
+          const bLive = bMe ? Boolean(state.isStreaming) : Boolean((b.isStreaming || bPres?.isStreaming) && state.remoteStreams.has(b.peerId));
+          if (aLive !== bLive) return aLive ? -1 : 1;
+          return 0;
+        });
+
         dom.participantCount.textContent = `${list.length}/${MAX_PARTICIPANTS}`;
         dom.participantList.innerHTML = '';
+        const cryptSectionEl = document.getElementById('cryptSection');
+        const cryptListEl = document.getElementById('cryptList');
+        const cryptCountEl = document.getElementById('cryptCount');
+        if (cryptListEl) cryptListEl.innerHTML = '';
+        let cryptCount = 0;
         const myFooterEl = document.getElementById('myHeroFooter');
         if (myFooterEl) myFooterEl.innerHTML = '';
 
@@ -7198,12 +7262,119 @@
             });
           }
 
-          if (isLive && !isMe) {
+          const isPeerAfk = isMe ? Boolean(state.isAfk) : Boolean(p.isAfk || presMember?.isAfk);
+          if (isPeerAfk) item.classList.add('is-afk');
+          if (!isMe) {
+            item.addEventListener('contextmenu', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              openPeerContextMenu(ev, {
+                peerId: p.peerId,
+                targetId: String(myDungeonId),
+                name: displayNameToShow,
+                isAfk: isPeerAfk
+              });
+            });
+          }
+
+          if (isLive && !isMe && !isPeerAfk) {
             item.addEventListener('click', () => focusStream(p.peerId));
           }
-          dom.participantList.appendChild(item);
+          if (isPeerAfk && cryptListEl) {
+            cryptCount += 1;
+            cryptListEl.appendChild(item);
+          } else {
+            dom.participantList.appendChild(item);
+          }
+        }
+        if (cryptSectionEl) cryptSectionEl.classList.toggle('hidden', cryptCount === 0);
+        if (cryptCountEl) cryptCountEl.textContent = String(cryptCount);
+      }
+
+      const peerContextMenuEl = document.getElementById('peerContextMenu');
+      function closePeerContextMenu() {
+        if (!peerContextMenuEl) return;
+        peerContextMenuEl.classList.add('hidden');
+        peerContextMenuEl.innerHTML = '';
+      }
+
+      function applyLocalPeerAction(targetId, peerId, action) {
+        const targetUid = String(targetId || '');
+        if (action === 'afk' || action === 'revive') {
+          const nextAfk = action === 'afk';
+          for (const [pid, peer] of state.peers.entries()) {
+            if (pid === peerId || String(peer?.userId || '') === targetUid) {
+              peer.isAfk = nextAfk;
+              if (nextAfk) peer.isStreaming = false;
+            }
+          }
+          renderParticipants();
+          renderPartyXpPanel();
+          return;
+        }
+        if (action === 'kick') {
+          for (const [pid, peer] of state.peers.entries()) {
+            if (pid === peerId || String(peer?.userId || '') === targetUid) {
+              const outCall = state.outgoingCalls.get(pid);
+              if (outCall) { try { outCall.close(); } catch (_) {} }
+              state.outgoingCalls.delete(pid);
+              const inCall = state.incomingCalls.get(pid);
+              if (inCall) { try { inCall.close(); } catch (_) {} }
+              state.incomingCalls.delete(pid);
+              state.remoteStreams.delete(pid);
+              state.peers.delete(pid);
+              if (state.focusedPeerId === pid) focusStream(null);
+            }
+          }
+          renderParticipants();
+          renderPartyXpPanel();
+          renderStreamSwitcher();
         }
       }
+
+      function sendPeerAction(targetId, peerId, action) {
+        const ch = activeRoomChannel || presenceChannel;
+        if (ch && typeof ch.send === 'function') {
+          ch.send({
+            type: 'broadcast',
+            event: 'peer-action',
+            payload: { targetId: String(targetId), action }
+          }).catch(() => {});
+        }
+        applyLocalPeerAction(targetId, peerId, action);
+      }
+
+      function openPeerContextMenu(ev, target) {
+        if (!peerContextMenuEl || !target || !target.targetId) return;
+        const afkAction = target.isAfk ? 'revive' : 'afk';
+        const afkLabel = target.isAfk ? 'Revive' : 'Move to Crypt (AFK)';
+        peerContextMenuEl.innerHTML = `
+          <button type="button" class="peer-context-menu-item" data-peer-action="${afkAction}">${afkLabel}</button>
+          <div class="peer-context-menu-sep" role="separator"></div>
+          <button type="button" class="peer-context-menu-item danger" data-peer-action="kick">Disconnect</button>
+        `;
+        peerContextMenuEl.querySelectorAll('[data-peer-action]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const act = btn.getAttribute('data-peer-action');
+            closePeerContextMenu();
+            if (act) sendPeerAction(target.targetId, target.peerId, act);
+          });
+        });
+
+        peerContextMenuEl.classList.remove('hidden');
+        const rect = peerContextMenuEl.getBoundingClientRect();
+        const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+        peerContextMenuEl.style.left = `${Math.min(maxX, Math.max(8, ev.clientX))}px`;
+        peerContextMenuEl.style.top = `${Math.min(maxY, Math.max(8, ev.clientY))}px`;
+      }
+
+      document.addEventListener('click', closePeerContextMenu);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closePeerContextMenu();
+      });
+      document.addEventListener('scroll', closePeerContextMenu, true);
 
       function renderStreamSwitcher() {
         dom.streamSwitcher.innerHTML = '';
@@ -7500,15 +7671,6 @@
           }
 
           if (updateState === 'checking' || updateState === 'downloading') return;
-
-          if (updateState === 'available' && typeof api.downloadUpdate === 'function') {
-            setStatus('downloading', 'Iniciando download...', 'Baixando 0%', true);
-            const res = await api.downloadUpdate();
-            if (res && !res.ok) {
-              setStatus('error', res.error || 'Erro ao baixar atualização', 'Check Update', false);
-            }
-            return;
-          }
 
           if (updateState === 'ready' && typeof api.installUpdate === 'function') {
             await api.installUpdate();
@@ -8472,6 +8634,60 @@
               renderPartyXpPanel();
               if (!isEditingNick) renderParticipants();
             })
+            .on('broadcast', { event: 'peer-action' }, async ({ payload }) => {
+              if (!payload || !payload.targetId || !payload.action) return;
+              const targetUid = String(payload.targetId);
+              const myUid = String(getMyDungeonUserId());
+              if (targetUid === myUid) {
+                if (payload.action === 'afk') {
+                  state.isAfk = true;
+                  if (state.isStreaming) stopBroadcast();
+                  sendCurrentPresence();
+                  renderParticipants();
+                  renderPartyXpPanel();
+                } else if (payload.action === 'revive') {
+                  state.isAfk = false;
+                  sendCurrentPresence();
+                  renderParticipants();
+                  renderPartyXpPanel();
+                } else if (payload.action === 'kick') {
+                  const kickedChannel = activeRoomChannel || presenceChannel;
+                  activeRoomChannel = null;
+                  if (state.isStreaming) stopBroadcast();
+                  if (kickedChannel) {
+                    try { await kickedChannel.untrack(); } catch (_) {}
+                    if (supabaseClient && typeof supabaseClient.removeChannel === 'function') {
+                      try { await supabaseClient.removeChannel(kickedChannel); } catch (_) {}
+                    }
+                  }
+                  leaveRoomCleanup();
+                  updateUrlRoom('');
+                  checkUrlRoomParam();
+                  showToast('Você foi desconectado da sala.', true);
+                }
+              } else {
+                applyLocalPeerAction(targetUid, null, payload.action);
+              }
+            })
+            .on('broadcast', { event: 'member_leave' }, ({ payload }) => {
+              const leftUid = String(payload?.userId || '').trim();
+              if (!leftUid || leftUid === String(getMyDungeonUserId())) return;
+              let removed = false;
+              for (const [peerId, peer] of state.peers.entries()) {
+                if (peerId !== state.myPeerId && String(peer?.userId || '') === leftUid) {
+                  state.peers.delete(peerId);
+                  state.remoteStreams.delete(peerId);
+                  state.outgoingCalls.delete(peerId);
+                  if (state.focusedPeerId === peerId) focusStream(null);
+                  removed = true;
+                }
+              }
+              if (removed) {
+                renderParticipants();
+                renderPartyXpPanel();
+                renderStreamSwitcher();
+              }
+            })
             .on('broadcast', { event: 'admin_kick' }, ({ payload }) => {
               if (!payload || resolveLobbyId(payload.roomId || payload.lobbyId) !== resolvedId) return;
               if (String(payload.targetUserId) !== String(getMyDungeonUserId())) return;
@@ -8521,7 +8737,21 @@
 
       function initLobbyPresence() {
         try {
-          supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+          supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
+            realtime: {
+              heartbeatIntervalMs: 10000,
+              worker: true
+            }
+          });
+          if (supabaseClient.realtime && typeof supabaseClient.realtime.onHeartbeat === 'function') {
+            supabaseClient.realtime.onHeartbeat((status) => {
+              if (status === 'timeout' || status === 'disconnected') {
+                try {
+                  supabaseClient.realtime.connect();
+                } catch (_) {}
+              }
+            });
+          }
           const clientKey = `abyss-${generateShortCode(8).toLowerCase()}`;
           const lobbyPresenceCh = supabaseClient.channel(PRESENCE_CHANNEL_NAME, {
             config: { presence: { key: clientKey } }
@@ -8588,19 +8818,36 @@
           } catch (_) {}
 
           try {
-            activeTrackedLobbyId = null;
-            const ch = presenceChannel;
+            const leavingUid = String(getMyDungeonUserId() || '');
+            const ch = activeRoomChannel || presenceChannel;
             const sb = supabaseClient;
+            activeTrackedLobbyId = null;
+            activeRoomChannel = null;
             presenceChannel = null;
             presenceSubscribed = false;
             if (ch) {
-              try { await ch.untrack(); } catch (_) {}
-              if (sb && typeof sb.removeChannel === 'function') {
-                try { await sb.removeChannel(ch); } catch (_) {}
-              }
-            }
-            if (sb && typeof sb.removeAllChannels === 'function') {
-              try { await sb.removeAllChannels(); } catch (_) {}
+              const leaveTask = (async () => {
+                if (leavingUid && typeof ch.send === 'function') {
+                  try {
+                    await ch.send({
+                      type: 'broadcast',
+                      event: 'member_leave',
+                      payload: { userId: leavingUid }
+                    });
+                  } catch (_) {}
+                }
+                try { await ch.untrack(); } catch (_) {}
+                if (sb && typeof sb.removeChannel === 'function') {
+                  try { await sb.removeChannel(ch); } catch (_) {}
+                }
+                if (sb && typeof sb.removeAllChannels === 'function') {
+                  try { await sb.removeAllChannels(); } catch (_) {}
+                }
+              })();
+              await Promise.race([
+                leaveTask,
+                new Promise((resolve) => setTimeout(resolve, 500))
+              ]);
             }
           } catch (_) {}
         })();
