@@ -3207,6 +3207,15 @@
       background-color: #2e3434;
     }
 
+    body.app-hidden *,
+    body.app-hidden *::before,
+    body.app-hidden *::after {
+      animation-play-state: paused !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      box-shadow: none !important;
+    }
+
     .toast {
       position: fixed;
       bottom: 70px;
@@ -3820,8 +3829,8 @@
         <div class="stage-controls-center">
           <span id="streamTelemetry" class="stage-telemetry" style="font-size: 11px; color: var(--text-secondary); white-space: nowrap;"></span>
           <select id="profileSelect" class="profile-select" aria-label="Perfil de transmissão" style="width: auto; height: 34px; margin-bottom: 0; font-size: 12px; padding: 0 10px;">
-            <option value="1080p60" selected>1080p · 60 fps · 10 Mbps</option>
-            <option value="720p60">720p · 60 fps · 10 Mbps</option>
+            <option value="720p60" selected>720p · 60 fps · 5 Mbps</option>
+            <option value="1080p60">1080p · 60 fps · 10 Mbps</option>
           </select>
 
           <button id="toggleStreamBtn" type="button" class="btn-primary broadcast-btn" style="width: auto; height: 34px; padding: 0 14px; font-size: 12px;">
@@ -4066,7 +4075,7 @@
 
       const PROFILES = {
         '1080p60': { width: 1920, height: 1080, fps: 60, maxBitrate: 10000000, label: '1080p 60fps 10Mbps' },
-        '720p60': { width: 1280, height: 720, fps: 60, maxBitrate: 10000000, label: '720p 60fps 10Mbps' }
+        '720p60': { width: 1280, height: 720, fps: 60, maxBitrate: 5000000, label: '720p 60fps 5Mbps' }
       };
 
       const RANKS_TABLE = [
@@ -4124,7 +4133,7 @@
         isLeaving: false,
         reconnectAttempts: 0,
         reconnectTimer: null,
-        profileKey: '1080p60',
+        profileKey: '720p60',
         isStreaming: false,
         localStream: null,
         localHasAudio: false,
@@ -5765,9 +5774,13 @@
         state.avatarProgress = loadAvatarProgress();
         renderCharacterSelect();
 
-        state.profileKey = '1080p60';
-        dom.profileSelect.value = '1080p60';
-        localStorage.setItem(STORAGE_KEYS.profile, '1080p60');
+        const hasV2Default = localStorage.getItem('abyss_profile_default_v2') === '1';
+        const savedProfile = localStorage.getItem(STORAGE_KEYS.profile);
+        const resolvedProfile = (hasV2Default && savedProfile && PROFILES[savedProfile]) ? savedProfile : '720p60';
+        state.profileKey = resolvedProfile;
+        dom.profileSelect.value = resolvedProfile;
+        localStorage.setItem(STORAGE_KEYS.profile, resolvedProfile);
+        if (!hasV2Default) localStorage.setItem('abyss_profile_default_v2', '1');
 
         const savedVol = localStorage.getItem(STORAGE_KEYS.volume);
         if (savedVol !== null) {
@@ -5865,42 +5878,58 @@
         return applyVideoBitrateToSdp(sdp, bounds.maxKbps, bounds.minKbps);
       }
 
+      function preferH264Codec(pc) {
+        if (!pc || typeof pc.getTransceivers !== 'function') return;
+        if (typeof RTCRtpSender === 'undefined' || typeof RTCRtpSender.getCapabilities !== 'function') return;
+        try {
+          const caps = RTCRtpSender.getCapabilities('video');
+          if (!caps || !Array.isArray(caps.codecs) || !caps.codecs.length) return;
+          const h264 = caps.codecs.filter((c) => String(c.mimeType || '').toLowerCase() === 'video/h264');
+          if (!h264.length) return;
+          const others = caps.codecs.filter((c) => String(c.mimeType || '').toLowerCase() !== 'video/h264');
+          const ordered = h264.concat(others);
+          for (const tr of pc.getTransceivers()) {
+            const kind = tr.sender?.track?.kind || tr.receiver?.track?.kind;
+            if (kind === 'video' && typeof tr.setCodecPreferences === 'function') {
+              try { tr.setCodecPreferences(ordered); } catch (_) {}
+            }
+          }
+        } catch (_) {}
+      }
+
       async function applyEncodingToPeerConnection(pc, profile) {
         if (!pc || typeof pc.getSenders !== 'function' || !profile) return;
+        preferH264Codec(pc);
         const bounds = getBitrateBounds(profile.maxBitrate);
         const senders = pc.getSenders();
         for (const sender of senders) {
           if (sender.track && sender.track.kind === 'video' && typeof sender.getParameters === 'function') {
+            if ('contentHint' in sender.track) sender.track.contentHint = 'motion';
+            const srcSettings = typeof sender.track.getSettings === 'function' ? sender.track.getSettings() : null;
+            const srcHeight = Number(srcSettings?.height) || 0;
+            const downScale = (profile.height <= 720 && srcHeight > 720)
+              ? Math.max(1.0, Number((srcHeight / profile.height).toFixed(2)))
+              : 1.0;
             try {
               const params = sender.getParameters();
               if (!params.encodings || params.encodings.length === 0) {
                 params.encodings = [{}];
               }
-              params.degradationPreference = 'maintain-resolution';
+              params.degradationPreference = 'maintain-framerate';
               params.encodings[0].maxBitrate = bounds.maxBitrate;
-              params.encodings[0].scaleResolutionDownBy = 1.0;
+              params.encodings[0].scaleResolutionDownBy = downScale;
               params.encodings[0].maxFramerate = profile.fps;
               params.encodings[0].priority = 'high';
               params.encodings[0].networkPriority = 'high';
               await sender.setParameters(params);
-              console.log('[STREAM BITRATE]', {
-                maxMbps: bounds.maxBitrate / 1e6,
-                minMbps: bounds.minBitrate / 1e6,
-                degradationPreference: params.degradationPreference
-              });
             } catch (_) {
               try {
                 const fallbackParams = sender.getParameters();
                 if (fallbackParams.encodings && fallbackParams.encodings.length > 0) {
-                  fallbackParams.degradationPreference = 'maintain-resolution';
+                  fallbackParams.degradationPreference = 'maintain-framerate';
                   fallbackParams.encodings[0].maxBitrate = bounds.maxBitrate;
-                  fallbackParams.encodings[0].scaleResolutionDownBy = 1.0;
+                  fallbackParams.encodings[0].scaleResolutionDownBy = downScale;
                   await sender.setParameters(fallbackParams);
-                  console.log('[STREAM BITRATE]', {
-                    maxMbps: bounds.maxBitrate / 1e6,
-                    minMbps: bounds.minBitrate / 1e6,
-                    degradationPreference: fallbackParams.degradationPreference
-                  });
                 }
               } catch (__) {}
             }
@@ -8177,6 +8206,24 @@
 
       window.addEventListener('beforeunload', handleAppExitCleanup);
       window.addEventListener('pagehide', handleAppExitCleanup);
+      document.addEventListener('visibilitychange', () => {
+        const isHidden = Boolean(document.hidden);
+        document.body.classList.toggle('app-hidden', isHidden);
+        const isWatchingOnly = Boolean(
+          !state.isStreaming &&
+          state.focusedPeerId &&
+          state.focusedPeerId !== state.myPeerId &&
+          dom.mainVideo &&
+          !dom.mainVideo.classList.contains('hidden')
+        );
+        if (isWatchingOnly) {
+          if (isHidden) {
+            try { dom.mainVideo.pause(); } catch (_) {}
+          } else {
+            try { dom.mainVideo.play().catch(() => {}); } catch (_) {}
+          }
+        }
+      });
 
       // Auto-Update UI (gerenciado exclusivamente pelo header React em src/App.tsx)
       function initAutoUpdaterUI() {

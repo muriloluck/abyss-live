@@ -233,7 +233,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      backgroundThrottling: true
     }
   });
 
@@ -550,6 +551,11 @@ if (!gotTheLock) {
     event.preventDefault();
     dispatchAuthCallback(url);
   });
+
+  app.commandLine.appendSwitch('ignore-gpu-blocklist');
+  app.commandLine.appendSwitch('enable-gpu-rasterization');
+  app.commandLine.appendSwitch('enable-accelerated-video-decode');
+  app.commandLine.appendSwitch('enable-accelerated-video-encode');
 
   app.whenReady().then(() => {
   loadSettings();
