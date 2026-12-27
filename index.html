@@ -22,9 +22,9 @@
       --bg-video: #09090b;
       --border-subtle: #2a2a30;
       --border-strong: #3a3a44;
-      --text-primary: #f4f4f5;
-      --text-secondary: #a1a1aa;
-      --text-muted: #71717a;
+      --text-primary: #e6e8e8;
+      --text-secondary: #b7bfc2;
+      --text-muted: #8b9599;
       --accent-moss: #3e6b35;
       --accent-moss-hover: #4c8041;
       --accent-moss-soft: rgba(62, 107, 53, 0.22);
@@ -1645,9 +1645,9 @@
 
     .participant-portrait-class {
       width: 100%;
-      font-size: 9px;
+      font-size: 12px;
       font-weight: 600;
-      line-height: 1.15;
+      line-height: 1.25;
       color: var(--text-secondary);
       text-align: center;
       white-space: nowrap;
@@ -1678,8 +1678,8 @@
       align-items: center;
       gap: 5px;
       min-width: 0;
-      font-size: 10.5px;
-      line-height: 1.25;
+      font-size: 13px;
+      line-height: 1.35;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -2755,9 +2755,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 10px;
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--text-moss);
     }
@@ -2773,8 +2773,8 @@
 
     .party-buffs-list li {
       font-family: var(--font-sans);
-      font-size: 12px;
-      line-height: 1.4;
+      font-size: 13px;
+      line-height: 1.45;
       color: #c9e2c3;
       white-space: normal;
       overflow: visible;
@@ -2783,15 +2783,15 @@
     .party-buff-skill-head {
       font-weight: 700;
       color: #c9e2c3;
-      font-size: 12px;
+      font-size: 13.5px;
     }
 
     .party-buff-skill-desc {
       display: block;
-      font-size: 11.5px;
-      line-height: 1.38;
+      font-size: 12.5px;
+      line-height: 1.42;
       color: #b5c4b1;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     .party-buffs-list li.inactive {
@@ -2905,6 +2905,194 @@
       min-width: 36px;
     }
 
+    .friends-sidebar {
+      width: 210px;
+      flex-shrink: 0;
+      height: 100%;
+      background-color: #121617;
+      border-left: 1px solid #2e3434;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: width 160ms ease;
+    }
+
+    .friends-sidebar.collapsed {
+      width: 38px;
+    }
+
+    .friends-sidebar-header {
+      height: 44px;
+      padding: 0 10px;
+      border-bottom: 1px solid #2e3434;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .friends-sidebar-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-moss);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .friends-sidebar.collapsed .friends-sidebar-title,
+    .friends-sidebar.collapsed .friends-sidebar-body {
+      display: none;
+    }
+
+    .friends-toggle-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: 1px solid #2e3434;
+      background-color: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 11px;
+    }
+
+    .friends-toggle-btn:hover {
+      border-color: var(--border-moss);
+      color: var(--text-moss);
+    }
+
+    .friends-sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .friends-group-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding: 0 4px 4px 4px;
+    }
+
+    .friends-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .friend-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      text-align: left;
+    }
+
+    .friend-item.clickable {
+      cursor: pointer;
+    }
+
+    .friend-item.clickable:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      border-color: rgba(143, 179, 132, 0.25);
+    }
+
+    .friend-item.offline {
+      opacity: 0.45;
+      filter: grayscale(0.8);
+    }
+
+    .friend-avatar-wrap {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .friend-avatar-img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: cover;
+      object-position: center top;
+      image-rendering: pixelated;
+      background-color: #090b0c;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: block;
+    }
+
+    .friend-status-dot {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1.5px solid #121617;
+      background-color: #52525b;
+    }
+
+    .friend-status-dot.online,
+    .friend-status-dot.in-room {
+      background-color: #7dff6b;
+    }
+
+    .friend-status-dot.live {
+      background-color: #ef4444;
+    }
+
+    .friend-status-dot.afk {
+      background-color: #eab308;
+    }
+
+    .friend-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .friend-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+
+    .friend-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+
+    .friend-sub.live {
+      color: #f87171;
+      font-weight: 600;
+    }
+
+    .friend-sub.in-room {
+      color: var(--text-moss);
+    }
+
     .crypt-section {
       margin-top: 12px;
       padding-top: 10px;
@@ -2934,11 +3122,12 @@
 
     .peer-context-menu-item {
       width: 100%;
-      padding: 7px 10px;
+      padding: 8px 11px;
       border-radius: 4px;
       text-align: left;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 500;
+      line-height: 1.35;
       color: var(--text-primary);
       background: transparent;
       cursor: pointer;
@@ -3650,6 +3839,23 @@
         </div>
       </footer>
     </section>
+
+    <aside id="friendsSidebar" class="friends-sidebar" aria-label="Membros online e offline">
+      <div class="friends-sidebar-header">
+        <span class="friends-sidebar-title">Membros</span>
+        <button id="friendsSidebarToggle" type="button" class="friends-toggle-btn" title="Recolher ou expandir lista" aria-label="Recolher ou expandir lista">»</button>
+      </div>
+      <div class="friends-sidebar-body">
+        <div>
+          <div id="friendsOnlineTitle" class="friends-group-title">ONLINE — 0</div>
+          <div id="friendsOnlineList" class="friends-list"></div>
+        </div>
+        <div>
+          <div id="friendsOfflineTitle" class="friends-group-title">OFFLINE — 0</div>
+          <div id="friendsOfflineList" class="friends-list"></div>
+        </div>
+      </div>
+    </aside>
   </div>
 
   <div id="electronPickerModal" class="picker-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pickerModalTitle">
@@ -4899,20 +5105,61 @@
 
         const allBuffsEl = document.getElementById('partyAllBuffsPanel');
         if (allBuffsEl) {
+          const roomMembers = typeof getLobbyActiveHeroes === 'function' ? getLobbyActiveHeroes() : [];
+          const myUid = String(getMyDungeonUserId());
+          const nonAfkMembers = roomMembers.filter((m) => {
+            const isSelf = String(m?.userId || '') === myUid;
+            return isSelf ? !state.isAfk : !m?.isAfk;
+          });
+          if (!nonAfkMembers.some((m) => String(m?.userId || '') === myUid) && !state.isAfk) {
+            nonAfkMembers.push({
+              userId: myUid,
+              name: getMyCustomNick(),
+              classId: getValidAvatar(state.avatar, DEFAULT_AVATAR),
+              isStreaming: Boolean(state.isStreaming),
+              isWatching: Boolean(info.isWatching),
+              isAfk: false
+            });
+          }
+
           const listItems = [];
-          if (Array.isArray(info.activeClassBuffs) && info.activeClassBuffs.length > 0) {
-            for (const cb of info.activeClassBuffs) {
-              const head = `${cb.name} (${cb.ownerName || 'Aliado'}): ${cb.valueText || `+${Math.round((cb.bonus || 0) * 100)}%`}`;
+          const displayBuffs = Array.isArray(info.activeClassBuffs) && info.activeClassBuffs.length > 0
+            ? info.activeClassBuffs
+            : [];
+
+          let shownSkillsCount = 0;
+          if (displayBuffs.length > 0) {
+            for (const cb of displayBuffs) {
+              const head = `✦ ${cb.name} (${cb.ownerName || 'Aliado'}): ${cb.valueText || `+${Math.round((cb.bonus || 0) * 100)}%`}`;
               const desc = cb.desc || '';
               listItems.push(
                 `<li><span class="party-buff-skill-head">${escapeHtml(head)}</span>${desc ? `<span class="party-buff-skill-desc">${escapeHtml(desc)}</span>` : ''}</li>`
               );
+              shownSkillsCount += 1;
             }
           } else {
+            const seenClasses = new Set();
+            for (const m of nonAfkMembers) {
+              const cid = getValidAvatar(m && m.classId, null);
+              const p = cid ? CLASS_XP_PASSIVES[cid] : null;
+              if (!p || seenClasses.has(cid)) continue;
+              seenClasses.add(cid);
+              const ownerName = String(m.userId || '') === myUid ? getMyCustomNick() : (m.name || AVATAR_LABELS[cid] || cid);
+              const valueLabel = p.flatXp ? `+${p.flatXp} XP` : (p.multiplier ? `×${p.multiplier}` : `+${Math.round((p.bonus || 0) * 100)}%`);
+              const head = `✦ ${p.name} (${ownerName}): ${valueLabel}`;
+              listItems.push(
+                `<li class="inactive"><span class="party-buff-skill-head" style="color: var(--text-secondary);">${escapeHtml(head)}</span>${p.desc ? `<span class="party-buff-skill-desc">${escapeHtml(p.desc)}</span>` : ''}</li>`
+              );
+              shownSkillsCount += 1;
+            }
+          }
+
+          if (shownSkillsCount === 0) {
             listItems.push(`<li class="inactive">Nenhuma skill ativa no momento</li>`);
           }
 
           const skillBonusPct = Math.round((info.classPartyBonus || 0) * 100);
+          const totalPctDisplay = Math.round((info.totalMult || 0) * 100);
           const breakdownParts = [];
           if (info.flatBonus > 0) breakdownParts.push(`Base ${info.base}+${info.flatBonus}`);
           else breakdownParts.push(`Base ${info.base}`);
@@ -4926,7 +5173,7 @@
           allBuffsEl.innerHTML = `
             <div class="party-all-buffs-title">
               <span>Buffs &amp; Sinergia</span>
-              <span class="combat-turn-pill mono" title="${escapeHtml(breakdownTitle)}" style="background: var(--accent-moss-soft); border-color: var(--border-moss); color: #c9e2c3; font-size: 13px; font-weight: 700; padding: 3px 9px;">+${skillBonusPct}% XP · ${gainLabel}</span>
+              <span class="combat-turn-pill mono" title="${escapeHtml(breakdownTitle)}" style="background: var(--accent-moss-soft); border-color: var(--border-moss); color: #c9e2c3; font-size: 13px; font-weight: 700; padding: 3px 9px;">+${totalPctDisplay}% XP · ${gainLabel}</span>
             </div>
             <ul class="party-buffs-list">${listItems.join('')}</ul>
           `;
@@ -5059,8 +5306,187 @@
         } catch (_) {}
       }
 
+      let globalOnlineChannel = null;
+      let globalOnlineSubscribed = false;
+
+      function buildGlobalPresencePayload() {
+        const myUid = String(getMyDungeonUserId() || '');
+        const myRoom = activeTrackedLobbyId || state.roomCode || null;
+        let status = 'idle';
+        if (state.isAfk) status = 'afk';
+        else if (state.isStreaming) status = 'live';
+        else if (myRoom) status = 'in_room';
+        return {
+          peerId: state.myPeerId || myUid,
+          userId: myUid,
+          name: getMyCustomNick(),
+          classId: getValidAvatar(state.avatar, DEFAULT_AVATAR),
+          level: Number.isFinite(Number(state.level)) ? Math.max(0, Math.floor(Number(state.level))) : 0,
+          status,
+          roomId: myRoom
+        };
+      }
+
+      function syncGlobalPresence() {
+        try {
+          if (!globalOnlineChannel || !globalOnlineSubscribed) return;
+          if (!state.session) return;
+          Promise.resolve(globalOnlineChannel.track(buildGlobalPresencePayload())).catch(() => {});
+        } catch (_) {}
+      }
+
+      const KNOWN_PEERS_KEY = 'abyss_known_peers';
+
+      function loadKnownPeers() {
+        try {
+          const raw = localStorage.getItem(KNOWN_PEERS_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveKnownPeers(mapObj) {
+        try {
+          localStorage.setItem(KNOWN_PEERS_KEY, JSON.stringify(mapObj));
+        } catch (_) {}
+      }
+
+      function renderGlobalOnlineList() {
+        const onlineTitleEl = document.getElementById('friendsOnlineTitle');
+        const offlineTitleEl = document.getElementById('friendsOfflineTitle');
+        const onlineListEl = document.getElementById('friendsOnlineList');
+        const offlineListEl = document.getElementById('friendsOfflineList');
+
+        const knownPeers = loadKnownPeers();
+        const onlineByKey = new Map();
+        try {
+          if (globalOnlineChannel) {
+            const stateMap = globalOnlineChannel.presenceState();
+            for (const [key, entries] of Object.entries(stateMap)) {
+              if (!Array.isArray(entries) || entries.length === 0) continue;
+              const latest = entries[entries.length - 1];
+              if (!latest) continue;
+              const name = String(latest.name || '').trim();
+              const id = String(latest.userId || key || '').trim();
+              if (!id && !name) continue;
+              const dictKey = id || name.toLowerCase();
+              const classId = getValidAvatar(latest.classId, DEFAULT_AVATAR);
+              onlineByKey.set(dictKey, {
+                id: dictKey,
+                userId: id,
+                name: name || 'Jogador',
+                classId,
+                status: latest.status || 'idle',
+                roomId: latest.roomId || null
+              });
+              knownPeers[dictKey] = {
+                id: dictKey,
+                name: name || 'Jogador',
+                classId,
+                lastSeen: Date.now()
+              };
+            }
+          }
+        } catch (_) {}
+
+        saveKnownPeers(knownPeers);
+
+        const onlineMembers = Array.from(onlineByKey.values());
+        const offlineMembers = Object.values(knownPeers)
+          .filter((p) => p && p.id && p.name && !onlineByKey.has(String(p.id)))
+          .sort((a, b) => (Number(b.lastSeen) || 0) - (Number(a.lastSeen) || 0));
+
+        if (onlineTitleEl) onlineTitleEl.textContent = `ONLINE — ${onlineMembers.length}`;
+        if (offlineTitleEl) offlineTitleEl.textContent = `OFFLINE — ${offlineMembers.length}`;
+
+        const myUid = String(getMyDungeonUserId() || '');
+        const myRoom = activeTrackedLobbyId || state.roomCode || null;
+
+        if (onlineListEl) {
+          onlineListEl.innerHTML = '';
+          for (const m of onlineMembers) {
+            const isMe = m.userId && m.userId === myUid;
+            const roomId = m.roomId || null;
+            const roomLabel = roomId ? formatRoomLabel(roomId) : '';
+            let dotClass = 'online';
+            let subText = 'Online';
+            let subClass = '';
+            if (m.status === 'afk') {
+              dotClass = 'afk';
+              subText = 'AFK';
+            } else if (m.status === 'live') {
+              dotClass = 'live';
+              subText = roomLabel ? `AO VIVO · ${roomLabel}` : 'AO VIVO';
+              subClass = ' live';
+            } else if (roomId) {
+              dotClass = 'in-room';
+              subText = roomLabel;
+              subClass = ' in-room';
+            }
+            const canJoin = Boolean(!isMe && roomId && roomId !== myRoom);
+            const row = document.createElement(canJoin ? 'button' : 'div');
+            if (canJoin) row.type = 'button';
+            row.className = `friend-item${canJoin ? ' clickable' : ''}`;
+            row.title = canJoin ? `Clique para entrar em ${roomLabel}` : m.name;
+            row.innerHTML = `
+              <span class="friend-avatar-wrap">
+                <img class="friend-avatar-img" src="${getAvatarSrc(m.classId)}" alt="${escapeHtml(m.name)}" />
+                <span class="friend-status-dot ${dotClass}" aria-hidden="true"></span>
+              </span>
+              <span class="friend-info">
+                <span class="friend-name" style="display: block;">${escapeHtml(m.name)}</span>
+                <span class="friend-sub${subClass}" style="display: block;">${escapeHtml(subText)}</span>
+              </span>
+            `;
+            if (canJoin) {
+              row.addEventListener('click', () => {
+                if (state.roomCode) leaveRoomCleanup();
+                enterRoom(roomId);
+              });
+            }
+            onlineListEl.appendChild(row);
+          }
+        }
+
+        if (offlineListEl) {
+          offlineListEl.innerHTML = '';
+          for (const m of offlineMembers) {
+            const cid = getValidAvatar(m.classId, DEFAULT_AVATAR);
+            const row = document.createElement('div');
+            row.className = 'friend-item offline';
+            row.title = m.name;
+            row.innerHTML = `
+              <span class="friend-avatar-wrap">
+                <img class="friend-avatar-img" src="${getAvatarSrc(cid)}" alt="${escapeHtml(m.name)}" />
+                <span class="friend-status-dot" aria-hidden="true"></span>
+              </span>
+              <span class="friend-info">
+                <span class="friend-name" style="display: block;">${escapeHtml(m.name)}</span>
+                <span class="friend-sub" style="display: block;">Offline</span>
+              </span>
+            `;
+            offlineListEl.appendChild(row);
+          }
+        }
+      }
+
+      function setupSidebarViewTabs() {
+        const aside = document.getElementById('friendsSidebar');
+        const toggleBtn = document.getElementById('friendsSidebarToggle');
+        if (!aside || !toggleBtn) return;
+        toggleBtn.addEventListener('click', () => {
+          const collapsed = aside.classList.toggle('collapsed');
+          toggleBtn.textContent = collapsed ? '«' : '»';
+        });
+      }
+      setupSidebarViewTabs();
+
       function sendCurrentPresence() {
         syncMyPresence();
+        syncGlobalPresence();
       }
 
       function getPresenceMemberMap() {
@@ -7181,22 +7607,18 @@
               <span class="participant-portrait-full">
                 ${avatarHtml}
               </span>
-              <span class="participant-portrait-class" title="${escapeHtml(classLabel || 'Aventureiro')}">${escapeHtml(classLabel || 'Aventureiro')}</span>
             </span>
             <span class="participant-body-col">
-              <span class="nick-row" style="display: flex; align-items: center; gap: 5px; min-width: 0;">
+              <span class="nick-row" style="display: flex; align-items: center; gap: 8px; min-width: 0;">
                 ${discordAvatarHtml}
-                <span class="participant-name" style="min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayNameToShow)}</span>
+                <span class="participant-name" style="min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayNameToShow)}</span>
               </span>
-              <span class="participant-meta-line" title="${escapeHtml(classPassive ? classPassive.name : '')}">
-                ${classPassive ? `<span class="participant-meta-skill">✦ ${escapeHtml(classPassive.name)}</span>` : '&nbsp;'}
-              </span>
-              <span class="xp-bar-track" style="height: 5px; margin: 1px 0 0 0;" title="${isMaxLvl ? `LVL ${MAX_LEVEL} · MAX` : `XP ${xpVal} / ${xpReq}`}">
+              <span class="xp-bar-track" style="height: 5px; margin: 2px 0 0 0;" title="${isMaxLvl ? `LVL ${MAX_LEVEL} · MAX` : `XP ${xpVal} / ${xpReq}`}">
                 <span style="display: block; height: 100%; width: ${xpPct.toFixed(1)}%; background: linear-gradient(90deg, var(--accent-moss), var(--text-moss)); transition: width 0.35s ease;"></span>
               </span>
               <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                <span class="mono" style="color: var(--text-primary); font-weight: 700; font-size: 10px; white-space: nowrap;">${isMaxLvl ? `LVL ${MAX_LEVEL} · MAX` : `Lvl ${levelVal}`}</span>
-                <span class="mono" style="color: var(--text-moss); font-weight: 600; font-size: 10px; white-space: nowrap;">${isMaxLvl ? 'MAX' : `XP ${xpVal} / ${xpReq}`}</span>
+                <span class="mono" style="color: var(--text-primary); font-weight: 700; font-size: 12px; white-space: nowrap;">${isMaxLvl ? `LVL ${MAX_LEVEL} · MAX` : `Lvl ${levelVal}`}</span>
+                <span class="mono" style="color: var(--text-moss); font-weight: 600; font-size: 12px; white-space: nowrap;">${isMaxLvl ? 'MAX' : `XP ${xpVal} / ${xpReq}`}</span>
               </span>
               <span class="participant-row-bottom">
                 <span style="display: inline-flex; align-items: center; min-width: 0; flex-shrink: 0;">${statusBadgeHtml}</span>
@@ -7289,6 +7711,7 @@
         }
         if (cryptSectionEl) cryptSectionEl.classList.toggle('hidden', cryptCount === 0);
         if (cryptCountEl) cryptCountEl.textContent = String(cryptCount);
+        renderPartyXpPanel();
       }
 
       const peerContextMenuEl = document.getElementById('peerContextMenu');
@@ -8774,6 +9197,22 @@
                 }
               } catch (_) {}
             });
+
+          const globalKey = String(getMyDungeonUserId() || clientKey);
+          globalOnlineChannel = supabaseClient.channel('abyss:online', {
+            config: { presence: { key: globalKey } }
+          });
+          globalOnlineChannel
+            .on('presence', { event: 'sync' }, renderGlobalOnlineList)
+            .on('presence', { event: 'join' }, renderGlobalOnlineList)
+            .on('presence', { event: 'leave' }, renderGlobalOnlineList)
+            .subscribe((status) => {
+              globalOnlineSubscribed = status === 'SUBSCRIBED';
+              if (globalOnlineSubscribed) {
+                syncGlobalPresence();
+                renderGlobalOnlineList();
+              }
+            });
         } catch (_) {}
       }
 
@@ -8820,14 +9259,17 @@
           try {
             const leavingUid = String(getMyDungeonUserId() || '');
             const ch = activeRoomChannel || presenceChannel;
+            const gch = globalOnlineChannel;
             const sb = supabaseClient;
             activeTrackedLobbyId = null;
             activeRoomChannel = null;
             presenceChannel = null;
             presenceSubscribed = false;
-            if (ch) {
+            globalOnlineChannel = null;
+            globalOnlineSubscribed = false;
+            if (ch || gch) {
               const leaveTask = (async () => {
-                if (leavingUid && typeof ch.send === 'function') {
+                if (ch && leavingUid && typeof ch.send === 'function') {
                   try {
                     await ch.send({
                       type: 'broadcast',
@@ -8836,9 +9278,17 @@
                     });
                   } catch (_) {}
                 }
-                try { await ch.untrack(); } catch (_) {}
-                if (sb && typeof sb.removeChannel === 'function') {
-                  try { await sb.removeChannel(ch); } catch (_) {}
+                if (ch) {
+                  try { await ch.untrack(); } catch (_) {}
+                  if (sb && typeof sb.removeChannel === 'function') {
+                    try { await sb.removeChannel(ch); } catch (_) {}
+                  }
+                }
+                if (gch) {
+                  try { await gch.untrack(); } catch (_) {}
+                  if (sb && typeof sb.removeChannel === 'function') {
+                    try { await sb.removeChannel(gch); } catch (_) {}
+                  }
                 }
                 if (sb && typeof sb.removeAllChannels === 'function') {
                   try { await sb.removeAllChannels(); } catch (_) {}
