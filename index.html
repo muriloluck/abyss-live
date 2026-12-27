@@ -2742,20 +2742,24 @@
     }
 
     .party-all-buffs {
+      box-sizing: border-box;
+      min-width: 0;
       padding: 8px 10px;
       border-top: 1px solid var(--border-subtle);
       background-color: rgba(15, 18, 17, 0.96);
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       max-height: 190px;
       overflow-y: auto;
+      overflow-x: hidden;
     }
 
     .party-all-buffs-title {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.04em;
@@ -2769,34 +2773,72 @@
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
+      min-width: 0;
     }
 
     .party-buffs-list li {
       font-family: var(--font-sans);
       font-size: 13px;
-      line-height: 1.45;
+      line-height: 1.35;
       color: #c9e2c3;
-      white-space: normal;
-      overflow: visible;
+      min-width: 0;
+    }
+
+    .party-buffs-list li + li {
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
     }
 
     .party-buff-skill-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
       font-weight: 700;
       color: #c9e2c3;
-      font-size: 13.5px;
+      font-size: 13px;
+    }
+
+    .party-buff-skill-left {
+      min-width: 0;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .party-buff-skill-val {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-moss);
+      font-size: 12.5px;
+      font-weight: 700;
     }
 
     .party-buff-skill-desc {
       display: block;
-      font-size: 12.5px;
-      line-height: 1.42;
-      color: #b5c4b1;
-      margin-top: 2px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #9fad9b;
+      margin-top: 3px;
+      overflow-wrap: break-word;
     }
 
     .party-buffs-list li.inactive {
       color: #7a867c;
+    }
+
+    .party-buffs-list li.inactive .party-buff-skill-head {
+      color: var(--text-secondary);
+    }
+
+    .party-buffs-list li.inactive .party-buff-skill-val {
+      color: var(--text-muted);
     }
 
     .buffs-toggle-btn {
@@ -5126,10 +5168,11 @@
           let shownSkillsCount = 0;
           if (displayBuffs.length > 0) {
             for (const cb of displayBuffs) {
-              const head = `✦ ${cb.name} (${cb.ownerName || 'Aliado'}): ${cb.valueText || `+${Math.round((cb.bonus || 0) * 100)}%`}`;
+              const leftText = `✦ ${cb.name} (${cb.ownerName || 'Aliado'})`;
+              const valText = cb.valueText || `+${Math.round((cb.bonus || 0) * 100)}%`;
               const desc = cb.desc || '';
               listItems.push(
-                `<li><span class="party-buff-skill-head">${escapeHtml(head)}</span>${desc ? `<span class="party-buff-skill-desc">${escapeHtml(desc)}</span>` : ''}</li>`
+                `<li><span class="party-buff-skill-head"><span class="party-buff-skill-left" title="${escapeHtml(leftText)}">${escapeHtml(leftText)}</span><span class="party-buff-skill-val">${escapeHtml(valText)}</span></span>${desc ? `<span class="party-buff-skill-desc">${escapeHtml(desc)}</span>` : ''}</li>`
               );
               shownSkillsCount += 1;
             }
@@ -5142,9 +5185,9 @@
               seenClasses.add(cid);
               const ownerName = String(m.userId || '') === myUid ? getMyCustomNick() : (m.name || AVATAR_LABELS[cid] || cid);
               const valueLabel = p.flatXp ? `+${p.flatXp} XP` : (p.multiplier ? `×${p.multiplier}` : `+${Math.round((p.bonus || 0) * 100)}%`);
-              const head = `✦ ${p.name} (${ownerName}): ${valueLabel}`;
+              const leftText = `✦ ${p.name} (${ownerName})`;
               listItems.push(
-                `<li class="inactive"><span class="party-buff-skill-head" style="color: var(--text-secondary);">${escapeHtml(head)}</span>${p.desc ? `<span class="party-buff-skill-desc">${escapeHtml(p.desc)}</span>` : ''}</li>`
+                `<li class="inactive"><span class="party-buff-skill-head"><span class="party-buff-skill-left" title="${escapeHtml(leftText)}">${escapeHtml(leftText)}</span><span class="party-buff-skill-val">${escapeHtml(valueLabel)}</span></span>${p.desc ? `<span class="party-buff-skill-desc">${escapeHtml(p.desc)}</span>` : ''}</li>`
               );
               shownSkillsCount += 1;
             }
@@ -5361,38 +5404,55 @@
 
         const knownPeers = loadKnownPeers();
         const onlineByKey = new Map();
+        const mergePresenceMap = (stateMap, fallbackRoomId = null) => {
+          if (!stateMap || typeof stateMap !== 'object') return;
+          for (const [key, entries] of Object.entries(stateMap)) {
+            if (!Array.isArray(entries) || entries.length === 0) continue;
+            const latest = entries[entries.length - 1];
+            if (!latest) continue;
+            const name = String(latest.name || '').trim();
+            const id = String(latest.userId || key || '').trim();
+            if (!id && !name) continue;
+            const dictKey = id || name.toLowerCase();
+            const classId = getValidAvatar(latest.classId || latest.avatar, DEFAULT_AVATAR);
+            const rawAvatarUrl = (typeof latest.avatarUrl === 'string' && /^https:\/\//i.test(latest.avatarUrl)) ? latest.avatarUrl : null;
+            const prevOnline = onlineByKey.get(dictKey) || null;
+            const prevKnown = knownPeers[dictKey] || null;
+            const avatarUrl = rawAvatarUrl
+              || (prevOnline && prevOnline.avatarUrl)
+              || (prevKnown && typeof prevKnown.avatarUrl === 'string' && /^https:\/\//i.test(prevKnown.avatarUrl) ? prevKnown.avatarUrl : null);
+            const resolvedRoomId = latest.roomId || latest.lobbyId || fallbackRoomId || (prevOnline && prevOnline.roomId) || null;
+            let resolvedStatus = latest.status || (prevOnline && prevOnline.status) || 'idle';
+            if (latest.isAfk) resolvedStatus = 'afk';
+            else if (latest.isStreaming) resolvedStatus = 'live';
+            else if (resolvedRoomId && resolvedStatus === 'idle') resolvedStatus = 'in_room';
+            onlineByKey.set(dictKey, {
+              id: dictKey,
+              userId: id,
+              name: name || (prevOnline && prevOnline.name) || 'Jogador',
+              avatarUrl,
+              classId,
+              status: resolvedStatus,
+              roomId: resolvedRoomId
+            });
+            knownPeers[dictKey] = {
+              id: dictKey,
+              name: name || (prevKnown && prevKnown.name) || 'Jogador',
+              avatarUrl,
+              classId,
+              lastSeen: Date.now()
+            };
+          }
+        };
+
         try {
-          if (globalOnlineChannel) {
-            const stateMap = globalOnlineChannel.presenceState();
-            for (const [key, entries] of Object.entries(stateMap)) {
-              if (!Array.isArray(entries) || entries.length === 0) continue;
-              const latest = entries[entries.length - 1];
-              if (!latest) continue;
-              const name = String(latest.name || '').trim();
-              const id = String(latest.userId || key || '').trim();
-              if (!id && !name) continue;
-              const dictKey = id || name.toLowerCase();
-              const classId = getValidAvatar(latest.classId, DEFAULT_AVATAR);
-              const rawAvatarUrl = (typeof latest.avatarUrl === 'string' && /^https:\/\//i.test(latest.avatarUrl)) ? latest.avatarUrl : null;
-              const prevKnown = knownPeers[dictKey] || null;
-              const avatarUrl = rawAvatarUrl || (prevKnown && typeof prevKnown.avatarUrl === 'string' && /^https:\/\//i.test(prevKnown.avatarUrl) ? prevKnown.avatarUrl : null);
-              onlineByKey.set(dictKey, {
-                id: dictKey,
-                userId: id,
-                name: name || 'Jogador',
-                avatarUrl,
-                classId,
-                status: latest.status || 'idle',
-                roomId: latest.roomId || null
-              });
-              knownPeers[dictKey] = {
-                id: dictKey,
-                name: name || 'Jogador',
-                avatarUrl,
-                classId,
-                lastSeen: Date.now()
-              };
-            }
+          if (globalOnlineChannel && typeof globalOnlineChannel.presenceState === 'function') {
+            mergePresenceMap(globalOnlineChannel.presenceState(), null);
+          }
+        } catch (_) {}
+        try {
+          if (activeRoomChannel && typeof activeRoomChannel.presenceState === 'function') {
+            mergePresenceMap(activeRoomChannel.presenceState(), activeTrackedLobbyId || state.roomCode || null);
           }
         } catch (_) {}
 
@@ -5427,7 +5487,7 @@
               subClass = ' live';
             } else if (roomId) {
               dotClass = 'in-room';
-              subText = roomLabel;
+              subText = isMe ? 'Na sala' : (roomLabel || 'Na sala');
               subClass = ' in-room';
             }
             const canJoin = Boolean(!isMe && roomId && roomId !== myRoom);
@@ -9131,29 +9191,37 @@
 
           const handleRoomPresenceDiff = () => {
             const myUid = String(getMyDungeonUserId() || '');
-            const presentIds = collectPresentUserIds();
+            const nextUserIds = collectPresentUserIds();
             if (!roomInitialSyncDone) {
-              roomSyncedPeerIds = new Set(presentIds);
+              roomSyncedPeerIds = new Set(nextUserIds);
               roomInitialSyncDone = true;
-            } else {
-              for (const uid of presentIds) {
-                if (uid !== myUid && !roomSyncedPeerIds.has(uid)) {
-                  roomSyncedPeerIds.add(uid);
+              return;
+            }
+            const knownPeerUids = new Set(
+              Array.from(state.peers.values()).map((p) => String(p?.userId || '')).filter(Boolean)
+            );
+            for (const uid of nextUserIds) {
+              if (uid !== myUid && !roomSyncedPeerIds.has(uid)) {
+                roomSyncedPeerIds.add(uid);
+                if (!knownPeerUids.has(uid)) {
                   playSfx('on');
                 }
               }
-              clearTimeout(roomLeaveDebounceTimer);
-              roomLeaveDebounceTimer = setTimeout(() => {
-                if (ch !== activeRoomChannel) return;
-                const confirmedIds = collectPresentUserIds();
-                for (const uid of Array.from(roomSyncedPeerIds)) {
-                  if (uid !== myUid && !confirmedIds.has(uid)) {
-                    roomSyncedPeerIds.delete(uid);
-                    playSfx('off');
-                  }
-                }
-              }, 800);
             }
+            clearTimeout(roomLeaveDebounceTimer);
+            roomLeaveDebounceTimer = setTimeout(() => {
+              if (ch !== activeRoomChannel) return;
+              const confirmedIds = collectPresentUserIds();
+              const stillInPeers = new Set(
+                Array.from(state.peers.values()).map((p) => String(p?.userId || '')).filter(Boolean)
+              );
+              for (const uid of Array.from(roomSyncedPeerIds)) {
+                if (uid !== myUid && !confirmedIds.has(uid) && !stillInPeers.has(uid)) {
+                  roomSyncedPeerIds.delete(uid);
+                  playSfx('off');
+                }
+              }
+            }, 1200);
           };
 
           ch
@@ -9162,16 +9230,19 @@
               updateLobbyPresenceBadges();
               logLobbySync(channelName);
               renderPartyXpPanel();
+              renderGlobalOnlineList();
               if (!isEditingNick) renderParticipants();
             })
             .on('presence', { event: 'join' }, () => {
               updateLobbyPresenceBadges();
               renderPartyXpPanel();
+              renderGlobalOnlineList();
               if (!isEditingNick) renderParticipants();
             })
             .on('presence', { event: 'leave' }, () => {
               updateLobbyPresenceBadges();
               renderPartyXpPanel();
+              renderGlobalOnlineList();
               if (!isEditingNick) renderParticipants();
             })
             .on('broadcast', { event: 'peer-action' }, async ({ payload }) => {
