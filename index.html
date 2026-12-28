@@ -6065,7 +6065,8 @@
             throw new Error(`HTTP ${tokenRes.status}`);
           }
           const { token, url } = await tokenRes.json();
-          if (!token || !url) {
+          const livekitServerUrl = url || 'wss://live.abyss-exe.com.br';
+          if (!token || !livekitServerUrl) {
             throw new Error('Token ou URL do LiveKit inválidos.');
           }
 
@@ -6201,7 +6202,7 @@
             }
           });
 
-          await room.connect(url, token);
+          await room.connect(livekitServerUrl, token);
           state.isJoining = false;
           setConnectionStatus('online', 'Conectado');
           if (dom.roleTag) dom.roleTag.textContent = 'LIVEKIT';
@@ -6312,6 +6313,7 @@
       }
 
       function initMyPeer() {
+        return;
         if (state.myPeer && !state.myPeer.destroyed) {
           try { state.myPeer.destroy(); } catch (_) {}
         }
@@ -6365,6 +6367,7 @@
       }
 
       function tryClaimOrJoinHub() {
+        return;
         const hubId = getHubId(state.roomCode);
         if (state.hubPeer && !state.hubPeer.destroyed) return;
 
