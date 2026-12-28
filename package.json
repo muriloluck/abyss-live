@@ -21,6 +21,8 @@
     "dotenv": "^17.2.3",
     "electron-updater": "^6.8.11",
     "express": "^4.21.2",
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.21.0",
     "loopback-capture": "^5.0.0",
     "lucide-react": "^0.546.0",
     "react": "^19.0.1",

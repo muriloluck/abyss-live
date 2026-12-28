@@ -13,7 +13,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --bg-canvas: #121212;
@@ -3933,6 +3932,7 @@
 
   <script type="module">
     import { createClient } from '@supabase/supabase-js';
+    import { Room, RoomEvent, Track } from 'livekit-client';
 
     (() => {
       'use strict';
@@ -5986,6 +5986,250 @@
         } catch (_) {}
       }
 
+      const LIVEKIT_TOKEN_ENDPOINT = 'https://abyss-live-v110.vercel.app/api/livekit-token';
+      let livekitRoom = null;
+      let livekitPublishedVideoPub = null;
+      let livekitPublishedAudioPub = null;
+
+      async function publishLocalStreamToLiveKit(videoTrack, audioTrack, profile) {
+        if (!livekitRoom || livekitRoom.state !== 'connected') return;
+        const lp = livekitRoom.localParticipant;
+        if (!lp) return;
+
+        if (videoTrack) {
+          if ('contentHint' in videoTrack) videoTrack.contentHint = 'motion';
+          try {
+            livekitPublishedVideoPub = await lp.publishTrack(videoTrack, {
+              source: Track.Source.ScreenShare,
+              videoCodec: 'h264',
+              simulcast: false,
+              degradationPreference: 'maintain-framerate',
+              videoEncoding: {
+                maxBitrate: profile?.maxBitrate || 5000000,
+                maxFramerate: profile?.fps || 60
+              }
+            });
+          } catch (err) {
+            console.error('[LIVEKIT] Erro ao publicar vídeo:', err);
+          }
+        }
+
+        if (audioTrack) {
+          try {
+            livekitPublishedAudioPub = await lp.publishTrack(audioTrack, {
+              source: Track.Source.ScreenShareAudio
+            });
+          } catch (err) {
+            console.error('[LIVEKIT] Erro ao publicar áudio:', err);
+          }
+        }
+      }
+
+      async function unpublishLocalTracksFromLiveKit() {
+        if (!livekitRoom || !livekitRoom.localParticipant) {
+          livekitPublishedVideoPub = null;
+          livekitPublishedAudioPub = null;
+          return;
+        }
+        const lp = livekitRoom.localParticipant;
+        try {
+          if (livekitPublishedVideoPub?.track) {
+            await lp.unpublishTrack(livekitPublishedVideoPub.track, false);
+          }
+        } catch (_) {}
+        try {
+          if (livekitPublishedAudioPub?.track) {
+            await lp.unpublishTrack(livekitPublishedAudioPub.track, false);
+          }
+        } catch (_) {}
+        livekitPublishedVideoPub = null;
+        livekitPublishedAudioPub = null;
+      }
+
+      async function connectLiveKitRoom(roomName) {
+        if (livekitRoom) {
+          try { await livekitRoom.disconnect(); } catch (_) {}
+          livekitRoom = null;
+        }
+        try {
+          const tokenRes = await fetch(LIVEKIT_TOKEN_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              roomName: String(roomName),
+              identity: String(state.myPeerId),
+              name: String(state.displayName || 'Jogador')
+            })
+          });
+          if (!tokenRes.ok) {
+            throw new Error(`HTTP ${tokenRes.status}`);
+          }
+          const { token, url } = await tokenRes.json();
+          if (!token || !url) {
+            throw new Error('Token ou URL do LiveKit inválidos.');
+          }
+
+          const room = new Room({
+            adaptiveStream: false,
+            dynacast: false
+          });
+          livekitRoom = room;
+
+          room.on(RoomEvent.ParticipantConnected, (participant) => {
+            if (!participant || participant.identity === state.myPeerId) return;
+            if (!state.peers.has(participant.identity)) {
+              state.peers.set(participant.identity, {
+                peerId: participant.identity,
+                name: participant.name || 'Jogador',
+                avatar: DEFAULT_AVATAR,
+                level: 0,
+                xp: 0,
+                isStreaming: false,
+                hasAudio: false
+              });
+            }
+            renderParticipants();
+            renderStreamSwitcher();
+          });
+
+          room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+            if (!participant || participant.identity === state.myPeerId) return;
+            const pid = participant.identity;
+            state.remoteStreams.delete(pid);
+            state.peers.delete(pid);
+            if (state.focusedPeerId === pid) focusStream(null);
+            renderParticipants();
+            renderStreamSwitcher();
+            renderEmptyStage();
+          });
+
+          room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
+            if (!participant || participant.identity === state.myPeerId) return;
+            const pid = participant.identity;
+            const existing = state.remoteStreams.get(pid);
+            const stream = existing?.stream || new MediaStream();
+            const mst = track.mediaStreamTrack;
+            if (mst && !stream.getTracks().some((t) => t.id === mst.id)) {
+              stream.addTrack(mst);
+            }
+            const hasVideo = stream.getVideoTracks().length > 0;
+            const hasAudio = stream.getAudioTracks().length > 0;
+            state.remoteStreams.set(pid, { stream, hasAudio });
+
+            const prevPeer = state.peers.get(pid) || {
+              peerId: pid,
+              name: participant.name || 'Jogador',
+              avatar: DEFAULT_AVATAR,
+              level: 0,
+              xp: 0
+            };
+            prevPeer.name = participant.name || prevPeer.name;
+            prevPeer.isStreaming = hasVideo;
+            prevPeer.hasAudio = hasAudio;
+            state.peers.set(pid, prevPeer);
+
+            if (hasVideo && !state.focusedPeerId) {
+              focusStream(pid);
+            } else if (state.focusedPeerId === pid && dom.mainVideo) {
+              dom.mainVideo.srcObject = stream;
+              dom.mainVideo.play().catch(() => {});
+              updatePlayerOverlayAndMeta();
+            }
+            renderParticipants();
+            renderStreamSwitcher();
+            renderEmptyStage();
+          });
+
+          room.on(RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
+            if (!participant || participant.identity === state.myPeerId) return;
+            const pid = participant.identity;
+            const existing = state.remoteStreams.get(pid);
+            if (!existing) return;
+            const mst = track.mediaStreamTrack;
+            if (mst) {
+              existing.stream.getTracks()
+                .filter((t) => t.id === mst.id)
+                .forEach((t) => existing.stream.removeTrack(t));
+            }
+            const hasVideo = existing.stream.getVideoTracks().length > 0;
+            const hasAudio = existing.stream.getAudioTracks().length > 0;
+            if (!hasVideo && !hasAudio) {
+              state.remoteStreams.delete(pid);
+              const peer = state.peers.get(pid);
+              if (peer) {
+                peer.isStreaming = false;
+                peer.hasAudio = false;
+              }
+              if (state.focusedPeerId === pid) focusStream(null);
+            } else {
+              existing.hasAudio = hasAudio;
+              const peer = state.peers.get(pid);
+              if (peer) {
+                peer.isStreaming = hasVideo;
+                peer.hasAudio = hasAudio;
+              }
+            }
+            renderParticipants();
+            renderStreamSwitcher();
+            renderEmptyStage();
+          });
+
+          room.on(RoomEvent.DataReceived, (payloadBytes, participant) => {
+            try {
+              const text = new TextDecoder().decode(payloadBytes);
+              const msg = JSON.parse(text);
+              if (msg && msg.type === 'stream-state' && participant && participant.identity !== state.myPeerId) {
+                const pid = participant.identity;
+                const prev = state.peers.get(pid) || { peerId: pid, name: participant.name || 'Jogador' };
+                prev.name = msg.name || prev.name;
+                prev.avatar = getValidAvatar(msg.avatar || prev.avatar, DEFAULT_AVATAR);
+                prev.isStreaming = Boolean(msg.isStreaming);
+                prev.hasAudio = Boolean(msg.hasAudio);
+                prev.streamTitle = typeof msg.streamTitle === 'string' ? cleanStreamTitle(msg.streamTitle) : (prev.streamTitle || '');
+                prev.streamIcon = msg.streamIcon ? getSafeIcon(msg.streamIcon) : null;
+                state.peers.set(pid, prev);
+                if (state.focusedPeerId === pid) updatePlayerOverlayAndMeta();
+                renderParticipants();
+                renderStreamSwitcher();
+              }
+            } catch (_) {}
+          });
+
+          room.on(RoomEvent.Disconnected, () => {
+            if (!state.isLeaving) {
+              setConnectionStatus('reconnecting', 'Reconectando...');
+            }
+          });
+
+          await room.connect(url, token);
+          state.isJoining = false;
+          setConnectionStatus('online', 'Conectado');
+          if (dom.roleTag) dom.roleTag.textContent = 'LIVEKIT';
+
+          for (const participant of room.remoteParticipants.values()) {
+            if (participant.identity === state.myPeerId) continue;
+            if (!state.peers.has(participant.identity)) {
+              state.peers.set(participant.identity, {
+                peerId: participant.identity,
+                name: participant.name || 'Jogador',
+                avatar: DEFAULT_AVATAR,
+                level: 0,
+                xp: 0,
+                isStreaming: false,
+                hasAudio: false
+              });
+            }
+          }
+          renderParticipants();
+          renderStreamSwitcher();
+        } catch (err) {
+          console.error('[LIVEKIT] Falha ao conectar:', err);
+          state.isJoining = false;
+          setConnectionStatus('error', 'Erro LiveKit');
+          showToast('Não foi possível conectar ao servidor de mídia LiveKit.', true);
+        }
+      }
+
       function enterRoom(targetRoomId) {
         if (!state.session) {
           showAuthScreen('Faça login com o Discord para entrar em um lobby.');
@@ -5995,10 +6239,6 @@
         console.log('[LOBBY] Entrando:', idToJoin);
 
         if (state.isJoining) return;
-        if (typeof window.Peer === 'undefined') {
-          showLobbyError('Biblioteca PeerJS não carregou. Verifique sua conexão com a internet e recarregue a página.');
-          return;
-        }
 
         const isPresetLobby = PRESET_LOBBIES.has(idToJoin);
         const code = isPresetLobby ? idToJoin : sanitizeRoomCode(idToJoin);
@@ -6030,12 +6270,13 @@
         dom.roomCodeHeader.textContent = formatRoomLabel(code);
         setConnectionStatus('reconnecting', 'Conectando...');
 
-        const uid = generateShortCode(6).toLowerCase();
-        state.myPeerId = `arenacast-${code}-${uid}`;
+        const myDungeonUid = String(getMyDungeonUserId() || generateShortCode(6).toLowerCase());
+        state.myPeerId = `abyss-${myDungeonUid}`;
 
         state.peers.clear();
         state.peers.set(state.myPeerId, {
           peerId: state.myPeerId,
+          userId: myDungeonUid,
           name: state.displayName,
           avatar: getValidAvatar(state.avatar),
           level: state.level,
@@ -6049,11 +6290,7 @@
           trackLobbyPresence(code);
         } catch (_) {}
         syncRpgProfile();
-        try {
-          initMyPeer();
-        } catch (_) {
-          state.isJoining = false;
-        }
+        connectLiveKitRoom(code);
       }
 
       function schedulePeerReconnect() {
@@ -6381,6 +6618,12 @@
       }
 
       function broadcastDataToPeers(payload) {
+        if (livekitRoom && livekitRoom.state === 'connected' && livekitRoom.localParticipant) {
+          try {
+            const bytes = new TextEncoder().encode(JSON.stringify(payload));
+            Promise.resolve(livekitRoom.localParticipant.publishData(bytes, { reliable: true })).catch(() => {});
+          } catch (_) {}
+        }
         for (const conn of state.dataConns.values()) {
           if (conn.open) {
             try { conn.send(payload); } catch (_) {}
@@ -7008,12 +7251,8 @@
           streamIcon: state.streamIcon
         });
 
-        // Call all peers currently in the room
-        for (const peerId of state.peers.keys()) {
-          if (peerId !== state.myPeerId) {
-            callPeerWithLocalStream(peerId);
-          }
-        }
+        // Publica vídeo e áudio no LiveKit (substituindo chamadas P2P diretas)
+        await publishLocalStreamToLiveKit(videoTrack, audioTrack, profile);
 
         // Focus own preview if nothing else is focused
         if (!state.focusedPeerId) {
@@ -7181,6 +7420,8 @@
         if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
         state.localHasAudio = false;
         state.localAudioCustomActive = false;
+
+        unpublishLocalTracksFromLiveKit();
 
         for (const call of state.outgoingCalls.values()) {
           try { call.close(); } catch (_) {}
@@ -7381,6 +7622,11 @@
             try { pc.addTrack(newAudioTrack, nextStream); } catch (_) {}
           }
           await applyEncodingToPeerConnection(pc, profile);
+        }
+
+        if (livekitRoom && livekitRoom.state === 'connected') {
+          await unpublishLocalTracksFromLiveKit();
+          await publishLocalStreamToLiveKit(newVideoTrack, newAudioTrack, profile);
         }
 
         state.localStream = nextStream;
@@ -8069,6 +8315,12 @@
         if (state.hubPeer) {
           try { state.hubPeer.destroy(); } catch (_) {}
           state.hubPeer = null;
+        }
+        if (livekitRoom) {
+          try { Promise.resolve(livekitRoom.disconnect()).catch(() => {}); } catch (_) {}
+          livekitRoom = null;
+          livekitPublishedVideoPub = null;
+          livekitPublishedAudioPub = null;
         }
         if (state.myPeer) {
           try { state.myPeer.destroy(); } catch (_) {}
