@@ -3718,7 +3718,7 @@
     <aside class="sidebar">
       <div class="sidebar-header">
         <div class="room-meta">
-          <div class="room-label">SALA P2P</div>
+          <div class="room-label">SALA LIVEKIT</div>
           <div id="roomCodeHeader" class="room-code-display">------</div>
         </div>
         <div class="header-actions">
@@ -6175,6 +6175,29 @@
             renderEmptyStage();
           });
 
+          room.on(RoomEvent.LocalTrackPublished, (publication) => {
+            if (!publication || publication.source !== Track.Source.ScreenShare) return;
+            const localTrack = publication.track;
+            if (localTrack && dom.mainVideo && (!state.focusedPeerId || state.focusedPeerId === state.myPeerId)) {
+              dom.mainVideo.muted = true;
+              try { localTrack.attach(dom.mainVideo); } catch (_) {}
+              focusStream(state.myPeerId);
+            }
+          });
+
+          room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+            if (!publication || publication.source !== Track.Source.ScreenShare) return;
+            try { publication.track?.detach(dom.mainVideo); } catch (_) {}
+            if (state.focusedPeerId === state.myPeerId) {
+              const firstRemoteWithVideo = Array.from(state.remoteStreams.entries()).find(([, data]) => data?.stream?.getVideoTracks().length > 0);
+              if (firstRemoteWithVideo) {
+                focusStream(firstRemoteWithVideo[0]);
+              } else {
+                focusStream(null);
+              }
+            }
+          });
+
           room.on(RoomEvent.DataReceived, (payloadBytes, participant) => {
             try {
               const text = new TextDecoder().decode(payloadBytes);
@@ -7254,13 +7277,13 @@
           streamIcon: state.streamIcon
         });
 
-        // Publica vídeo e áudio no LiveKit (substituindo chamadas P2P diretas)
-        await publishLocalStreamToLiveKit(videoTrack, audioTrack, profile);
-
-        // Focus own preview if nothing else is focused
+        // Foca imediatamente o preview local (muted) para evitar eco e não bloquear a UI
         if (!state.focusedPeerId) {
           focusStream(state.myPeerId);
         }
+
+        // Publica vídeo e áudio no LiveKit (usando audioTracks[0] || null)
+        await publishLocalStreamToLiveKit(videoTrack, audioTracks[0] || null, profile);
 
         renderParticipants();
         renderStreamSwitcher();
@@ -7468,7 +7491,9 @@
         });
 
         if (state.focusedPeerId === state.myPeerId) {
-          focusStream(null);
+          try { livekitPublishedVideoPub?.track?.detach(dom.mainVideo); } catch (_) {}
+          const firstRemoteWithVideo = Array.from(state.remoteStreams.entries()).find(([, data]) => data?.stream?.getVideoTracks().length > 0);
+          focusStream(firstRemoteWithVideo ? firstRemoteWithVideo[0] : null);
         }
 
         renderParticipants();
