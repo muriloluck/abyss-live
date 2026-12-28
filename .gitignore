@@ -6,6 +6,7 @@ release/
 
 # Logs e arquivos locais
 *.log
+*.tmp
 .DS_Store
 Thumbs.db
 
@@ -20,8 +21,8 @@ Thumbs.db
 *.pfx
 *.p12
 secrets.*
-.vercel
-.env*
 
-projeto-contexto.txt
+# Vercel e resíduos locais
+.vercel/
+projeto-contexto*.txt
 project_snapshot.txt

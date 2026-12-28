@@ -2,5 +2,15 @@ node_modules/
 dist/
 release/
 package-lock.json
-README.md
-metadata.json
+.git/
+.vercel/
+assets-src/
+public/avatars/
+public/sfx/
+*.png
+*.ico
+*.mp3
+*.exe
+*.txt
+!README.md
+!rules.md

@@ -1,8 +1,14 @@
 ﻿node_modules
 release
-assets-src
 dist
+assets-src
 electron
+.git
+.vercel
+.env*
+rules.md
+*.md
+*.txt
 *.exe
 *.blockmap
 *.tmp
