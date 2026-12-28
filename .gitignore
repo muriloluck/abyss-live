@@ -22,3 +22,6 @@ Thumbs.db
 secrets.*
 .vercel
 .env*
+
+projeto-contexto.txt
+project_snapshot.txt
