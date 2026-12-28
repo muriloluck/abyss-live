@@ -1,0 +1,980 @@
+﻿=== ARQUIVOS DO PROJETO ===
+.antigravityignore
+.gitignore
+.vercelignore
+index.html
+metadata.json
+package.json
+README.md
+rules.md
+snapshot.txt
+tsconfig.json
+vercel.json
+vite.config.ts
+.vercel\README.txt
+.vercel\repo.json
+api\livekit-token.js
+assets-src\tiers\ouro.png
+assets-src\tiers\platina.png
+electron\main.js
+electron\preload.cjs
+public\bg-castle.png
+public\icon.ico
+public\icon.png
+public\task-icon.png
+public\tray-icon.ico
+public\tray-icon.png
+public\avatars\bronze\abomination.png
+public\avatars\bronze\crypt_stalker.png
+public\avatars\bronze\dark_paladin.png
+public\avatars\bronze\demon.png
+public\avatars\bronze\goblin_rogue.png
+public\avatars\bronze\minotaur.png
+public\avatars\bronze\orc_brutal.png
+public\avatars\bronze\plague_doctor.png
+public\avatars\bronze\ratman.png
+public\avatars\bronze\shadow_wraith.png
+public\avatars\bronze\skeleton_lich.png
+public\avatars\bronze\stone_golem.png
+public\sfx\portal-off.mp3
+public\sfx\portal-on.mp3
+public\sfx\chars\abomination.mp3
+public\sfx\chars\crypt_stalker.mp3
+public\sfx\chars\dark_paladin.mp3
+public\sfx\chars\demon.mp3
+public\sfx\chars\goblin_rogue.mp3
+public\sfx\chars\minotaur.mp3
+public\sfx\chars\orc_brutal.mp3
+public\sfx\chars\plague_doctor.mp3
+public\sfx\chars\ratman.mp3
+public\sfx\chars\shadow_wraith.mp3
+public\sfx\chars\skeleton_lich.mp3
+public\sfx\chars\stone_golem.mp3
+src\App.tsx
+src\index.css
+src\main.tsx
+
+=== GIT (ULTIMOS COMMITS E TAGS) ===
+6e869b1 (HEAD -> main, tag: v2.2.2, origin/main, origin/HEAD) chore: organize repo, ignore rules, and vercel security audit (v2.2.2)
+d057c09 (tag: v2.2.1) chore: fix vercel.json api rewrite and exclude livekit-server-sdk (v2.2.1)
+0bc1826 (tag: v2.2.0) feat: livekit vps migration and local preview fix (v2.2.0)
+f50df0a fix: livekit vps integration and electron cleanup
+d2830d2 feat: add livekit token api and client integration
+v2.2.2
+v2.2.1
+v2.2.0
+v2.1.7
+v2.1.6
+
+=== CONTEUDO: package.json ===
+{
+  "name": "react-example",
+  "private": true,
+  "version": "2.2.2",
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist server.js release",
+    "lint": "tsc --noEmit",
+    "electron:dev": "electron .",
+    "electron:build": "vite build && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@supabase/supabase-js": "^2.120.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.11",
+    "express": "^4.21.2",
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.21.0",
+    "loopback-capture": "^5.0.0",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.27.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  },
+  "build": {
+    "appId": "com.arenacast.app",
+    "productName": "Abyss Live",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "!node_modules/livekit-server-sdk/**",
+      "!assets-src/**",
+      "!release/**",
+      "!*.md",
+      "!*.txt",
+      "!*.tmp",
+      "!.antigravityignore",
+      "!.env.example"
+    ],
+    "extraResources": [
+      {
+        "from": "public/icon.ico",
+        "to": "icon.ico"
+      },
+      {
+        "from": "public/tray-icon.ico",
+        "to": "tray-icon.ico"
+      },
+      {
+        "from": "public/tray-icon.png",
+        "to": "tray-icon.png"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/loopback-capture/**/*",
+      "node_modules/bindings/**/*",
+      "**/*.node"
+    ],
+    "win": {
+      "icon": "public/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "artifactName": "Abyss-Live-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "muriloluck",
+        "repo": "abyss-live"
+      }
+    ]
+  }
+}
+
+=== CONTEUDO: vercel.json ===
+{
+  "rewrites": [
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/"
+    }
+  ]
+}
+
+=== CONTEUDO: api/livekit-token.js ===
+import { AccessToken } from 'livekit-server-sdk';
+
+function setCorsHeaders(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+}
+
+export default async function handler(req, res) {
+  setCorsHeaders(res);
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed. Use POST.' });
+  }
+
+  const livekitUrl = process.env.LIVEKIT_URL;
+  const apiKey = process.env.LIVEKIT_API_KEY;
+  const apiSecret = process.env.LIVEKIT_API_SECRET;
+
+  if (!livekitUrl || !apiKey || !apiSecret) {
+    return res.status(500).json({ error: 'LiveKit environment variables are not configured.' });
+  }
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const roomName = String(body.roomName || '').trim();
+    const identity = String(body.identity || '').trim();
+    const name = String(body.name || identity || 'Jogador').trim();
+
+    if (!roomName || !identity) {
+      return res.status(400).json({ error: 'Missing required fields: roomName and identity.' });
+    }
+
+    const token = new AccessToken(apiKey, apiSecret, {
+      identity,
+      name,
+      ttl: '6h'
+    });
+
+    token.addGrant({
+      room: roomName,
+      roomJoin: true,
+      canPublish: true,
+      canSubscribe: true
+    });
+
+    const jwt = await token.toJwt();
+    return res.status(200).json({
+      token: jwt,
+      url: livekitUrl
+    });
+  } catch (err) {
+    console.error('Failed to generate LiveKit token:', err);
+    return res.status(500).json({ error: 'Failed to generate LiveKit token.' });
+  }
+}
+
+=== CONTEUDO: vite.config.ts ===
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import fs from 'fs';
+import path from 'path';
+import {defineConfig} from 'vite';
+
+export default defineConfig(() => {
+  return {
+    base: './',
+    plugins: [
+      react(),
+      tailwindcss(),
+      // Copies src/assets into dist/ so root-relative URLs like
+      // "/src/assets/images/..." (e.g. generate_image output) still resolve
+      // in production builds. Do not remove.
+      {
+        name: 'copy-unbundled-src-assets',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distAssets = path.resolve(distDir, 'src/assets');
+          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+        },
+      },
+    ],
+    // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
+    // with HMR disabled cannot split React across mismatched .vite/deps hashes.
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+    },
+    resolve: {
+      dedupe: ['react', 'react-dom'],
+      alias: {
+        '@': path.resolve(__dirname, '.'),
+      },
+    },
+    server: {
+      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      // Do not modifyâ€”file watching is disabled to prevent flickering during agent edits.
+      hmr: process.env.DISABLE_HMR !== 'true',
+      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+  };
+});
+
+=== CONTEUDO: electron/main.js ===
+import { app, BrowserWindow, desktopCapturer, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron';
+import updaterPkg from 'electron-updater';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const { autoUpdater } = updaterPkg;
+autoUpdater.autoDownload = true;
+autoUpdater.autoInstallOnAppQuit = true;
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+
+let mainWindow = null;
+let activeAudioCapture = null;
+let pendingSourceId = null;
+let tray = null;
+let isQuitting = false;
+let isQuittingForUpdate = false;
+let isCleaningUp = false;
+let hasFinishedCleanup = false;
+
+const DEFAULT_SETTINGS = {
+  startWithWindows: true,
+  minimizeToTray: false
+};
+
+let appSettings = { ...DEFAULT_SETTINGS };
+
+function getSettingsPath() {
+  return path.join(app.getPath('userData'), 'desktop-settings.json');
+}
+
+function loadSettings() {
+  try {
+    const filePath = getSettingsPath();
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      appSettings = {
+        startWithWindows: typeof parsed.startWithWindows === 'boolean' ? parsed.startWithWindows : DEFAULT_SETTINGS.startWithWindows,
+        minimizeToTray: typeof parsed.minimizeToTray === 'boolean' ? parsed.minimizeToTray : DEFAULT_SETTINGS.minimizeToTray
+      };
+    }
+  } catch (err) {
+    console.error('Falha ao carregar configuraÃ§Ãµes:', err);
+  }
+  return appSettings;
+}
+
+function saveSettings(next) {
+  appSettings = { ...appSettings, ...next };
+  try {
+    fs.mkdirSync(app.getPath('userData'), { recursive: true });
+    fs.writeFileSync(getSettingsPath(), JSON.stringify(appSettings, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Falha ao salvar configuraÃ§Ãµes:', err);
+  }
+  return appSettings;
+}
+
+function applyStartWithWindows(enabled) {
+  if (app.isPackaged) {
+    app.setLoginItemSettings({
+      openAtLogin: Boolean(enabled),
+      path: app.getPath('exe')
+    });
+  }
+}
+
+function getResourceIconPath(filename) {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, filename)
+    : path.join(__dirname, '../public', filename);
+}
+
+function getAppIconPath() {
+  const primaryPath = app.isPackaged
+    ? path.join(__dirname, '../dist/task-icon.png')
+    : path.join(__dirname, '../public/task-icon.png');
+  if (fs.existsSync(primaryPath)) return primaryPath;
+  const fallbacks = ['tray-icon.ico', 'icon.ico'];
+  for (const name of fallbacks) {
+    const candidatePath = getResourceIconPath(name);
+    if (fs.existsSync(candidatePath)) return candidatePath;
+  }
+  return primaryPath;
+}
+
+function getTrayIconPath() {
+  const candidates = ['task-icon.ico', 'tray-icon.ico', 'tray-icon.png', 'icon.ico'];
+  for (const name of candidates) {
+    const candidatePath = getResourceIconPath(name);
+    if (fs.existsSync(candidatePath)) return candidatePath;
+  }
+  return getAppIconPath();
+}
+
+function getNativeIconFromPath(iconPath) {
+  if (iconPath && fs.existsSync(iconPath)) {
+    const img = nativeImage.createFromPath(iconPath);
+    if (!img.isEmpty()) return img;
+  }
+  const iconDataUrl =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAKUlEQVR42mNgGAWjYBSMAiKAwYGBgYHBn4GBgQGJw4AEMDAwMDAwAABkAAH+R38gVQAAAABJRU5ErkJggg==';
+  return nativeImage.createFromDataURL(iconDataUrl);
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray() {
+  if (tray) return tray;
+  tray = new Tray(getNativeIconFromPath(getTrayIconPath()));
+  tray.setToolTip('Abyss Live');
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: 'Open',
+      click: () => showMainWindow()
+    },
+    { type: 'separator' },
+    {
+      label: 'Quit',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      }
+    }
+  ]);
+  tray.setContextMenu(contextMenu);
+  tray.on('double-click', () => showMainWindow());
+  return tray;
+}
+
+function loadLoopbackCapture() {
+  try {
+    return require('loopback-capture');
+  } catch (err) {
+    try {
+      const unpackedAddon = path.join(
+        process.resourcesPath || '',
+        'app.asar.unpacked',
+        'node_modules',
+        'loopback-capture',
+        'prebuilds',
+        `${process.platform}-${process.arch}`,
+        'loopback_capture_addon.node'
+      );
+      if (fs.existsSync(unpackedAddon)) {
+        return require(unpackedAddon);
+      }
+    } catch {}
+    console.error('Falha ao carregar loopback-capture:', err);
+    return null;
+  }
+}
+
+function resolveWindowsPids(hwndList) {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32' || !hwndList.length) {
+      resolve({});
+      return;
+    }
+
+    const joined = hwndList.join(',');
+    const psScript = [
+      `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class WinPid { [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId); }'`,
+      `$hwnds = @(${joined})`,
+      '$procs = @{}',
+      'Get-Process | ForEach-Object { $procs[[int]$_.Id] = $_.ProcessName }',
+      '$out = @{}',
+      'foreach ($h in $hwnds) {',
+      '  [uint32]$wpid = 0',
+      '  [WinPid]::GetWindowThreadProcessId([IntPtr][int64]$h, [ref]$wpid) | Out-Null',
+      '  if ($wpid -gt 0) {',
+      '    $pname = $procs[[int]$wpid]',
+      '    $out["$h"] = @{ pid = [int]$wpid; processName = $pname }',
+      '  }',
+      '}',
+      '$out | ConvertTo-Json -Compress'
+    ].join('; ');
+
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psScript],
+      { timeout: 10000, windowsHide: true },
+      (err, stdout) => {
+        if (err || !stdout) {
+          resolve({});
+          return;
+        }
+        try {
+          const parsed = JSON.parse(stdout.trim());
+          resolve(parsed && typeof parsed === 'object' ? parsed : {});
+        } catch {
+          resolve({});
+        }
+      }
+    );
+  });
+}
+
+function stopActiveAudioCapture() {
+  if (!activeAudioCapture) return;
+  try {
+    activeAudioCapture.stop();
+  } catch {
+    // Ignore stop errors if session already ended
+  }
+  activeAudioCapture = null;
+}
+
+function createWindow() {
+  const appIcon = getNativeIconFromPath(getAppIconPath());
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 960,
+    minHeight: 600,
+    icon: appIcon.isEmpty() ? undefined : appIcon,
+    backgroundColor: '#121212',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: true
+    }
+  });
+
+  if (process.platform === 'win32' && !appIcon.isEmpty()) {
+    try {
+      mainWindow.setIcon(appIcon);
+    } catch {}
+  }
+
+  const devUrl = process.env.ELECTRON_START_URL;
+  const distIndex = path.join(__dirname, '../dist/index.html');
+
+  if (app.isPackaged) {
+    mainWindow.loadFile(distIndex);
+  } else if (devUrl) {
+    mainWindow.loadURL(devUrl);
+  } else if (fs.existsSync(distIndex)) {
+    mainWindow.loadFile(distIndex);
+  } else {
+    mainWindow.loadURL('http://localhost:3000');
+  }
+
+  mainWindow.webContents.on('did-start-navigation', (_event, _url, isInPlace) => {
+    if (!isInPlace) {
+      stopActiveAudioCapture();
+    }
+  });
+
+  mainWindow.webContents.on('render-process-gone', () => {
+    stopActiveAudioCapture();
+  });
+
+  mainWindow.webContents.on('did-finish-load', () => {
+    if (pendingAuthUrl) {
+      const urlToSend = pendingAuthUrl;
+      pendingAuthUrl = null;
+      mainWindow.webContents.send('auth:callback', urlToSend);
+    }
+
+    const currentVersion = app.getVersion();
+    if (app.isPackaged) {
+      sendUpdateEvent('update-status', { status: 'checking', currentVersion });
+      autoUpdater.checkForUpdates().catch((err) => {
+        sendUpdateEvent('update-status', {
+          status: 'error',
+          currentVersion,
+          message: err?.message || String(err)
+        });
+      });
+    } else {
+      sendUpdateEvent('update-status', { status: 'dev-skip', currentVersion });
+    }
+  });
+
+  mainWindow.on('close', (event) => {
+    if (!isQuitting && !isQuittingForUpdate && appSettings.minimizeToTray) {
+      event.preventDefault();
+      mainWindow.hide();
+    }
+  });
+
+  mainWindow.on('closed', () => {
+    stopActiveAudioCapture();
+    mainWindow = null;
+  });
+}
+
+ipcMain.handle('capture:get-sources', async () => {
+  const sources = await desktopCapturer.getSources({
+    types: ['window', 'screen'],
+    thumbnailSize: { width: 320, height: 180 },
+    fetchWindowIcons: true
+  });
+
+  const selfTitle = mainWindow && !mainWindow.isDestroyed() ? mainWindow.getTitle() : '';
+  const filtered = sources.filter((s) => s.name && (s.id.startsWith('screen:') || s.name !== selfTitle));
+
+  const hwnds = [];
+  const hwndBySourceId = new Map();
+
+  for (const s of filtered) {
+    const match = /^window:(\d+):/.exec(s.id);
+    if (match) {
+      hwnds.push(match[1]);
+      hwndBySourceId.set(s.id, match[1]);
+    }
+  }
+
+  const pidMap = await resolveWindowsPids(hwnds);
+
+  return filtered.map((s) => {
+    const hwnd = hwndBySourceId.get(s.id);
+    const procInfo = hwnd ? pidMap[hwnd] : null;
+    return {
+      id: s.id,
+      type: s.id.startsWith('screen:') ? 'screen' : 'window',
+      name: s.name,
+      thumbnail: s.thumbnail ? s.thumbnail.toDataURL() : '',
+      appIcon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.resize({ width: 24, height: 24 }).toDataURL() : null,
+      pid: procInfo && procInfo.pid ? procInfo.pid : null,
+      processName: procInfo && procInfo.processName ? procInfo.processName : ''
+    };
+  });
+});
+
+ipcMain.handle('audio-capture:start', (_event, pid) => {
+  stopActiveAudioCapture();
+
+  if (process.platform !== 'win32') {
+    return { ok: false, error: 'Captura de Ã¡udio isolada por processo requer Windows 10/11 (build 20348+).' };
+  }
+
+  const numericPid = Number(pid);
+  if (!Number.isInteger(numericPid) || numericPid <= 0) {
+    return { ok: false, error: 'PID do processo invÃ¡lido para captura de Ã¡udio.' };
+  }
+
+  const mod = loadLoopbackCapture();
+  if (!mod || !mod.LoopbackCapture) {
+    return { ok: false, error: 'MÃ³dulo nativo loopback-capture nÃ£o disponÃ­vel.' };
+  }
+
+  try {
+    const capture = new mod.LoopbackCapture();
+    capture.start(numericPid, (chunk) => {
+      if (
+        mainWindow &&
+        !mainWindow.isDestroyed() &&
+        !mainWindow.webContents.isDestroyed() &&
+        chunk &&
+        chunk.length > 0
+      ) {
+        mainWindow.webContents.send('audio-capture:data', chunk);
+      }
+    });
+    activeAudioCapture = capture;
+    return { ok: true };
+  } catch (err) {
+    stopActiveAudioCapture();
+    return { ok: false, error: err && err.message ? err.message : 'Erro ao iniciar WASAPI Process Loopback.' };
+  }
+});
+
+ipcMain.handle('capture:set-pending-source', (_event, sourceId) => {
+  pendingSourceId = typeof sourceId === 'string' && sourceId ? sourceId : null;
+  return { ok: true };
+});
+
+ipcMain.handle('audio-capture:stop', () => {
+  stopActiveAudioCapture();
+  return { ok: true };
+});
+
+function sendUpdateEvent(channel, payload) {
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+    mainWindow.webContents.send(channel, payload);
+  }
+}
+
+function setupAutoUpdater() {
+  autoUpdater.on('checking-for-update', () => {
+    sendUpdateEvent('update-checking');
+    sendUpdateEvent('update-status', {
+      status: 'checking',
+      currentVersion: app.getVersion()
+    });
+  });
+
+  autoUpdater.on('update-available', (info) => {
+    sendUpdateEvent('update-available', { version: info?.version || '' });
+    sendUpdateEvent('update-status', {
+      status: 'available',
+      currentVersion: app.getVersion(),
+      latestVersion: info?.version || ''
+    });
+  });
+
+  autoUpdater.on('update-not-available', () => {
+    sendUpdateEvent('update-not-available');
+    sendUpdateEvent('update-status', {
+      status: 'up-to-date',
+      currentVersion: app.getVersion()
+    });
+  });
+
+  autoUpdater.on('download-progress', (progress) => {
+    const percent = Math.round(progress?.percent || 0);
+    sendUpdateEvent('update-progress', { percent });
+    sendUpdateEvent('update-status', {
+      status: 'downloading',
+      currentVersion: app.getVersion(),
+      percent
+    });
+  });
+
+  autoUpdater.on('update-downloaded', (info) => {
+    sendUpdateEvent('update-downloaded', { version: info?.version || '' });
+    sendUpdateEvent('update-status', {
+      status: 'downloaded',
+      currentVersion: app.getVersion(),
+      latestVersion: info?.version || ''
+    });
+  });
+
+  autoUpdater.on('error', (err) => {
+    const message = err?.message || String(err);
+    sendUpdateEvent('update-error', { message });
+    sendUpdateEvent('update-status', {
+      status: 'error',
+      currentVersion: app.getVersion(),
+      message
+    });
+  });
+}
+
+ipcMain.handle('app:get-version', () => {
+  return app.getVersion();
+});
+
+ipcMain.handle('update:check', async () => {
+  const currentVersion = app.getVersion();
+  if (!app.isPackaged) {
+    sendUpdateEvent('update-status', { status: 'dev-skip', currentVersion });
+    return { ok: true, devSkip: true };
+  }
+  try {
+    sendUpdateEvent('update-status', { status: 'checking', currentVersion });
+    await autoUpdater.checkForUpdates();
+    return { ok: true };
+  } catch (err) {
+    const message = err?.message || String(err);
+    sendUpdateEvent('update-status', { status: 'error', currentVersion, message });
+    return { ok: false, error: message };
+  }
+});
+
+ipcMain.handle('update:install', () => {
+  if (!app.isPackaged) {
+    return { ok: false, error: 'DisponÃ­vel apenas no app empacotado.' };
+  }
+  isQuittingForUpdate = true;
+  isQuitting = true;
+  stopActiveAudioCapture();
+  autoUpdater.quitAndInstall(false, true);
+  return { ok: true };
+});
+
+ipcMain.handle('settings:get', () => {
+  return appSettings;
+});
+
+ipcMain.handle('settings:set-start-with-windows', (_event, enabled) => {
+  const value = Boolean(enabled);
+  saveSettings({ startWithWindows: value });
+  applyStartWithWindows(value);
+  return { ok: true, settings: appSettings };
+});
+
+ipcMain.handle('settings:set-minimize-to-tray', (_event, enabled) => {
+  const value = Boolean(enabled);
+  saveSettings({ minimizeToTray: value });
+  if (value && !tray) {
+    createTray();
+  }
+  return { ok: true, settings: appSettings };
+});
+
+let pendingAuthUrl = null;
+
+function dispatchAuthCallback(url) {
+  if (typeof url !== 'string' || !url.startsWith('abysslive://')) return;
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+    mainWindow.webContents.send('auth:callback', url);
+  } else {
+    pendingAuthUrl = url;
+  }
+}
+
+if (process.defaultApp && process.argv.length >= 2) {
+  app.setAsDefaultProtocolClient('abysslive', process.execPath, [path.resolve(process.argv[1])]);
+} else {
+  app.setAsDefaultProtocolClient('abysslive');
+}
+
+ipcMain.handle('shell:open-external', async (_event, url) => {
+  if (typeof url === 'string' && url.startsWith('https://')) {
+    await shell.openExternal(url);
+    return { ok: true };
+  }
+  return { ok: false, error: 'URL invÃ¡lida.' };
+});
+
+const gotTheLock = app.requestSingleInstanceLock();
+
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (_event, commandLine) => {
+    const authArg = Array.isArray(commandLine) ? commandLine.find((arg) => typeof arg === 'string' && arg.startsWith('abysslive://')) : null;
+    if (authArg) {
+      dispatchAuthCallback(authArg);
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      if (!mainWindow.isVisible()) mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    dispatchAuthCallback(url);
+  });
+
+  app.commandLine.appendSwitch('ignore-gpu-blocklist');
+  app.commandLine.appendSwitch('enable-gpu-rasterization');
+  app.commandLine.appendSwitch('enable-accelerated-video-decode');
+  app.commandLine.appendSwitch('enable-accelerated-video-encode');
+
+  app.whenReady().then(() => {
+  loadSettings();
+  applyStartWithWindows(appSettings.startWithWindows);
+  createTray();
+
+  session.defaultSession.setPermissionCheckHandler((_webContents, permission, _requestingOrigin, details) => {
+    if (permission === 'media') {
+      return !details?.mediaTypes?.includes('audio');
+    }
+    return (
+      permission === 'display-capture' ||
+      permission === 'clipboard-sanitized-write' ||
+      permission === 'clipboard-read'
+    );
+  });
+
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback, details) => {
+    if (permission === 'media') {
+      callback(!details?.mediaTypes?.includes('audio'));
+      return;
+    }
+    callback(
+      permission === 'display-capture' ||
+      permission === 'clipboard-sanitized-write' ||
+      permission === 'clipboard-read'
+    );
+  });
+
+  session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
+    let answered = false;
+    const safeCallback = (result) => {
+      if (answered) return;
+      answered = true;
+      try {
+        callback(result);
+      } catch {}
+    };
+
+    try {
+      const sources = await desktopCapturer.getSources({ types: ['window', 'screen'] });
+      const chosenId = pendingSourceId;
+      pendingSourceId = null;
+      const target = (chosenId && sources.find((s) => s.id === chosenId)) || sources[0];
+      if (!target) {
+        safeCallback({});
+        return;
+      }
+      safeCallback({ video: target });
+    } catch {
+      safeCallback({});
+    }
+  }, { useSystemPicker: false });
+
+  setupAutoUpdater();
+  createWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      setupAutoUpdater();
+  createWindow();
+    }
+  });
+});
+}
+
+app.on('before-quit', (event) => {
+  isQuitting = true;
+  if (hasFinishedCleanup || !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
+    stopActiveAudioCapture();
+    if (tray) {
+      try { tray.destroy(); } catch {}
+      tray = null;
+    }
+    return;
+  }
+
+  if (!isCleaningUp) {
+    event.preventDefault();
+    isCleaningUp = true;
+
+    let finished = false;
+    const finishQuit = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(fallbackTimer);
+      hasFinishedCleanup = true;
+      stopActiveAudioCapture();
+      if (tray) {
+        try { tray.destroy(); } catch {}
+        tray = null;
+      }
+      if (!isQuittingForUpdate) {
+        app.quit();
+      } else {
+        app.quit();
+      }
+    };
+
+    const fallbackTimer = setTimeout(finishQuit, 500);
+    ipcMain.once('app:quit-ready', finishQuit);
+
+    try {
+      mainWindow.webContents.send('app:before-quit');
+    } catch {
+      finishQuit();
+    }
+  } else {
+    event.preventDefault();
+  }
+});
+
+app.on('window-all-closed', () => {
+  stopActiveAudioCapture();
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
