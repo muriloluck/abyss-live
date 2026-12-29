@@ -4730,6 +4730,8 @@
         if (state.session) {
           ensureGlobalPresenceChannel();
           ensureLobbyObserverChannel();
+          ensureProfilesRealtimeChannel();
+          loadProfilesCache(true);
           logPreConnectPresence();
           syncRpgProfile();
         }
@@ -4810,6 +4812,10 @@
           }
           untrackLobbyPresence();
           await destroyGlobalPresenceChannel();
+          if (profilesRealtimeChannel && supabaseClient) {
+            try { await supabaseClient.removeChannel(profilesRealtimeChannel); } catch (_) {}
+            profilesRealtimeChannel = null;
+          }
           if (supabaseClient) {
             await supabaseClient.auth.signOut();
           }
@@ -4844,6 +4850,14 @@
           state.xp = Number.isFinite(Number(row.xp)) ? Math.max(0, Math.floor(Number(row.xp))) : 0;
           state.level = Number.isFinite(Number(row.level)) ? Math.min(MAX_LEVEL, Math.max(0, Math.floor(Number(row.level)))) : 0;
           saveLocalPassiveXp();
+          cacheUserProfile({
+            userId: state.session?.user?.id || getMyDungeonUserId(),
+            name: row.nickname || getMyCustomNick(),
+            classId: row.avatar || getValidAvatar(state.avatar),
+            level: state.level,
+            xp: state.xp
+          });
+          loadProfilesCache();
 
           const me = state.peers.get(state.myPeerId);
           if (me) {
@@ -5398,10 +5412,22 @@
           const roomMembers = typeof getLobbyActiveHeroes === 'function' ? getLobbyActiveHeroes() : [];
           const myUid = String(getMyDungeonUserId());
           const myClassCurrent = getValidAvatar(state.avatar, DEFAULT_AVATAR);
+
+          if (!isLivekitConnected()) {
+            allBuffsEl.innerHTML = `
+              <div class="party-all-buffs-title">
+                <span>Buffs &amp; Sinergia</span>
+                <span class="combat-turn-pill mono" title="Conecte-se à sala para ativar buffs" style="background: var(--accent-moss-soft); border-color: var(--border-moss); color: #c9e2c3; font-size: 13px; font-weight: 700; padding: 3px 9px; text-transform: none;">+0% XP · 0/10s</span>
+              </div>
+              <ul class="party-buffs-list"><li class="inactive">Conecte-se à sala para ativar buffs</li></ul>
+            `;
+            return;
+          }
+
           const nonAfkMembers = roomMembers
             .filter((m) => {
               const isSelf = String(m?.userId || '') === myUid;
-              if (isSelf) return isLivekitConnected() && !state.isAfk;
+              if (isSelf) return !state.isAfk;
               return !m?.isAfk;
             })
             .map((m) => {
@@ -5526,11 +5552,13 @@
         }
       }
 
+      let passiveXpRpcInFlight = false;
+
       function startPassiveXpLoop() {
         if (passiveXpTimer) return;
         loadLocalPassiveXp();
         renderPartyXpPanel();
-        passiveXpTimer = setInterval(() => {
+        passiveXpTimer = setInterval(async () => {
           if (!isLivekitConnected() || (!activeTrackedLobbyId && !state.roomCode)) {
             renderPartyXpPanel();
             return;
@@ -5569,6 +5597,43 @@
           state.level = curLevel;
           saveLocalPassiveXp();
 
+          // Persiste exclusivamente o próprio XP no Supabase (profiles) e atualiza cache local com o retorno real
+          if (supabaseClient && state.session?.user?.id && !passiveXpRpcInFlight) {
+            passiveXpRpcInFlight = true;
+            try {
+              const { data, error } = await supabaseClient.rpc('add_auth_stream_xp', {
+                p_amount: info.gain
+              });
+              if (error) {
+                console.error('[XP RPC PASSIVE]', error);
+              } else {
+                const row = Array.isArray(data) ? data[0] : data;
+                if (row && Number.isFinite(Number(row.level)) && Number.isFinite(Number(row.xp))) {
+                  const srvLvl = Math.min(MAX_LEVEL, Math.max(0, Math.floor(Number(row.level))));
+                  const srvXp = Math.max(0, Math.floor(Number(row.xp)));
+                  if (srvLvl > state.level || (srvLvl === state.level && srvXp >= state.xp)) {
+                    state.level = srvLvl;
+                    state.xp = srvXp;
+                    saveLocalPassiveXp();
+                  }
+                }
+              }
+            } catch (err) {
+              console.error('[XP RPC PASSIVE] Exceção:', err);
+            } finally {
+              passiveXpRpcInFlight = false;
+            }
+          }
+
+          cacheUserProfile({
+            userId: state.session?.user?.id || getMyDungeonUserId(),
+            name: getMyCustomNick(),
+            avatarUrl: getMyDiscordAvatarUrl(),
+            classId: getValidAvatar(state.avatar),
+            level: state.level,
+            xp: state.xp
+          });
+
           const me = state.peers.get(state.myPeerId);
           if (me) {
             me.xp = state.xp;
@@ -5589,7 +5654,12 @@
             }
             showToast(`Level Up! Você alcançou o Lvl ${state.level}`);
           }
-          sendCurrentPresence();
+          publishPresence({
+            level: state.level,
+            xp: state.xp,
+            classId: getValidAvatar(state.avatar),
+            heroClass: getValidAvatar(state.avatar)
+          });
         }, 10000);
       }
 
@@ -5784,34 +5854,26 @@
         try {
           if (!state.session?.user?.id) return Promise.resolve();
           ensureGlobalPresenceChannel();
-          const payload = buildGlobalPresencePayload(overrides);
+          const presencePayload = buildGlobalPresencePayload(overrides);
+          cacheUserProfile({
+            userId: presencePayload.userId,
+            name: presencePayload.name,
+            avatarUrl: presencePayload.avatarUrl,
+            classId: presencePayload.classId,
+            level: presencePayload.level,
+            xp: presencePayload.xp
+          });
           const tasks = [];
           if (globalOnlineChannel && globalOnlineSubscribed) {
             tasks.push(
-              Promise.resolve(globalOnlineChannel.track(payload)).catch((err) => {
+              Promise.resolve(globalOnlineChannel.track(presencePayload)).catch((err) => {
                 console.error('[PRESENCE ERROR]', 'global-track', err);
               })
             );
           }
-          if (activeRoomChannel && presenceSubscribed && payload.inLobby) {
+          if (activeRoomChannel && presenceSubscribed && presencePayload.inLobby) {
             tasks.push(
-              Promise.resolve(activeRoomChannel.track({
-                ...buildMyPresencePayload(),
-                classId: payload.classId,
-                avatar: payload.avatar,
-                heroClass: payload.heroClass,
-                level: payload.level,
-                xp: payload.xp,
-                inLobby: payload.inLobby,
-                isLive: payload.isLive,
-                isStreaming: payload.isStreaming,
-                isWatching: payload.isWatching,
-                isAfk: payload.isAfk,
-                streamTitle: payload.streamTitle,
-                streamIcon: payload.streamIcon,
-                status: payload.status,
-                xpStatus: payload.isLive ? 'streaming' : (payload.isWatching ? 'watching' : 'idle')
-              })).catch((err) => {
+              Promise.resolve(activeRoomChannel.track(presencePayload)).catch((err) => {
                 console.error('[PRESENCE ERROR]', 'room-track', err);
               })
             );
@@ -5857,81 +5919,351 @@
         } catch (_) {}
       }
 
-      function getGlobalPresenceMembers() {
-        const membersByUid = new Map();
-        const mergeSource = (stateMap, fallbackInLobby = null, fallbackRoomId = null) => {
+      const profilesCache = new Map();
+      let profilesCacheLoading = false;
+      let profilesCacheLastFetch = 0;
+      let profilesRealtimeChannel = null;
+
+      function normalizeUidKey(rawId) {
+        return String(rawId || '').replace(/^abyss-/, '').trim();
+      }
+
+      function normalizeProfileRow(row) {
+        if (!row || typeof row !== 'object') return null;
+        const uid = normalizeUidKey(row.id || row.user_id || row.userId || row.discord_id);
+        if (!uid) return null;
+        return {
+          userId: uid,
+          name: row.nickname || row.username || row.name || undefined,
+          avatarUrl: row.avatar_url || row.avatarUrl || null,
+          classId: row.avatar || row.hero_class || row.character_id || row.classId || null,
+          level: row.level,
+          xp: row.xp
+        };
+      }
+
+      function cacheUserProfile(profile, fromDbAuthoritative = false) {
+        if (!profile) return;
+        const uid = normalizeUidKey(profile.userId || profile.id);
+        if (!uid) return;
+        const prev = profilesCache.get(uid) || {};
+        const nextLevelRaw = Number(profile.level);
+        const prevLevelRaw = Number(prev.level);
+        const hasPrevLvl = Number.isFinite(prevLevelRaw);
+        const hasNextLvl = Number.isFinite(nextLevelRaw);
+        let level = 0;
+        if (hasNextLvl && (fromDbAuthoritative ? (nextLevelRaw > 0 || !hasPrevLvl) : (nextLevelRaw > 0 || !hasPrevLvl))) {
+          level = Math.min(MAX_LEVEL, Math.max(0, Math.floor(nextLevelRaw)));
+        } else if (hasPrevLvl) {
+          level = Math.min(MAX_LEVEL, Math.max(0, Math.floor(prevLevelRaw)));
+        }
+        const nextXpRaw = Number(profile.xp);
+        const prevXpRaw = Number(prev.xp);
+        const hasPrevXp = Number.isFinite(prevXpRaw);
+        const hasNextXp = Number.isFinite(nextXpRaw);
+        let xp = 0;
+        if (hasNextXp && (nextXpRaw > 0 || !hasPrevXp || (hasPrevLvl && level > prevLevelRaw))) {
+          xp = Math.max(0, Math.floor(nextXpRaw));
+        } else if (hasPrevXp) {
+          xp = Math.max(0, Math.floor(prevXpRaw));
+        }
+        const incomingClass = getValidAvatar(profile.classId || profile.avatar || profile.heroClass || profile.hero_class || profile.character_id, null);
+        const prevClass = getValidAvatar(prev.classId, null);
+        const classId = incomingClass && (incomingClass !== DEFAULT_AVATAR || !prevClass)
+          ? incomingClass
+          : (prevClass || DEFAULT_AVATAR);
+        const rawAvatarUrl = (typeof (profile.avatarUrl || profile.avatar_url) === 'string' && /^https:\/\//i.test(profile.avatarUrl || profile.avatar_url))
+          ? (profile.avatarUrl || profile.avatar_url)
+          : null;
+        profilesCache.set(uid, {
+          userId: uid,
+          name: String(profile.name || profile.nickname || profile.username || prev.name || '').trim() || undefined,
+          avatarUrl: rawAvatarUrl || prev.avatarUrl || null,
+          classId,
+          level,
+          xp
+        });
+      }
+
+      async function loadProfilesCache(force = false) {
+        if (!supabaseClient || profilesCacheLoading) return;
+        const now = Date.now();
+        if (!force && now - profilesCacheLastFetch < 15000 && profilesCache.size > 0) return;
+        profilesCacheLoading = true;
+        try {
+          const { data, error } = await supabaseClient
+            .from('profiles')
+            .select('*');
+          if (error) {
+            console.error('[PROFILES ERROR]', error);
+          } else if (Array.isArray(data)) {
+            profilesCacheLastFetch = now;
+            for (const row of data) {
+              const norm = normalizeProfileRow(row);
+              if (norm) cacheUserProfile(norm, true);
+            }
+            refreshAllPresenceUI();
+          }
+          console.log('[PROFILES LOADED]', profilesCache.size, error);
+        } catch (err) {
+          console.error('[PROFILES ERROR]', err);
+          console.log('[PROFILES LOADED]', profilesCache.size, err);
+        } finally {
+          profilesCacheLoading = false;
+        }
+      }
+
+      function ensureProfilesRealtimeChannel() {
+        try {
+          if (!supabaseClient || profilesRealtimeChannel) return;
+          const ch = supabaseClient
+            .channel('abyss-profiles-realtime')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
+              const row = payload?.new || null;
+              if (row && typeof row === 'object') {
+                const norm = normalizeProfileRow(row);
+                if (norm) {
+                  cacheUserProfile(norm, true);
+                  refreshAllPresenceUI();
+                  return;
+                }
+              }
+              loadProfilesCache(true);
+            })
+            .subscribe((status, err) => {
+              if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                console.error('[PROFILES REALTIME ERROR]', status, err || '');
+              }
+            });
+          profilesRealtimeChannel = ch;
+        } catch (err) {
+          console.error('[PROFILES REALTIME ERROR]', err);
+        }
+      }
+
+      function buildMergedUsers() {
+        const usersMap = new Map();
+        const myUid = normalizeUidKey(state.session?.user?.id || getMyDungeonUserId());
+        const connected = isLivekitConnected();
+
+        const pickProfileFields = (uid, base, incoming, fromProfileTable = false) => {
+          const prof = profilesCache.get(uid) || null;
+          const incLvl = incoming?.level;
+          const incXp = incoming?.xp;
+          const baseLvl = base?.level;
+          const baseXp = base?.xp;
+
+          const hasProfLvl = prof && Number.isFinite(Number(prof.level));
+          const hasProfXp = prof && Number.isFinite(Number(prof.xp));
+          let level = hasProfLvl ? Math.max(0, Math.floor(Number(prof.level))) : 0;
+          if (!hasProfLvl) {
+            const cands = [baseLvl, incLvl].map((v) => Number(v)).filter((v) => Number.isFinite(v) && v >= 0);
+            level = cands.length ? Math.max(...cands) : 0;
+          } else if (Number.isFinite(Number(incLvl)) && Number(incLvl) > level && !fromProfileTable) {
+            level = Math.max(level, Math.floor(Number(incLvl)));
+          }
+          level = Math.min(MAX_LEVEL, level);
+
+          let xp = hasProfXp ? Math.max(0, Math.floor(Number(prof.xp))) : 0;
+          if (!hasProfXp) {
+            const cands = [baseXp, incXp].map((v) => Number(v)).filter((v) => Number.isFinite(v) && v >= 0);
+            xp = cands.length ? Math.max(...cands) : 0;
+          } else if (Number.isFinite(Number(incXp)) && Number(incXp) > xp && !fromProfileTable) {
+            xp = Math.max(xp, Math.floor(Number(incXp)));
+          }
+
+          const profClass = prof ? getValidAvatar(prof.classId, null) : null;
+          const baseClass = base ? getValidAvatar(base.classId || base.avatar, null) : null;
+          const incClass = incoming ? getValidAvatar(incoming.classId || incoming.heroClass || incoming.avatar, null) : null;
+          let classId = DEFAULT_AVATAR;
+          if (profClass) {
+            classId = profClass;
+          } else if (baseClass && baseClass !== DEFAULT_AVATAR) {
+            classId = baseClass;
+          } else if (incClass && incClass !== DEFAULT_AVATAR) {
+            classId = incClass;
+          } else {
+            classId = baseClass || incClass || DEFAULT_AVATAR;
+          }
+
+          const profName = prof?.name ? String(prof.name).trim() : '';
+          const baseName = base?.name ? String(base.name).trim() : '';
+          const incName = incoming?.name ? String(incoming.name).trim() : '';
+          const name = profName || (baseName && baseName !== 'Jogador' ? baseName : '') || (incName && incName !== 'Jogador' ? incName : '') || baseName || incName || 'Jogador';
+
+          const rawAvatarUrl = [prof?.avatarUrl, incoming?.avatarUrl, base?.avatarUrl].find(
+            (u) => typeof u === 'string' && /^https:\/\//i.test(u)
+          ) || null;
+
+          return { name, classId, level, xp, avatarUrl: rawAvatarUrl };
+        };
+
+        // 1) Seed: registros reais de profiles (mantêm dados salvos mesmo offline)
+        for (const [uid, prof] of profilesCache.entries()) {
+          usersMap.set(uid, {
+            id: uid,
+            userId: uid,
+            peerId: `abyss-${uid}`,
+            name: prof.name || 'Jogador',
+            avatarUrl: prof.avatarUrl || null,
+            classId: getValidAvatar(prof.classId, DEFAULT_AVATAR),
+            avatar: getValidAvatar(prof.classId, DEFAULT_AVATAR),
+            level: Number.isFinite(Number(prof.level)) ? Math.min(MAX_LEVEL, Math.max(0, Math.floor(Number(prof.level)))) : 0,
+            xp: Number.isFinite(Number(prof.xp)) ? Math.max(0, Math.floor(Number(prof.xp))) : 0,
+            joinedAt: 0,
+            isOnline: false,
+            inLobby: false,
+            isLive: false,
+            isStreaming: false,
+            isWatching: false,
+            watchingName: null,
+            isAfk: false,
+            streamTitle: '',
+            streamIcon: null,
+            roomId: null,
+            roomName: null,
+            status: 'offline',
+            updatedAt: 0
+          });
+        }
+
+        // 2) Estado de presença: abyss-global-presence (fonte única; fallback de flag inLobby/isLive do canal da sala para clientes legados)
+        const applyPresenceState = (stateMap, fromRoomChannel = false) => {
           if (!stateMap || typeof stateMap !== 'object') return;
           for (const [key, entries] of Object.entries(stateMap)) {
             if (!Array.isArray(entries) || entries.length === 0) continue;
             const latest = entries[entries.length - 1];
             if (!latest) continue;
-            const name = String(latest.nickname || latest.name || '').trim();
-            const rawUid = String(latest.userId || key || '').replace(/^abyss-/, '').trim();
-            if (!rawUid && !name) continue;
-            const dictKey = rawUid || name.toLowerCase();
-            const prev = membersByUid.get(dictKey) || null;
-            const prevTs = Number(prev?.updatedAt) || 0;
-            const nextTs = Number(latest.updatedAt) || 0;
-            // Se o usuário está fisicamente no canal da sala (fallbackInLobby === true), não descarta por falta de updatedAt
-            if (prev && !(fallbackInLobby === true && prev.inLobby !== true) && nextTs > 0 && prevTs > nextTs) continue;
-            const hasInLobbyFlag = typeof latest.inLobby === 'boolean';
-            const inLobby = fallbackInLobby === true
+            const uid = normalizeUidKey(latest.userId || key);
+            if (!uid) continue;
+            const prev = usersMap.get(uid) || null;
+            const hasInLobby = typeof latest.inLobby === 'boolean';
+            const inLobby = fromRoomChannel
               ? (latest.inLobby !== false)
-              : (hasInLobbyFlag
-                ? latest.inLobby
-                : Boolean(latest.roomId || latest.lobbyId || prev?.inLobby));
+              : (hasInLobby ? latest.inLobby : Boolean(latest.roomId || latest.lobbyId || prev?.inLobby));
             const roomId = inLobby
-              ? (latest.roomId || latest.lobbyId || fallbackRoomId || prev?.roomId || DEFAULT_LOBBY_ID)
+              ? (latest.roomId || latest.lobbyId || prev?.roomId || DEFAULT_LOBBY_ID)
               : null;
-            const isLive = Boolean(inLobby && (latest.isLive === true || latest.isStreaming === true || latest.status === 'live' || (fallbackInLobby === true && prev?.isLive)));
-            const isAfk = Boolean(inLobby && (latest.isAfk === true || latest.status === 'afk'));
-            const classId = getValidAvatar(latest.classId || latest.heroClass || latest.avatar || prev?.classId, DEFAULT_AVATAR);
-            const rawAvatarUrl = (typeof latest.avatarUrl === 'string' && /^https:\/\//i.test(latest.avatarUrl)) ? latest.avatarUrl : null;
-            const avatarUrl = rawAvatarUrl || prev?.avatarUrl || null;
-            const member = {
-              id: dictKey,
-              userId: rawUid || dictKey,
-              peerId: latest.peerId || `abyss-${rawUid || dictKey}`,
-              name: name || prev?.name || 'Jogador',
-              avatarUrl,
-              classId,
-              level: Number.isFinite(Number(latest.level)) ? Math.max(0, Math.floor(Number(latest.level))) : (prev?.level || 0),
-              xp: Number.isFinite(Number(latest.xp)) ? Math.max(0, Math.floor(Number(latest.xp))) : (prev?.xp || 0),
+            const isLive = Boolean(inLobby && (latest.isLive === true || latest.isStreaming === true || latest.status === 'live' || (fromRoomChannel && prev?.isLive)));
+            const isAfk = fromRoomChannel && prev && prev.isOnline === true
+              ? Boolean(prev.isAfk)
+              : Boolean(inLobby && (latest.isAfk === true || latest.status === 'afk'));
+            const incoming = {
+              name: latest.nickname || latest.name,
+              avatarUrl: latest.avatarUrl,
+              classId: latest.classId || latest.heroClass || latest.avatar,
+              level: latest.level,
+              xp: latest.xp
+            };
+            const profFields = pickProfileFields(uid, prev, incoming, false);
+            usersMap.set(uid, {
+              ...(prev || {}),
+              id: uid,
+              userId: uid,
+              peerId: latest.peerId || prev?.peerId || `abyss-${uid}`,
+              ...profFields,
+              avatar: profFields.classId,
               joinedAt: Number(latest.joinedAt) || prev?.joinedAt || 0,
+              isOnline: true,
               inLobby,
               isLive,
               isStreaming: isLive,
               isWatching: Boolean(inLobby && (latest.isWatching === true || latest.xpStatus === 'watching')),
               watchingName: latest.watchingName || prev?.watchingName || null,
               isAfk,
-              isOnline: true,
               streamTitle: isLive ? (cleanStreamTitle(latest.streamTitle) || prev?.streamTitle || '') : '',
               streamIcon: isLive ? (getSafeIcon(latest.streamIcon) || prev?.streamIcon || null) : null,
-              roomName: inLobby ? formatRoomLabel(roomId) : null,
               roomId,
+              roomName: inLobby ? formatRoomLabel(roomId) : null,
               status: isLive ? 'live' : (isAfk ? 'afk' : (inLobby ? 'in_lobby' : 'online')),
-              updatedAt: nextTs || prevTs || Date.now()
-            };
-            membersByUid.set(dictKey, member);
+              updatedAt: Number(latest.updatedAt) || prev?.updatedAt || Date.now()
+            });
           }
         };
 
         try {
           if (globalOnlineChannel && typeof globalOnlineChannel.presenceState === 'function') {
-            mergeSource(globalOnlineChannel.presenceState(), false, null);
-          }
-        } catch (_) {}
-        try {
-          if (lobbyObserverChannel && typeof lobbyObserverChannel.presenceState === 'function') {
-            mergeSource(lobbyObserverChannel.presenceState(), true, DEFAULT_LOBBY_ID);
+            applyPresenceState(globalOnlineChannel.presenceState(), false);
           }
         } catch (_) {}
         try {
           if (activeRoomChannel && typeof activeRoomChannel.presenceState === 'function') {
-            mergeSource(activeRoomChannel.presenceState(), true, activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID);
+            applyPresenceState(activeRoomChannel.presenceState(), true);
           }
         } catch (_) {}
-        return Array.from(membersByUid.values());
+
+        // 3) Sobreposição do LiveKit (somente quando conectado): atualiza apenas isOnline, inLobby e isLive — NUNCA sobrescreve perfil!
+        if (connected && livekitRoom) {
+          const roomIdFallback = activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID;
+          const applyLivekitOverlay = (uid, peerId, nameHint, hasVideoPub, isLocal) => {
+            if (!uid) return;
+            const prev = usersMap.get(uid) || null;
+            const profFields = isLocal
+              ? {
+                  name: getMyCustomNick(),
+                  classId: getValidAvatar(state.avatar, DEFAULT_AVATAR),
+                  level: Number.isFinite(Number(state.level)) ? Math.min(MAX_LEVEL, Math.max(0, Math.floor(Number(state.level)))) : 0,
+                  xp: Number.isFinite(Number(state.xp)) ? Math.max(0, Math.floor(Number(state.xp))) : 0,
+                  avatarUrl: getMyDiscordAvatarUrl() || prev?.avatarUrl || null
+                }
+              : pickProfileFields(uid, prev, { name: nameHint }, false);
+            const isLive = Boolean(isLocal ? state.isStreaming : (hasVideoPub || prev?.isLive || state.remoteStreams.get(peerId)?.stream?.getVideoTracks().length > 0));
+            const isAfk = Boolean(isLocal ? state.isAfk : prev?.isAfk);
+            const localWatch = isLocal ? getWatchingContext() : null;
+            const isWatching = Boolean(isLocal ? localWatch?.isWatching : prev?.isWatching);
+            usersMap.set(uid, {
+              ...(prev || {}),
+              id: uid,
+              userId: uid,
+              peerId: peerId || prev?.peerId || `abyss-${uid}`,
+              ...profFields,
+              avatar: profFields.classId,
+              isOnline: true,
+              inLobby: true,
+              isLive,
+              isStreaming: isLive,
+              isWatching,
+              watchingName: isLocal ? (localWatch?.watchingName || null) : (prev?.watchingName || null),
+              isAfk,
+              roomId: prev?.roomId || roomIdFallback,
+              roomName: formatRoomLabel(prev?.roomId || roomIdFallback),
+              streamTitle: isLocal ? (state.isStreaming ? cleanStreamTitle(state.streamTitle) : '') : (prev?.streamTitle || ''),
+              streamIcon: isLocal ? (state.isStreaming ? getSafeIcon(state.streamIcon) : null) : (prev?.streamIcon || null),
+              status: isLive ? 'live' : (isAfk ? 'afk' : 'in_lobby'),
+              updatedAt: prev?.updatedAt || Date.now()
+            });
+          };
+
+          if (myUid) {
+            applyLivekitOverlay(myUid, state.myPeerId || `abyss-${myUid}`, getMyCustomNick(), Boolean(state.isStreaming), true);
+          }
+          for (const participant of livekitRoom.remoteParticipants.values()) {
+            if (!participant || participant.identity === state.myPeerId) continue;
+            const uid = normalizeUidKey(participant.identity);
+            const hasVideoPub = Array.from(participant.trackPublications?.values?.() || []).some(
+              (pub) => pub && (pub.source === Track.Source.ScreenShare || pub.kind === 'video')
+            );
+            applyLivekitOverlay(uid, participant.identity, participant.name, hasVideoPub, false);
+          }
+        } else if (myUid && usersMap.has(myUid)) {
+          // Desconectado: garante dados locais reais no próprio registro sem forçar inLobby
+          const prevMe = usersMap.get(myUid);
+          usersMap.set(myUid, {
+            ...prevMe,
+            name: getMyCustomNick(),
+            classId: getValidAvatar(state.avatar, DEFAULT_AVATAR),
+            avatar: getValidAvatar(state.avatar, DEFAULT_AVATAR),
+            level: Number.isFinite(Number(state.level)) ? Math.min(MAX_LEVEL, Math.max(0, Math.floor(Number(state.level)))) : prevMe.level,
+            xp: Number.isFinite(Number(state.xp)) ? Math.max(0, Math.floor(Number(state.xp))) : prevMe.xp,
+            avatarUrl: getMyDiscordAvatarUrl() || prevMe.avatarUrl || null
+          });
+        }
+
+        return usersMap;
+      }
+
+      function getGlobalPresenceMembers() {
+        return Array.from(buildMergedUsers().values()).filter((u) => u.isOnline === true);
       }
 
       const KNOWN_PEERS_KEY = 'abyss_known_peers';
@@ -5960,132 +6292,52 @@
         const offlineListEl = document.getElementById('friendsOfflineList');
 
         const knownPeers = loadKnownPeers();
+        const mergedUsers = buildMergedUsers();
         const onlineByKey = new Map();
-        const mergePresenceMap = (stateMap, fallbackRoomId = null) => {
-          if (!stateMap || typeof stateMap !== 'object') return;
-          for (const [key, entries] of Object.entries(stateMap)) {
-            if (!Array.isArray(entries) || entries.length === 0) continue;
-            const latest = entries[entries.length - 1];
-            if (!latest) continue;
-            const name = String(latest.nickname || latest.name || '').trim();
-            const id = String(latest.userId || key || '').trim();
-            if (!id && !name) continue;
-            const dictKey = id || name.toLowerCase();
-            const classId = getValidAvatar(latest.classId || latest.avatar, DEFAULT_AVATAR);
-            const rawAvatarUrl = (typeof latest.avatarUrl === 'string' && /^https:\/\//i.test(latest.avatarUrl)) ? latest.avatarUrl : null;
-            const prevOnline = onlineByKey.get(dictKey) || null;
-            const prevKnown = knownPeers[dictKey] || null;
-            const avatarUrl = rawAvatarUrl
-              || (prevOnline && prevOnline.avatarUrl)
-              || (prevKnown && typeof prevKnown.avatarUrl === 'string' && /^https:\/\//i.test(prevKnown.avatarUrl) ? prevKnown.avatarUrl : null);
-            const hasInLobbyFlag = typeof latest.inLobby === 'boolean';
-            const inLobby = fallbackRoomId
-              ? (latest.inLobby !== false)
-              : (hasInLobbyFlag
-                ? latest.inLobby
-                : Boolean(latest.roomId || latest.lobbyId));
-            const resolvedRoomId = inLobby
-              ? (latest.roomId || latest.lobbyId || fallbackRoomId || (prevOnline && prevOnline.roomId) || DEFAULT_LOBBY_ID)
-              : null;
-            const isLive = Boolean(inLobby && (latest.isLive === true || latest.isStreaming === true || latest.status === 'live'));
-            let resolvedStatus = 'online';
-            if (inLobby && (latest.isAfk || latest.status === 'afk')) resolvedStatus = 'afk';
-            else if (inLobby && isLive) resolvedStatus = 'live';
-            else if (inLobby) resolvedStatus = 'in_room';
+
+        for (const u of mergedUsers.values()) {
+          if (!u || !u.id) continue;
+          const dictKey = String(u.id);
+          const prevKnown = knownPeers[dictKey] || null;
+          const avatarUrl = u.avatarUrl || (prevKnown && typeof prevKnown.avatarUrl === 'string' && /^https:\/\//i.test(prevKnown.avatarUrl) ? prevKnown.avatarUrl : null);
+          if (u.isOnline === true) {
             onlineByKey.set(dictKey, {
               id: dictKey,
-              userId: id,
-              name: name || (prevOnline && prevOnline.name) || 'Jogador',
+              userId: u.userId || dictKey,
+              name: u.name || (prevKnown && prevKnown.name) || 'Jogador',
               avatarUrl,
-              classId,
-              inLobby,
-              isLive,
-              roomName: latest.roomName || (resolvedRoomId ? formatRoomLabel(resolvedRoomId) : null),
-              status: resolvedStatus,
-              roomId: resolvedRoomId
+              classId: u.classId,
+              inLobby: u.inLobby === true,
+              isLive: u.isLive === true,
+              isAfk: u.isAfk === true,
+              roomName: u.roomName,
+              status: u.status,
+              roomId: u.roomId
             });
             knownPeers[dictKey] = {
               id: dictKey,
-              name: name || (prevKnown && prevKnown.name) || 'Jogador',
+              name: u.name || (prevKnown && prevKnown.name) || 'Jogador',
               avatarUrl,
-              classId,
+              classId: u.classId,
               lastSeen: Date.now()
             };
+          } else if (!prevKnown) {
+            knownPeers[dictKey] = {
+              id: dictKey,
+              name: u.name || 'Jogador',
+              avatarUrl,
+              classId: u.classId,
+              lastSeen: 0
+            };
+          } else {
+            knownPeers[dictKey] = {
+              ...prevKnown,
+              name: u.name || prevKnown.name,
+              avatarUrl: avatarUrl || prevKnown.avatarUrl || null,
+              classId: u.classId || prevKnown.classId
+            };
           }
-        };
-
-        try {
-          if (globalOnlineChannel && typeof globalOnlineChannel.presenceState === 'function') {
-            mergePresenceMap(globalOnlineChannel.presenceState(), null);
-          }
-        } catch (_) {}
-        try {
-          if (lobbyObserverChannel && typeof lobbyObserverChannel.presenceState === 'function') {
-            mergePresenceMap(lobbyObserverChannel.presenceState(), DEFAULT_LOBBY_ID);
-          }
-        } catch (_) {}
-        try {
-          if (activeRoomChannel && typeof activeRoomChannel.presenceState === 'function') {
-            mergePresenceMap(activeRoomChannel.presenceState(), activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID);
-          }
-        } catch (_) {}
-        try {
-          if (isLivekitConnected()) {
-            const roomIdFallback = activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID;
-            const seenOnlineNames = new Set(
-              Array.from(onlineByKey.values()).map((m) => String(m.name || '').trim().toLowerCase()).filter(Boolean)
-            );
-            for (const p of state.peers.values()) {
-              if (!p) continue;
-              const isMePeer = p.peerId === state.myPeerId;
-              const uid = String(isMePeer ? (state.session?.user?.id || getMyDungeonUserId() || '') : (p.userId || p.peerId || '')).trim();
-              const pname = String(isMePeer ? getMyCustomNick() : (p.name || 'Jogador')).trim();
-              const nameKey = pname.toLowerCase();
-              const isAlreadyOnline = (uid && onlineByKey.has(uid)) || (nameKey && seenOnlineNames.has(nameKey));
-              const isPeerLive = isMePeer ? Boolean(state.isStreaming) : Boolean(p.isStreaming || state.remoteStreams.get(p.peerId)?.stream?.getVideoTracks().length > 0);
-              if (isAlreadyOnline) {
-                for (const existing of onlineByKey.values()) {
-                  if ((uid && existing.userId === uid) || (nameKey && String(existing.name || '').trim().toLowerCase() === nameKey)) {
-                    existing.inLobby = true;
-                    existing.roomId = existing.roomId || roomIdFallback;
-                    existing.roomName = existing.roomName || formatRoomLabel(roomIdFallback);
-                    if (isPeerLive) {
-                      existing.isLive = true;
-                      existing.status = 'live';
-                    }
-                  }
-                }
-                continue;
-              }
-              if (!uid && !nameKey) continue;
-              const dictKey = uid || nameKey;
-              const classId = getValidAvatar(p.classId || p.avatar, DEFAULT_AVATAR);
-              const rawAvatar = isMePeer ? getMyDiscordAvatarUrl() : ((typeof p.avatarUrl === 'string' && /^https:\/\//i.test(p.avatarUrl)) ? p.avatarUrl : null);
-              const prevKnown = knownPeers[dictKey] || null;
-              const avatarUrl = rawAvatar || (prevKnown && prevKnown.avatarUrl) || null;
-              onlineByKey.set(dictKey, {
-                id: dictKey,
-                userId: uid,
-                name: pname,
-                avatarUrl,
-                classId,
-                inLobby: true,
-                isLive: isPeerLive,
-                roomName: formatRoomLabel(roomIdFallback),
-                status: p.isAfk ? 'afk' : (isPeerLive ? 'live' : 'in_room'),
-                roomId: roomIdFallback
-              });
-              seenOnlineNames.add(nameKey);
-              knownPeers[dictKey] = {
-                id: dictKey,
-                name: pname,
-                avatarUrl,
-                classId,
-                lastSeen: Date.now()
-              };
-            }
-          }
-        } catch (_) {}
+        }
 
         saveKnownPeers(knownPeers);
 
@@ -6753,19 +7005,21 @@
 
           room.on(RoomEvent.ParticipantConnected, (participant) => {
             if (!participant || participant.identity === state.myPeerId) return;
-            const extractedUid = String(participant.identity || '').replace(/^abyss-/, '');
+            const extractedUid = normalizeUidKey(participant.identity);
+            const prof = profilesCache.get(extractedUid) || null;
             if (!state.peers.has(participant.identity)) {
               state.peers.set(participant.identity, {
                 peerId: participant.identity,
                 userId: extractedUid,
-                name: participant.name || 'Jogador',
-                avatar: DEFAULT_AVATAR,
-                level: 0,
-                xp: 0,
+                name: prof?.name || participant.name || 'Jogador',
+                avatar: prof?.classId || null,
+                level: prof?.level ?? null,
+                xp: prof?.xp ?? null,
                 isStreaming: false,
                 hasAudio: false
               });
             }
+            loadProfilesCache(true);
             refreshAllPresenceUI();
             renderStreamSwitcher();
           });
@@ -6784,17 +7038,18 @@
             if (!participant || participant.identity === state.myPeerId) return;
             if (!publication || (publication.source !== Track.Source.ScreenShare && publication.kind !== 'video')) return;
             const pid = participant.identity;
-            const extractedUid = String(pid).replace(/^abyss-/, '');
+            const extractedUid = normalizeUidKey(pid);
+            const prof = profilesCache.get(extractedUid) || null;
             const prevPeer = state.peers.get(pid) || {
               peerId: pid,
               userId: extractedUid,
-              name: participant.name || 'Jogador',
-              avatar: DEFAULT_AVATAR,
-              level: 0,
-              xp: 0,
+              name: prof?.name || participant.name || 'Jogador',
+              avatar: prof?.classId || null,
+              level: prof?.level ?? null,
+              xp: prof?.xp ?? null,
               hasAudio: false
             };
-            prevPeer.name = participant.name || prevPeer.name;
+            prevPeer.name = prof?.name || prevPeer.name || participant.name || 'Jogador';
             prevPeer.isStreaming = true;
             state.peers.set(pid, prevPeer);
             if (state.focusedPeerId === pid) {
@@ -6974,7 +7229,8 @@
 
           for (const participant of room.remoteParticipants.values()) {
             if (participant.identity === state.myPeerId) continue;
-            const extractedUid = String(participant.identity || '').replace(/^abyss-/, '');
+            const extractedUid = normalizeUidKey(participant.identity);
+            const prof = profilesCache.get(extractedUid) || null;
             const hasScreenPub = Array.from(participant.trackPublications?.values?.() || []).some(
               (pub) => pub && (pub.source === Track.Source.ScreenShare || pub.kind === 'video')
             );
@@ -6985,10 +7241,10 @@
               state.peers.set(participant.identity, {
                 peerId: participant.identity,
                 userId: extractedUid,
-                name: participant.name || 'Jogador',
-                avatar: DEFAULT_AVATAR,
-                level: 0,
-                xp: 0,
+                name: prof?.name || participant.name || 'Jogador',
+                avatar: prof?.classId || null,
+                level: prof?.level ?? null,
+                xp: prof?.xp ?? null,
                 isStreaming: hasScreenPub,
                 hasAudio: hasAudioPub
               });
@@ -6998,6 +7254,7 @@
               ex.hasAudio = ex.hasAudio || hasAudioPub;
             }
           }
+          loadProfilesCache(true);
           publishPresence({
             inLobby: true,
             isLive: false,
@@ -8880,68 +9137,17 @@
       function renderParticipants() {
         if (isEditingNick) return;
         const connected = isLivekitConnected();
-        const myUid = String(getMyDungeonUserId());
-        const globalLobbyMembers = getGlobalPresenceMembers().filter((m) => m.inLobby === true);
-        const { byUid: presenceByUid, byName: presenceByName } = getPresenceMemberMap();
-        const dedupedByUid = new Map();
+        const myUid = normalizeUidKey(state.session?.user?.id || getMyDungeonUserId());
+        const mergedUsers = buildMergedUsers();
 
-        // Fonte primária: membros com inLobby === true no abyss-global-presence (funciona mesmo desconectado)
-        for (const m of globalLobbyMembers) {
-          const uid = String(m.userId || '').replace(/^abyss-/, '').trim();
-          if (!uid) continue;
-          if (!connected && uid === myUid) continue;
-          dedupedByUid.set(uid, {
-            peer: {
-              peerId: m.peerId || `abyss-${uid}`,
-              userId: uid,
-              name: m.name || 'Jogador',
-              avatar: m.classId || DEFAULT_AVATAR,
-              avatarUrl: m.avatarUrl || null,
-              level: m.level || 0,
-              xp: m.xp || 0,
-              joinedAt: m.joinedAt || 0,
-              isStreaming: Boolean(m.isLive),
-              isWatching: Boolean(m.isWatching),
-              isAfk: Boolean(m.isAfk),
-              streamTitle: m.streamTitle || '',
-              streamIcon: m.streamIcon || null
-            },
-            joinedAt: Number(m.joinedAt || 0),
-            updatedAt: Number(m.updatedAt || 0)
+        const list = Array.from(mergedUsers.values())
+          .filter((u) => u.inLobby === true && (connected || u.userId !== myUid))
+          .sort((a, b) => {
+            const aLive = Boolean(a.isLive);
+            const bLive = Boolean(b.isLive);
+            if (aLive !== bLive) return aLive ? -1 : 1;
+            return 0;
           });
-        }
-
-        // Mescla peers do LiveKit quando conectado (priorizando estado local para o próprio usuário)
-        if (connected) {
-          for (const p of state.peers.values()) {
-            const isMeEntry = p.peerId === state.myPeerId;
-            const uid = String(isMeEntry ? myUid : (p.userId || p.peerId)).replace(/^abyss-/, '').trim();
-            if (!uid) continue;
-            const presEntry = !isMeEntry ? presenceByUid.get(uid) : null;
-            const joinedAt = Number(presEntry?.joinedAt || p.joinedAt || 0);
-            const prev = dedupedByUid.get(uid);
-            const mergedPeer = prev ? { ...prev.peer, ...p, peerId: p.peerId, userId: uid } : { ...p, userId: uid };
-            if (!isMeEntry && prev?.peer?.isStreaming) mergedPeer.isStreaming = mergedPeer.isStreaming || prev.peer.isStreaming;
-            if (!isMeEntry && prev?.peer?.avatarUrl && !mergedPeer.avatarUrl) mergedPeer.avatarUrl = prev.peer.avatarUrl;
-            dedupedByUid.set(uid, { peer: mergedPeer, joinedAt, updatedAt: prev?.updatedAt || 0 });
-          }
-        }
-
-        const list = Array.from(dedupedByUid.values())
-          .map((entry) => entry.peer)
-          .filter((p) => connected || (p.peerId !== state.myPeerId && String(p.userId || '') !== myUid));
-        list.sort((a, b) => {
-          const aMe = a.peerId === state.myPeerId || String(a.userId || '') === myUid;
-          const bMe = b.peerId === state.myPeerId || String(b.userId || '') === myUid;
-          const aUid = String(aMe ? myUid : (a.userId || a.peerId));
-          const bUid = String(bMe ? myUid : (b.userId || b.peerId));
-          const aPres = !aMe ? (presenceByUid.get(aUid) || null) : null;
-          const bPres = !bMe ? (presenceByUid.get(bUid) || null) : null;
-          const aLive = aMe ? Boolean(state.isStreaming) : Boolean(a.isStreaming || aPres?.isStreaming);
-          const bLive = bMe ? Boolean(state.isStreaming) : Boolean(b.isStreaming || bPres?.isStreaming);
-          if (aLive !== bLive) return aLive ? -1 : 1;
-          return 0;
-        });
 
         dom.participantCount.textContent = `${list.length}/${MAX_PARTICIPANTS}`;
         dom.participantList.innerHTML = '';
@@ -8954,14 +9160,8 @@
         if (myFooterEl) myFooterEl.innerHTML = '';
 
         for (const p of list) {
-          const isMe = connected && (p.peerId === state.myPeerId || String(p.userId || '') === myUid);
-          const pKeyName = String(p.name || '').trim().toLowerCase();
-          const presMember = !isMe
-            ? (presenceByUid.get(String(p.userId || '')) || presenceByUid.get(String(p.peerId || '')) || presenceByName.get(pKeyName) || null)
-            : null;
-          const isLive = isMe
-            ? Boolean(state.isStreaming)
-            : Boolean(p.isStreaming || presMember?.isStreaming || (connected && state.remoteStreams.get(p.peerId)?.stream?.getVideoTracks().length > 0));
+          const isMe = connected && (p.peerId === state.myPeerId || p.userId === myUid);
+          const isLive = Boolean(p.isLive);
           const isFocused = connected && state.focusedPeerId === p.peerId;
 
           const item = document.createElement('div');
@@ -8970,28 +9170,28 @@
           if (isLive) item.classList.add('streaming', 'streaming-live', 'clickable');
           if (isFocused) item.classList.add('focused');
 
-          const displayNameToShow = isMe ? getMyCustomNick() : (presMember?.name || p.name || 'Jogador');
+          const displayNameToShow = isMe ? getMyCustomNick() : (p.name || 'Jogador');
           const initial = (displayNameToShow || '?').trim().charAt(0).toUpperCase();
-          const validAvatar = getValidAvatar(isMe ? state.avatar : (presMember?.classId || p.avatar), null);
+          const validAvatar = getValidAvatar(isMe ? state.avatar : p.classId, DEFAULT_AVATAR);
           const classLabel = validAvatar ? AVATAR_LABELS[validAvatar] : '';
           const classPassive = validAvatar ? CLASS_XP_PASSIVES[validAvatar] : null;
-          const rawLevelVal = Number.isFinite(Number(isMe ? state.level : presMember?.level ?? p.level))
-            ? Math.max(0, Math.floor(Number(isMe ? state.level : presMember?.level ?? p.level)))
+          const rawLevelVal = Number.isFinite(Number(isMe ? state.level : p.level))
+            ? Math.max(0, Math.floor(Number(isMe ? state.level : p.level)))
             : 0;
           const levelVal = Math.min(MAX_LEVEL, rawLevelVal);
           const isMaxLvl = levelVal >= MAX_LEVEL;
           const xpReq = Math.max(1, getXpForNextLevel(levelVal));
-          const rawXpVal = Number.isFinite(Number(isMe ? state.xp : presMember?.xp ?? p.xp))
-            ? Math.max(0, Math.floor(Number(isMe ? state.xp : presMember?.xp ?? p.xp)))
+          const rawXpVal = Number.isFinite(Number(isMe ? state.xp : p.xp))
+            ? Math.max(0, Math.floor(Number(isMe ? state.xp : p.xp)))
             : 0;
           const xpVal = isMaxLvl ? xpReq : Math.min(xpReq, rawXpVal);
           const xpPct = isMaxLvl ? 100 : Math.min(100, Math.max(0, (xpVal / xpReq) * 100));
-          const myDungeonId = isMe ? getMyDungeonUserId() : (presMember?.userId || p.userId || p.peerId);
+          const myDungeonId = isMe ? getMyDungeonUserId() : (p.userId || p.peerId);
           const localWatchInfo = getWatchingContext();
-          const isPeerWatching = isMe ? localWatchInfo.isWatching : Boolean(presMember?.isWatching || p.isWatching || p.xpStatus === 'watching');
+          const isPeerWatching = isMe ? localWatchInfo.isWatching : Boolean(p.isWatching);
           const rawDiscordAvatar = isMe
             ? getMyDiscordAvatarUrl()
-            : (p.avatarUrl || presMember?.avatarUrl || null);
+            : (p.avatarUrl || null);
           const safeDiscordAvatar = (typeof rawDiscordAvatar === 'string' && /^https:\/\//i.test(rawDiscordAvatar))
             ? rawDiscordAvatar
             : null;
@@ -9108,7 +9308,7 @@
             });
           }
 
-          const isPeerAfk = isMe ? Boolean(state.isAfk) : Boolean(p.isAfk || presMember?.isAfk);
+          const isPeerAfk = isMe ? Boolean(state.isAfk) : Boolean(p.isAfk);
           if (isPeerAfk) item.classList.add('is-afk');
           if (!isMe) {
             item.addEventListener('contextmenu', (ev) => {
@@ -9152,17 +9352,9 @@
       }
 
       function applyLocalPeerAction(targetId, peerId, action) {
-        const targetUid = String(targetId || '');
+        const targetUid = normalizeUidKey(targetId);
+        // AFK é sempre calculado e publicado exclusivamente pelo próprio cliente via abyss-global-presence
         if (action === 'afk' || action === 'revive') {
-          const nextAfk = action === 'afk';
-          for (const [pid, peer] of state.peers.entries()) {
-            if (pid === peerId || String(peer?.userId || '') === targetUid) {
-              peer.isAfk = nextAfk;
-              if (nextAfk) peer.isStreaming = false;
-            }
-          }
-          renderParticipants();
-          renderPartyXpPanel();
           return;
         }
         if (action === 'kick') {
@@ -10587,14 +10779,12 @@
                 if (payload.action === 'afk') {
                   state.isAfk = true;
                   if (state.isStreaming) stopBroadcast();
-                  sendCurrentPresence();
-                  renderParticipants();
-                  renderPartyXpPanel();
+                  publishPresence({ inLobby: isLivekitConnected(), isLive: false, isStreaming: false, isAfk: true });
+                  refreshAllPresenceUI();
                 } else if (payload.action === 'revive') {
                   state.isAfk = false;
-                  sendCurrentPresence();
-                  renderParticipants();
-                  renderPartyXpPanel();
+                  publishPresence({ inLobby: isLivekitConnected(), isAfk: false });
+                  refreshAllPresenceUI();
                 } else if (payload.action === 'kick') {
                   const kickedChannel = activeRoomChannel || presenceChannel;
                   activeRoomChannel = null;
@@ -10827,6 +11017,7 @@
             activeRoomChannel = null;
             activeRoomChannelUserId = null;
             lobbyObserverChannel = null;
+            profilesRealtimeChannel = null;
             presenceChannel = null;
             presenceSubscribed = false;
             globalOnlineChannel = null;
