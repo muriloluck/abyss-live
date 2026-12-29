@@ -3227,8 +3227,8 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      opacity: 0;
-      pointer-events: none;
+      opacity: 1;
+      pointer-events: auto;
       transition: opacity 120ms ease;
       flex-shrink: 0;
     }
@@ -3242,7 +3242,7 @@
     }
 
     .mod-action-btn {
-      width: 22px;
+      min-width: 24px;
       height: 22px;
       border-radius: 5px;
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -3254,7 +3254,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      padding: 0;
+      padding: 0 5px;
       line-height: 1;
     }
 
@@ -5983,16 +5983,11 @@
         return false;
       }
 
-      function buildRoleBadgeHtml(role, isBanned = false) {
+      function buildRoleBadgeHtml(role) {
         const r = normalizeRole(role);
-        const myRole = getMyRole();
-        const parts = [];
-        if (r === 'admin') parts.push('<span class="role-badge-pill admin">ADMIN</span>');
-        else if (r === 'mod') parts.push('<span class="role-badge-pill mod">MOD</span>');
-        if (isBanned && (myRole === 'admin' || myRole === 'mod')) {
-          parts.push('<span class="role-badge-pill banned">BAN</span>');
-        }
-        return parts.join('');
+        if (r === 'admin') return '<span class="role-badge-pill admin">ADMIN</span>';
+        if (r === 'mod') return '<span class="role-badge-pill mod">MOD</span>';
+        return '';
       }
 
       function buildModActionsHtml(target, isMe) {
@@ -6002,7 +5997,7 @@
         const targetUid = escapeHtml(String(target?.userId || target?.id || ''));
         const btns = [];
         if (target?.inLobby === true) {
-          btns.push(`<button type="button" class="mod-action-btn danger" data-mod-action="kick" data-mod-uid="${targetUid}" title="Expulsar da sala" aria-label="Expulsar da sala">⏏</button>`);
+          btns.push(`<button type="button" class="mod-action-btn danger" data-mod-action="kick" data-mod-uid="${targetUid}" title="Expulsar da sala" aria-label="Expulsar da sala">✕</button>`);
         }
         const isBanned = Boolean(target?.isBanned === true);
         btns.push(`<button type="button" class="mod-action-btn danger" data-mod-action="${isBanned ? 'unban' : 'ban'}" data-mod-uid="${targetUid}" title="${isBanned ? 'Desbanir usuário' : 'Banir usuário'}" aria-label="${isBanned ? 'Desbanir usuário' : 'Banir usuário'}">${isBanned ? '↺' : '⊘'}</button>`);
@@ -6021,7 +6016,10 @@
       async function forceDisconnectFromLobby(reasonMsg = '') {
         try {
           stopPassiveXpLoop();
-          if (state.isStreaming || state.localStream) stopBroadcast();
+          if (state.isStreaming || state.localStream) {
+            try { await unpublishLocalTracksFromLiveKit(); } catch (err) { console.error('[ADMIN] Erro ao despublicar tracks:', err); }
+            stopBroadcast();
+          }
           state.isStreaming = false;
           state.isAfk = false;
           state.roomCode = '';
@@ -6639,6 +6637,7 @@
             onlineByKey.set(dictKey, {
               id: dictKey,
               userId: u.userId || dictKey,
+              peerId: u.peerId || `abyss-${u.userId || dictKey}`,
               name: u.name || (prevKnown && prevKnown.name) || 'Jogador',
               avatarUrl,
               classId: u.classId,
@@ -6764,10 +6763,8 @@
             const subText = presInfo.label;
             const subClass = presInfo.subClass;
             const canJoin = Boolean(!isMe && roomId && roomId !== myRoom);
-            const modActionsHtml = buildModActionsHtml(m, isMe);
-            const row = document.createElement(canJoin && !modActionsHtml ? 'button' : 'div');
-            if (canJoin && !modActionsHtml) row.type = 'button';
-            if (canJoin && modActionsHtml) row.setAttribute('role', 'button');
+            const row = document.createElement(canJoin ? 'button' : 'div');
+            if (canJoin) row.type = 'button';
             row.className = `friend-item${canJoin ? ' clickable' : ''}`;
             row.title = canJoin ? `Clique para entrar em ${roomLabel}` : m.name;
             const initial = (m.name || 'A').trim().charAt(0).toUpperCase();
@@ -6783,13 +6780,25 @@
               <span class="friend-info">
                 <span class="friend-name-row">
                   <span class="friend-name">${escapeHtml(m.name)}</span>
-                  ${buildRoleBadgeHtml(m.role, m.isBanned)}
+                  ${buildRoleBadgeHtml(m.role)}
                 </span>
                 <span class="friend-sub${subClass}" style="display: block;">${escapeHtml(subText)}</span>
               </span>
-              ${modActionsHtml}
             `;
-            bindModActionHandlers(row, m);
+            if (!isMe) {
+              row.addEventListener('contextmenu', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                openPeerContextMenu(ev, {
+                  peerId: m.peerId || `abyss-${m.userId || m.id}`,
+                  userId: m.userId || m.id,
+                  targetId: String(m.userId || m.id),
+                  name: m.name,
+                  role: m.role,
+                  inLobby: m.inLobby === true
+                });
+              });
+            }
             if (canJoin) {
               row.addEventListener('click', () => {
                 if (state.roomCode) leaveRoomCleanup();
@@ -6827,13 +6836,11 @@
               <span class="friend-info">
                 <span class="friend-name-row">
                   <span class="friend-name">${escapeHtml(m.name)}</span>
-                  ${buildRoleBadgeHtml(mergedOff.role, mergedOff.isBanned)}
+                  ${buildRoleBadgeHtml(mergedOff.role)}
                 </span>
                 <span class="friend-sub" style="display: block;">Offline</span>
               </span>
-              ${buildModActionsHtml(mergedOff, false)}
             `;
-            bindModActionHandlers(row, mergedOff);
             offlineListEl.appendChild(row);
           }
         }
@@ -7284,19 +7291,27 @@
         let videoPublished = false;
         if (videoTrack) {
           if ('contentHint' in videoTrack) videoTrack.contentHint = 'motion';
+          const targetBitrate = Math.max(2000000, profile?.maxBitrate || 5000000);
           try {
             livekitPublishedVideoPub = await lp.publishTrack(videoTrack, {
               source: Track.Source.ScreenShare,
               videoCodec: 'h264',
               simulcast: false,
+              contentHint: 'motion',
               degradationPreference: 'maintain-framerate',
+              screenShareEncoding: {
+                maxBitrate: targetBitrate,
+                maxFramerate: 60,
+                priority: 'high'
+              },
               videoEncoding: {
-                maxBitrate: Math.max(2000000, profile?.maxBitrate || 5000000),
-                maxFramerate: 60
+                maxBitrate: targetBitrate,
+                maxFramerate: 60,
+                priority: 'high'
               }
             });
             videoPublished = Boolean(livekitPublishedVideoPub);
-            const sender = livekitPublishedVideoPub?.sender;
+            const sender = livekitPublishedVideoPub?.track?.sender || livekitPublishedVideoPub?.sender;
             if (sender && typeof sender.getParameters === 'function' && typeof sender.setParameters === 'function') {
               try {
                 const params = sender.getParameters();
@@ -7308,12 +7323,13 @@
                 params.degradationPreference = 'maintain-framerate';
                 params.encodings[0].maxFramerate = 60;
                 params.encodings[0].scaleResolutionDownBy = scaleDown;
-                params.encodings[0].maxBitrate = Math.max(2000000, profile?.maxBitrate || 5000000);
-                params.encodings[0].minBitrate = 2000000;
+                params.encodings[0].maxBitrate = targetBitrate;
                 params.encodings[0].priority = 'high';
                 params.encodings[0].networkPriority = 'high';
                 await sender.setParameters(params);
-              } catch (_) {}
+              } catch (err) {
+                console.error('[LIVEKIT SETPARAMS ERROR]', err);
+              }
             }
           } catch (err) {
             livekitPublishedVideoPub = null;
@@ -8565,7 +8581,8 @@
                 mandatory: {
                   chromeMediaSource: 'desktop',
                   chromeMediaSourceId: selected.id,
-                  minFrameRate: 60,
+                  maxWidth: profile.width,
+                  maxHeight: profile.height,
                   maxFrameRate: 60
                 }
               }
@@ -9222,7 +9239,7 @@
         }
 
         if (isLivekitConnected()) {
-          const lkSender = livekitPublishedVideoPub?.sender || livekitPublishedVideoPub?.track?.sender;
+          const lkSender = livekitPublishedVideoPub?.track?.sender || livekitPublishedVideoPub?.sender;
           if (lkSender && typeof lkSender.getParameters === 'function' && typeof lkSender.setParameters === 'function') {
             try {
               const params = lkSender.getParameters();
@@ -9237,7 +9254,7 @@
               params.encodings[0].scaleResolutionDownBy = scaleDown;
               await lkSender.setParameters(params);
             } catch (err) {
-              console.warn('[LIVEKIT] Erro ao atualizar encoding no perfil:', err);
+              console.error('[LIVEKIT SETPARAMS ERROR]', err);
             }
           }
         }
@@ -9486,6 +9503,8 @@
         }
       }
 
+      let livekitStatsTimer = null;
+
       function startTelemetryLoop() {
         stopTelemetryLoop();
         state.fpsMonitor.lastTime = performance.now();
@@ -9512,13 +9531,83 @@
           if (dom.streamTelemetry) dom.streamTelemetry.textContent = parts.join(' · ');
         };
 
+        const logLivekitStats = async () => {
+          if (!isLivekitConnected()) return;
+          try {
+            if (state.isStreaming && state.localStream) {
+              const videoTrack = state.localStream.getVideoTracks()[0];
+              const settings = videoTrack && typeof videoTrack.getSettings === 'function' ? videoTrack.getSettings() : null;
+              const sender = livekitPublishedVideoPub?.track?.sender || livekitPublishedVideoPub?.sender;
+              const report = sender && typeof sender.getStats === 'function'
+                ? await sender.getStats()
+                : (typeof livekitPublishedVideoPub?.track?.getRTCStatsReport === 'function'
+                  ? await livekitPublishedVideoPub.track.getRTCStatsReport()
+                  : null);
+              let outbound = null;
+              if (report && typeof report.forEach === 'function') {
+                report.forEach((stat) => {
+                  if (stat && stat.type === 'outbound-rtp' && (stat.kind === 'video' || stat.mediaType === 'video')) {
+                    outbound = {
+                      frameWidth: stat.frameWidth,
+                      frameHeight: stat.frameHeight,
+                      framesPerSecond: stat.framesPerSecond,
+                      encoderImplementation: stat.encoderImplementation,
+                      qualityLimitationReason: stat.qualityLimitationReason,
+                      targetBitrate: stat.targetBitrate
+                    };
+                  }
+                });
+              }
+              console.log('[LIVEKIT STATS]', 'outbound', { settings, outbound });
+            } else if (state.focusedPeerId && state.focusedPeerId !== state.myPeerId) {
+              const rp = livekitRoom?.remoteParticipants?.get?.(state.focusedPeerId);
+              let videoTrackObj = null;
+              if (rp && rp.trackPublications) {
+                for (const pub of rp.trackPublications.values()) {
+                  if (pub && (pub.source === Track.Source.ScreenShare || pub.kind === 'video') && pub.track) {
+                    videoTrackObj = pub.track;
+                    break;
+                  }
+                }
+              }
+              const receiver = videoTrackObj?.receiver || videoTrackObj?._receiver || null;
+              const report = receiver && typeof receiver.getStats === 'function'
+                ? await receiver.getStats()
+                : (typeof videoTrackObj?.getRTCStatsReport === 'function'
+                  ? await videoTrackObj.getRTCStatsReport()
+                  : null);
+              let inbound = null;
+              if (report && typeof report.forEach === 'function') {
+                report.forEach((stat) => {
+                  if (stat && stat.type === 'inbound-rtp' && (stat.kind === 'video' || stat.mediaType === 'video')) {
+                    inbound = {
+                      frameWidth: stat.frameWidth,
+                      frameHeight: stat.frameHeight,
+                      framesPerSecond: stat.framesPerSecond,
+                      framesDecoded: stat.framesDecoded,
+                      framesDropped: stat.framesDropped
+                    };
+                  }
+                });
+              }
+              console.log('[LIVEKIT STATS]', 'inbound', { peerId: state.focusedPeerId, inbound });
+            }
+          } catch (err) {
+            console.error('[LIVEKIT STATS ERROR]', err);
+          }
+        };
+
         updateStats();
+        logLivekitStats();
         state.statsTimer = setInterval(updateStats, 1000);
+        livekitStatsTimer = setInterval(logLivekitStats, 3000);
       }
 
       function stopTelemetryLoop() {
         clearInterval(state.statsTimer);
         state.statsTimer = null;
+        clearInterval(livekitStatsTimer);
+        livekitStatsTimer = null;
         state.fpsMonitor.currentFps = 0;
         dom.streamTelemetry.textContent = '';
       }
@@ -9661,7 +9750,7 @@
               <span class="nick-row" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
                 ${discordAvatarHtml}
                 <span class="participant-name" style="min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayNameToShow)}</span>
-                ${buildRoleBadgeHtml(p.role, p.isBanned)}
+                ${buildRoleBadgeHtml(p.role)}
               </span>
               <span class="xp-bar-track" style="height: 5px; margin: 2px 0 0 0;" title="${isMaxLvl ? `LVL ${MAX_LEVEL} · MAX` : `XP ${xpVal} / ${xpReq}`}">
                 <span style="display: block; height: 100%; width: ${xpPct.toFixed(1)}%; background: linear-gradient(90deg, var(--accent-moss), var(--text-moss)); transition: width 0.35s ease;"></span>
@@ -9674,12 +9763,10 @@
                 <span style="display: inline-flex; align-items: center; min-width: 0; flex-shrink: 0;">${statusBadgeHtml}</span>
                 <span style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
                   ${isLive && !isMe && connected ? '<span class="watch-pill watch-pill-compact">Assistir</span>' : ''}
-                  ${buildModActionsHtml(p, isMe)}
                 </span>
               </span>
             </span>
           `;
-          bindModActionHandlers(item, p);
 
           if (isMe) {
             item.title = 'Clique para trocar de herói';
@@ -9814,17 +9901,53 @@
 
       function openPeerContextMenu(ev, target) {
         if (!peerContextMenuEl || !target || !target.targetId) return;
-        if (!canModerateTarget(target.role, false)) {
+        const myUid = normalizeUidKey(state.session?.user?.id || getMyDungeonUserId());
+        const targetUid = normalizeUidKey(target.userId || target.targetId);
+        const isMe = Boolean(target.isMe || (myUid && targetUid && myUid === targetUid));
+        const tRole = normalizeRole(target.role);
+
+        const actions = [];
+        if (canModerateTarget(tRole, isMe) && target.inLobby === true) {
+          actions.push({
+            id: 'kick',
+            label: 'Expulsar (encerrar live e remover)',
+            className: 'peer-context-menu-item danger',
+            onClick: () => adminKickUser(target)
+          });
+        }
+        if (!isMe && getMyRole() === 'admin' && tRole !== 'admin') {
+          const isMod = tRole === 'mod';
+          actions.push({
+            id: isMod ? 'demote' : 'promote',
+            label: isMod ? 'Remover Mod' : 'Tornar Mod',
+            className: 'peer-context-menu-item',
+            onClick: () => adminSetRole(target, isMod ? 'user' : 'mod')
+          });
+        }
+
+        if (!actions.length) {
           closePeerContextMenu();
           return;
         }
-        peerContextMenuEl.innerHTML = `
-          <button type="button" class="peer-context-menu-item danger" data-peer-action="kick">Disconnect</button>
-        `;
-        peerContextMenuEl.querySelector('[data-peer-action="kick"]')?.addEventListener('click', (e) => {
-          e.stopPropagation();
-          closePeerContextMenu();
-          adminKickUser(target);
+
+        peerContextMenuEl.innerHTML = '';
+        actions.forEach((act, idx) => {
+          if (idx > 0) {
+            const sep = document.createElement('div');
+            sep.className = 'peer-context-menu-sep';
+            sep.setAttribute('role', 'separator');
+            peerContextMenuEl.appendChild(sep);
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = act.className;
+          btn.textContent = act.label;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closePeerContextMenu();
+            act.onClick();
+          });
+          peerContextMenuEl.appendChild(btn);
         });
 
         peerContextMenuEl.classList.remove('hidden');
