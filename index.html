@@ -5468,9 +5468,48 @@
         saveKnownPeers(knownPeers);
 
         const onlineMembers = Array.from(onlineByKey.values());
+        const onlineNames = new Set(
+          onlineMembers.map((m) => String(m.name || '').trim().toLowerCase()).filter(Boolean)
+        );
+        const onlineAvatars = new Set(
+          onlineMembers.map((m) => String(m.avatarUrl || '').trim().toLowerCase()).filter(Boolean)
+        );
+
+        let cleanedKnown = false;
+        for (const [k, p] of Object.entries(knownPeers)) {
+          if (!p || !p.id || !p.name) {
+            delete knownPeers[k];
+            cleanedKnown = true;
+            continue;
+          }
+          if (onlineByKey.has(String(p.id))) continue;
+          const pName = String(p.name || '').trim().toLowerCase();
+          const pAvatar = String(p.avatarUrl || '').trim().toLowerCase();
+          if ((pName && onlineNames.has(pName)) || (pAvatar && onlineAvatars.has(pAvatar))) {
+            delete knownPeers[k];
+            cleanedKnown = true;
+          }
+        }
+        if (cleanedKnown) saveKnownPeers(knownPeers);
+
+        const seenOfflineNames = new Set();
         const offlineMembers = Object.values(knownPeers)
-          .filter((p) => p && p.id && p.name && !onlineByKey.has(String(p.id)))
-          .sort((a, b) => (Number(b.lastSeen) || 0) - (Number(a.lastSeen) || 0));
+          .filter((p) => {
+            if (!p || !p.id || !p.name) return false;
+            if (onlineByKey.has(String(p.id))) return false;
+            const pName = String(p.name || '').trim().toLowerCase();
+            const pAvatar = String(p.avatarUrl || '').trim().toLowerCase();
+            if (pName && onlineNames.has(pName)) return false;
+            if (pAvatar && onlineAvatars.has(pAvatar)) return false;
+            return true;
+          })
+          .sort((a, b) => (Number(b.lastSeen) || 0) - (Number(a.lastSeen) || 0))
+          .filter((p) => {
+            const pName = String(p.name || '').trim().toLowerCase();
+            if (pName && seenOfflineNames.has(pName)) return false;
+            if (pName) seenOfflineNames.add(pName);
+            return true;
+          });
 
         if (onlineTitleEl) onlineTitleEl.textContent = `ONLINE — ${onlineMembers.length}`;
         if (offlineTitleEl) offlineTitleEl.textContent = `OFFLINE — ${offlineMembers.length}`;
