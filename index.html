@@ -2201,30 +2201,30 @@
     .live-badge-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
+      gap: 5px;
+      padding: 3px 8px;
       border-radius: 999px;
-      font-size: 9.5px;
+      font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.03em;
-      color: #86efac;
-      background: rgba(34, 197, 94, 0.16);
-      border: 1px solid rgba(34, 197, 94, 0.48);
+      color: #bbf7d0;
+      background: rgba(34, 197, 94, 0.22);
+      border: 1px solid rgba(74, 222, 128, 0.62);
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .watch-pill-compact {
-      padding: 3px 10px;
-      font-size: 11px;
-      font-weight: 600;
+      padding: 4px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
       line-height: 1.2;
       white-space: nowrap;
       flex-shrink: 0;
       border-radius: 999px;
-      background: rgba(46, 111, 43, 0.85);
-      border: 1px solid #4d9e48;
-      color: #ecfdf5;
+      background: rgba(46, 125, 50, 0.95);
+      border: 1px solid #66bb6a;
+      color: #ffffff;
     }
 
     .participant-info {
@@ -3901,13 +3901,13 @@
             <span>Trocar Janela</span>
           </button>
 
-          <button id="leaveStreamBtn" type="button" class="icon-btn btn-stream-danger hidden" title="Sair da transmissão sem sair do lobby" style="height: 34px; padding: 0 12px; font-size: 12px;">
+          <button id="leaveStreamBtn" type="button" class="icon-btn btn-stream-danger hidden" title="Parar de assistir sem sair da sala" style="height: 34px; padding: 0 12px; font-size: 12px;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
               <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
-            <span>Sair da transmissão</span>
+            <span>Parar de assistir</span>
           </button>
 
           <div id="localAudioWarning" class="audio-warning hidden" role="alert" style="margin-top: 0; padding: 4px 8px; font-size: 11px;">
@@ -4617,8 +4617,10 @@
         }
         renderCharacterSelect();
         renderProfileUI();
+        publishPresence({ classId: chosen, avatar: chosen, heroClass: chosen });
         renderParticipants();
         renderPartyXpPanel();
+        renderGlobalOnlineList();
         closeHeroSelectModal();
         await syncRpgProfile();
       });
@@ -4643,6 +4645,9 @@
           try {
             stopPassiveXpLoop();
             if (state.isStreaming || state.localStream) stopBroadcast();
+            state.isStreaming = false;
+            state.isAfk = false;
+            state.roomCode = '';
             focusStream(null);
             await livekitRoom.disconnect();
           } catch (err) {
@@ -4651,17 +4656,35 @@
             livekitRoom = null;
             livekitPublishedVideoPub = null;
             livekitPublishedAudioPub = null;
-            untrackLobbyPresence();
+            state.isStreaming = false;
+            state.isAfk = false;
             state.roomCode = '';
-            syncGlobalPresence(null);
+            const roomChToKeep = activeRoomChannel;
+            activeTrackedLobbyId = null;
+            if (roomChToKeep && presenceSubscribed) {
+              try { await roomChToKeep.untrack(); } catch (err) { console.error('[ROOM PRESENCE] Erro no untrack:', err); }
+            }
+            if (globalOnlineChannel && globalOnlineSubscribed) {
+              try {
+                await publishPresence({
+                  inLobby: false,
+                  isLive: false,
+                  isStreaming: false,
+                  isAfk: false,
+                  roomName: null,
+                  roomId: null,
+                  streamTitle: null,
+                  streamIcon: null
+                });
+              } catch (err) {
+                console.error('[PRESENCE ERROR] Erro ao limpar status:', err);
+              }
+            }
             setConnectionStatus('error', 'Desconectado');
             if (dom.roleTag) dom.roleTag.textContent = 'OFFLINE';
             updateLivekitToggleButton();
             updateBroadcastButtonUI();
-            renderEmptyStage();
-            renderParticipants();
-            renderPartyXpPanel();
-            renderGlobalOnlineList();
+            refreshAllPresenceUI();
             if (btn) btn.disabled = false;
           }
         } else {
@@ -4705,6 +4728,9 @@
           dom.authError.classList.add('hidden');
         }
         if (state.session) {
+          ensureGlobalPresenceChannel();
+          ensureLobbyObserverChannel();
+          logPreConnectPresence();
           syncRpgProfile();
         }
       }
@@ -4783,10 +4809,13 @@
             leaveRoom();
           }
           untrackLobbyPresence();
+          await destroyGlobalPresenceChannel();
           if (supabaseClient) {
             await supabaseClient.auth.signOut();
           }
-        } catch (_) {}
+        } catch (err) {
+          console.error('[LOGOUT] Erro ao encerrar sessão:', err);
+        }
         state.xp = 0;
         state.level = 0;
         showAuthScreen();
@@ -5412,6 +5441,7 @@
             : [];
 
           let shownSkillsCount = listItems.length;
+          let fallbackPctSum = 0;
           if (displayBuffs.length > 0) {
             for (const cb of displayBuffs) {
               const leftText = `✦ ${cb.name} (${cb.ownerName || 'Aliado'})`;
@@ -5430,7 +5460,9 @@
               if (!p || seenClasses.has(cid)) continue;
               seenClasses.add(cid);
               const ownerName = String(m.userId || '') === myUid ? getMyCustomNick() : (m.name || AVATAR_LABELS[cid] || cid);
-              const valueLabel = p.flatXp ? `+${p.flatXp} XP` : (p.multiplier ? `×${p.multiplier}` : `+${Math.round((p.bonus || 0) * 100)}%`);
+              const pctVal = p.flatXp || p.multiplier ? 0 : Math.round((p.bonus || 0) * 100);
+              fallbackPctSum += pctVal;
+              const valueLabel = p.flatXp ? `+${p.flatXp} XP` : (p.multiplier ? `×${p.multiplier}` : `+${pctVal}%`);
               const leftText = `✦ ${p.name} (${ownerName})`;
               listItems.push(
                 `<li class="inactive"><span class="party-buff-skill-head"><span class="party-buff-skill-left" title="${escapeHtml(leftText)}">${escapeHtml(leftText)}</span><span class="party-buff-skill-val">${escapeHtml(valueLabel)}</span></span>${p.desc ? `<span class="party-buff-skill-desc">${escapeHtml(p.desc)}</span>` : ''}</li>`
@@ -5444,21 +5476,29 @@
           }
 
           const skillBonusPct = Math.round((info.classPartyBonus || 0) * 100);
-          const totalPctDisplay = Math.round((info.totalMult || 0) * 100);
+          const totalPctDisplay = info.isEarning
+            ? Math.round((info.totalMult || 0) * 100)
+            : fallbackPctSum;
           const breakdownParts = [];
-          if (info.flatBonus > 0) breakdownParts.push(`Base ${info.base}+${info.flatBonus}`);
-          else breakdownParts.push(`Base ${info.base}`);
-          if (info.partyBonus > 0) breakdownParts.push(`Party +${Math.round(info.partyBonus * 100)}%`);
-          if (info.watchBonus > 0) breakdownParts.push(`Assistindo +${Math.round(info.watchBonus * 100)}%`);
-          if (info.streamBonus > 0) breakdownParts.push(`Ao vivo +${Math.round(info.streamBonus * 100)}%`);
-          if (skillBonusPct > 0) breakdownParts.push(`Skills +${skillBonusPct}%`);
+          if (info.isEarning) {
+            if (info.flatBonus > 0) breakdownParts.push(`Base ${info.base}+${info.flatBonus}`);
+            else breakdownParts.push(`Base ${info.base}`);
+            if (info.partyBonus > 0) breakdownParts.push(`Party +${Math.round(info.partyBonus * 100)}%`);
+            if (info.watchBonus > 0) breakdownParts.push(`Assistindo +${Math.round(info.watchBonus * 100)}%`);
+            if (info.streamBonus > 0) breakdownParts.push(`Ao vivo +${Math.round(info.streamBonus * 100)}%`);
+            if (skillBonusPct > 0) breakdownParts.push(`Skills +${skillBonusPct}%`);
+          } else if (fallbackPctSum > 0) {
+            breakdownParts.push(`Bônus de classe +${fallbackPctSum}% · Transmita ou assista para ganhar XP`);
+          } else {
+            breakdownParts.push('Transmita ou assista para ganhar XP');
+          }
           const breakdownTitle = breakdownParts.join(' · ');
           const gainLabel = info.gain > 0 ? `+${info.gain}/10s` : '0/10s';
 
           allBuffsEl.innerHTML = `
             <div class="party-all-buffs-title">
               <span>Buffs &amp; Sinergia</span>
-              <span class="combat-turn-pill mono" title="${escapeHtml(breakdownTitle)}" style="background: var(--accent-moss-soft); border-color: var(--border-moss); color: #c9e2c3; font-size: 13px; font-weight: 700; padding: 3px 9px;">+${totalPctDisplay}% XP · ${gainLabel}</span>
+              <span class="combat-turn-pill mono" title="${escapeHtml(breakdownTitle)}" style="background: var(--accent-moss-soft); border-color: var(--border-moss); color: #c9e2c3; font-size: 13px; font-weight: 700; padding: 3px 9px; text-transform: none;">+${totalPctDisplay}% XP · ${gainLabel}</span>
             </div>
             <ul class="party-buffs-list">${listItems.join('')}</ul>
           `;
@@ -5596,37 +5636,302 @@
 
       let globalOnlineChannel = null;
       let globalOnlineSubscribed = false;
+      let globalOnlineUserId = null;
 
-      function buildGlobalPresencePayload(overrideRoomId = undefined) {
-        const myUid = String(getMyDungeonUserId() || '');
+      async function destroyGlobalPresenceChannel() {
+        const gch = globalOnlineChannel;
+        globalOnlineChannel = null;
+        globalOnlineSubscribed = false;
+        globalOnlineUserId = null;
+        if (!gch) return;
+        try { await gch.untrack(); } catch (err) { console.error('[GLOBAL PRESENCE] Erro no untrack:', err); }
+        if (supabaseClient && typeof supabaseClient.removeChannel === 'function') {
+          try { await supabaseClient.removeChannel(gch); } catch (err) { console.error('[GLOBAL PRESENCE] Erro no removeChannel:', err); }
+        }
+      }
+
+      function resolveUserPresence(user) {
+        if (!user) {
+          return { key: 'offline', label: 'Offline', dotClass: '', subClass: '', inLobby: false, isLive: false, isAfk: false };
+        }
+        const inLobby = user.inLobby === true;
+        const isAfk = Boolean(inLobby && (user.isAfk === true || user.status === 'afk'));
+        const isLive = Boolean(inLobby && (user.isLive === true || user.isStreaming === true || user.status === 'live'));
+        if (isLive) {
+          return { key: 'live', label: 'AO VIVO · Lobby', dotClass: 'live', subClass: ' live', inLobby: true, isLive: true, isAfk: false };
+        }
+        if (isAfk) {
+          return { key: 'afk', label: 'AFK · Lobby', dotClass: 'afk', subClass: '', inLobby: true, isLive: false, isAfk: true };
+        }
+        if (inLobby) {
+          return { key: 'in_lobby', label: 'Na sala · Lobby', dotClass: 'in-room', subClass: ' in-room', inLobby: true, isLive: false, isAfk: false };
+        }
+        if (user.isOnline !== false) {
+          return { key: 'online', label: 'Online', dotClass: 'online', subClass: '', inLobby: false, isLive: false, isAfk: false };
+        }
+        return { key: 'offline', label: 'Offline', dotClass: '', subClass: '', inLobby: false, isLive: false, isAfk: false };
+      }
+
+      function refreshAllPresenceUI() {
+        renderGlobalOnlineList();
+        if (!isEditingNick) renderParticipants();
+        renderEmptyStage();
+        renderPartyXpPanel();
+        if (typeof updateLobbyPresenceBadges === 'function') updateLobbyPresenceBadges();
+      }
+
+      function ensureGlobalPresenceChannel() {
+        try {
+          if (!supabaseClient || !state.session?.user?.id) return;
+          const uid = String(state.session.user.id);
+          if (globalOnlineChannel && globalOnlineUserId === uid) return;
+          if (globalOnlineChannel) {
+            destroyGlobalPresenceChannel();
+          }
+          globalOnlineUserId = uid;
+          const ch = supabaseClient.channel('abyss-global-presence', {
+            config: { presence: { key: uid } }
+          });
+          globalOnlineChannel = ch;
+          globalOnlineSubscribed = false;
+          ch
+            .on('presence', { event: 'sync' }, () => {
+              const pState = ch.presenceState ? ch.presenceState() : {};
+              console.log('[PRESENCE SYNC]', Object.keys(pState), pState);
+              if (!isLivekitConnected()) logPreConnectPresence();
+              refreshAllPresenceUI();
+            })
+            .on('presence', { event: 'join' }, refreshAllPresenceUI)
+            .on('presence', { event: 'leave' }, refreshAllPresenceUI)
+            .subscribe((status, err) => {
+              console.log('[PRESENCE STATUS]', 'abyss-global-presence', status, err || '');
+              if (ch !== globalOnlineChannel) return;
+              if (status === 'SUBSCRIBED') {
+                globalOnlineSubscribed = true;
+                const connected = isLivekitConnected();
+                if (!isLivekitConnected()) logPreConnectPresence();
+                publishPresence({
+                  inLobby: connected,
+                  isLive: Boolean(connected && state.isStreaming),
+                  isStreaming: Boolean(connected && state.isStreaming),
+                  roomId: connected ? (activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID) : null
+                });
+              } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                globalOnlineSubscribed = false;
+                console.error('[PRESENCE ERROR]', status, err || '');
+              } else if (status === 'CLOSED') {
+                globalOnlineSubscribed = false;
+              }
+            });
+        } catch (err) {
+          console.error('[PRESENCE ERROR]', 'init', err);
+        }
+      }
+
+      function buildGlobalPresencePayload(overrides = undefined) {
+        const ov = (overrides && typeof overrides === 'object')
+          ? overrides
+          : (overrides !== undefined ? { roomId: overrides, inLobby: Boolean(overrides) } : {});
+        const myUid = String(state.session?.user?.id || getMyDungeonUserId() || '');
         const connected = isLivekitConnected();
-        const myRoom = overrideRoomId !== undefined
-          ? overrideRoomId
-          : (connected ? (activeTrackedLobbyId || state.roomCode || null) : null);
-        let status = 'idle';
-        if (connected && state.isAfk) status = 'afk';
-        else if (connected && state.isStreaming) status = 'live';
-        else if (connected && myRoom) status = 'in_room';
+        const inLobby = typeof ov.inLobby === 'boolean'
+          ? ov.inLobby
+          : Boolean(connected && (ov.roomId !== undefined ? ov.roomId : (activeTrackedLobbyId || state.roomCode)));
+        const resolvedRoomId = inLobby
+          ? (ov.roomId !== undefined ? ov.roomId : (activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID))
+          : null;
+        const isLive = Boolean(inLobby && (typeof ov.isLive === 'boolean' ? ov.isLive : (typeof ov.isStreaming === 'boolean' ? ov.isStreaming : state.isStreaming)));
+        const isAfk = Boolean(inLobby && (typeof ov.isAfk === 'boolean' ? ov.isAfk : state.isAfk));
+        const status = isLive ? 'live' : (isAfk ? 'afk' : (inLobby ? 'in_lobby' : 'online'));
+        const nick = String(ov.nickname || ov.name || getMyCustomNick());
+        const classId = getValidAvatar(ov.classId || ov.avatar || ov.heroClass || state.avatar, DEFAULT_AVATAR);
+        const levelVal = Number.isFinite(Number(ov.level ?? state.level)) ? Math.max(0, Math.floor(Number(ov.level ?? state.level))) : 0;
+        const xpVal = Number.isFinite(Number(ov.xp ?? state.xp)) ? Math.max(0, Math.floor(Number(ov.xp ?? state.xp))) : 0;
+        const streamTitle = isLive
+          ? (ov.streamTitle !== undefined ? (ov.streamTitle ? cleanStreamTitle(ov.streamTitle) : null) : (cleanStreamTitle(state.streamTitle) || null))
+          : null;
+        const streamIcon = isLive
+          ? (ov.streamIcon !== undefined ? getSafeIcon(ov.streamIcon) : getSafeIcon(state.streamIcon))
+          : null;
+        const { isWatching, watchingName } = getWatchingContext();
         return {
-          peerId: state.myPeerId || myUid,
+          peerId: state.myPeerId || `abyss-${myUid}`,
           userId: myUid,
-          name: getMyCustomNick(),
+          nickname: nick,
+          name: nick,
           avatarUrl: getMyDiscordAvatarUrl(),
-          classId: getValidAvatar(state.avatar, DEFAULT_AVATAR),
-          level: Number.isFinite(Number(state.level)) ? Math.max(0, Math.floor(Number(state.level))) : 0,
+          avatar: classId,
+          classId,
+          heroClass: classId,
+          level: levelVal,
+          xp: xpVal,
+          inLobby,
+          isLive,
+          isStreaming: isLive,
+          isWatching: Boolean(inLobby && isWatching),
+          watchingName: inLobby ? (watchingName || null) : null,
+          isAfk,
+          streamTitle,
+          streamIcon,
+          roomName: inLobby ? formatRoomLabel(resolvedRoomId) : null,
+          roomId: inLobby ? resolvedRoomId : null,
           status,
-          roomId: connected ? myRoom : null,
           updatedAt: Date.now()
         };
       }
 
-      function syncGlobalPresence(overrideRoomId = undefined) {
+      function publishPresence(overrides = {}) {
         try {
-          if (!globalOnlineChannel || !globalOnlineSubscribed) return;
-          if (!state.session) return;
-          Promise.resolve(globalOnlineChannel.track(buildGlobalPresencePayload(overrideRoomId))).catch(() => {});
-          renderGlobalOnlineList();
+          if (!state.session?.user?.id) return Promise.resolve();
+          ensureGlobalPresenceChannel();
+          const payload = buildGlobalPresencePayload(overrides);
+          const tasks = [];
+          if (globalOnlineChannel && globalOnlineSubscribed) {
+            tasks.push(
+              Promise.resolve(globalOnlineChannel.track(payload)).catch((err) => {
+                console.error('[PRESENCE ERROR]', 'global-track', err);
+              })
+            );
+          }
+          if (activeRoomChannel && presenceSubscribed && payload.inLobby) {
+            tasks.push(
+              Promise.resolve(activeRoomChannel.track({
+                ...buildMyPresencePayload(),
+                classId: payload.classId,
+                avatar: payload.avatar,
+                heroClass: payload.heroClass,
+                level: payload.level,
+                xp: payload.xp,
+                inLobby: payload.inLobby,
+                isLive: payload.isLive,
+                isStreaming: payload.isStreaming,
+                isWatching: payload.isWatching,
+                isAfk: payload.isAfk,
+                streamTitle: payload.streamTitle,
+                streamIcon: payload.streamIcon,
+                status: payload.status,
+                xpStatus: payload.isLive ? 'streaming' : (payload.isWatching ? 'watching' : 'idle')
+              })).catch((err) => {
+                console.error('[PRESENCE ERROR]', 'room-track', err);
+              })
+            );
+          }
+          refreshAllPresenceUI();
+          return Promise.all(tasks);
+        } catch (err) {
+          console.error('[PRESENCE ERROR]', 'publish', err);
+          return Promise.resolve();
+        }
+      }
+
+      function updatePresenceStatus(overrideRoomId = undefined) {
+        if (overrideRoomId !== undefined) {
+          return publishPresence({
+            inLobby: Boolean(overrideRoomId),
+            roomId: overrideRoomId || null
+          });
+        }
+        return publishPresence();
+      }
+
+      function syncGlobalPresence(overrideRoomId = undefined) {
+        return updatePresenceStatus(overrideRoomId);
+      }
+
+      let lobbyObserverChannel = null;
+      let activeRoomChannelUserId = null;
+
+      function logPreConnectPresence() {
+        try {
+          const globalState = (globalOnlineChannel && typeof globalOnlineChannel.presenceState === 'function')
+            ? (globalOnlineChannel.presenceState() || {})
+            : {};
+          const roomState = (activeRoomChannel && typeof activeRoomChannel.presenceState === 'function')
+            ? (activeRoomChannel.presenceState() || {})
+            : {};
+          const lobbyState = (lobbyObserverChannel && typeof lobbyObserverChannel.presenceState === 'function')
+            ? (lobbyObserverChannel.presenceState() || {})
+            : {};
+          const combinedLobbyState = { ...lobbyState, ...roomState };
+          console.log('[PRE-CONNECT PRESENCE]', Object.keys(globalState || {}), Object.keys(combinedLobbyState || {}));
         } catch (_) {}
+      }
+
+      function getGlobalPresenceMembers() {
+        const membersByUid = new Map();
+        const mergeSource = (stateMap, fallbackInLobby = null, fallbackRoomId = null) => {
+          if (!stateMap || typeof stateMap !== 'object') return;
+          for (const [key, entries] of Object.entries(stateMap)) {
+            if (!Array.isArray(entries) || entries.length === 0) continue;
+            const latest = entries[entries.length - 1];
+            if (!latest) continue;
+            const name = String(latest.nickname || latest.name || '').trim();
+            const rawUid = String(latest.userId || key || '').replace(/^abyss-/, '').trim();
+            if (!rawUid && !name) continue;
+            const dictKey = rawUid || name.toLowerCase();
+            const prev = membersByUid.get(dictKey) || null;
+            const prevTs = Number(prev?.updatedAt) || 0;
+            const nextTs = Number(latest.updatedAt) || 0;
+            // Se o usuário está fisicamente no canal da sala (fallbackInLobby === true), não descarta por falta de updatedAt
+            if (prev && !(fallbackInLobby === true && prev.inLobby !== true) && nextTs > 0 && prevTs > nextTs) continue;
+            const hasInLobbyFlag = typeof latest.inLobby === 'boolean';
+            const inLobby = fallbackInLobby === true
+              ? (latest.inLobby !== false)
+              : (hasInLobbyFlag
+                ? latest.inLobby
+                : Boolean(latest.roomId || latest.lobbyId || prev?.inLobby));
+            const roomId = inLobby
+              ? (latest.roomId || latest.lobbyId || fallbackRoomId || prev?.roomId || DEFAULT_LOBBY_ID)
+              : null;
+            const isLive = Boolean(inLobby && (latest.isLive === true || latest.isStreaming === true || latest.status === 'live' || (fallbackInLobby === true && prev?.isLive)));
+            const isAfk = Boolean(inLobby && (latest.isAfk === true || latest.status === 'afk'));
+            const classId = getValidAvatar(latest.classId || latest.heroClass || latest.avatar || prev?.classId, DEFAULT_AVATAR);
+            const rawAvatarUrl = (typeof latest.avatarUrl === 'string' && /^https:\/\//i.test(latest.avatarUrl)) ? latest.avatarUrl : null;
+            const avatarUrl = rawAvatarUrl || prev?.avatarUrl || null;
+            const member = {
+              id: dictKey,
+              userId: rawUid || dictKey,
+              peerId: latest.peerId || `abyss-${rawUid || dictKey}`,
+              name: name || prev?.name || 'Jogador',
+              avatarUrl,
+              classId,
+              level: Number.isFinite(Number(latest.level)) ? Math.max(0, Math.floor(Number(latest.level))) : (prev?.level || 0),
+              xp: Number.isFinite(Number(latest.xp)) ? Math.max(0, Math.floor(Number(latest.xp))) : (prev?.xp || 0),
+              joinedAt: Number(latest.joinedAt) || prev?.joinedAt || 0,
+              inLobby,
+              isLive,
+              isStreaming: isLive,
+              isWatching: Boolean(inLobby && (latest.isWatching === true || latest.xpStatus === 'watching')),
+              watchingName: latest.watchingName || prev?.watchingName || null,
+              isAfk,
+              isOnline: true,
+              streamTitle: isLive ? (cleanStreamTitle(latest.streamTitle) || prev?.streamTitle || '') : '',
+              streamIcon: isLive ? (getSafeIcon(latest.streamIcon) || prev?.streamIcon || null) : null,
+              roomName: inLobby ? formatRoomLabel(roomId) : null,
+              roomId,
+              status: isLive ? 'live' : (isAfk ? 'afk' : (inLobby ? 'in_lobby' : 'online')),
+              updatedAt: nextTs || prevTs || Date.now()
+            };
+            membersByUid.set(dictKey, member);
+          }
+        };
+
+        try {
+          if (globalOnlineChannel && typeof globalOnlineChannel.presenceState === 'function') {
+            mergeSource(globalOnlineChannel.presenceState(), false, null);
+          }
+        } catch (_) {}
+        try {
+          if (lobbyObserverChannel && typeof lobbyObserverChannel.presenceState === 'function') {
+            mergeSource(lobbyObserverChannel.presenceState(), true, DEFAULT_LOBBY_ID);
+          }
+        } catch (_) {}
+        try {
+          if (activeRoomChannel && typeof activeRoomChannel.presenceState === 'function') {
+            mergeSource(activeRoomChannel.presenceState(), true, activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID);
+          }
+        } catch (_) {}
+        return Array.from(membersByUid.values());
       }
 
       const KNOWN_PEERS_KEY = 'abyss_known_peers';
@@ -5662,7 +5967,7 @@
             if (!Array.isArray(entries) || entries.length === 0) continue;
             const latest = entries[entries.length - 1];
             if (!latest) continue;
-            const name = String(latest.name || '').trim();
+            const name = String(latest.nickname || latest.name || '').trim();
             const id = String(latest.userId || key || '').trim();
             if (!id && !name) continue;
             const dictKey = id || name.toLowerCase();
@@ -5673,17 +5978,29 @@
             const avatarUrl = rawAvatarUrl
               || (prevOnline && prevOnline.avatarUrl)
               || (prevKnown && typeof prevKnown.avatarUrl === 'string' && /^https:\/\//i.test(prevKnown.avatarUrl) ? prevKnown.avatarUrl : null);
-            const resolvedRoomId = latest.roomId || latest.lobbyId || fallbackRoomId || (prevOnline && prevOnline.roomId) || null;
-            let resolvedStatus = latest.status || (prevOnline && prevOnline.status) || 'idle';
-            if (latest.isAfk) resolvedStatus = 'afk';
-            else if (latest.isStreaming) resolvedStatus = 'live';
-            else if (resolvedRoomId && resolvedStatus === 'idle') resolvedStatus = 'in_room';
+            const hasInLobbyFlag = typeof latest.inLobby === 'boolean';
+            const inLobby = fallbackRoomId
+              ? (latest.inLobby !== false)
+              : (hasInLobbyFlag
+                ? latest.inLobby
+                : Boolean(latest.roomId || latest.lobbyId));
+            const resolvedRoomId = inLobby
+              ? (latest.roomId || latest.lobbyId || fallbackRoomId || (prevOnline && prevOnline.roomId) || DEFAULT_LOBBY_ID)
+              : null;
+            const isLive = Boolean(inLobby && (latest.isLive === true || latest.isStreaming === true || latest.status === 'live'));
+            let resolvedStatus = 'online';
+            if (inLobby && (latest.isAfk || latest.status === 'afk')) resolvedStatus = 'afk';
+            else if (inLobby && isLive) resolvedStatus = 'live';
+            else if (inLobby) resolvedStatus = 'in_room';
             onlineByKey.set(dictKey, {
               id: dictKey,
               userId: id,
               name: name || (prevOnline && prevOnline.name) || 'Jogador',
               avatarUrl,
               classId,
+              inLobby,
+              isLive,
+              roomName: latest.roomName || (resolvedRoomId ? formatRoomLabel(resolvedRoomId) : null),
               status: resolvedStatus,
               roomId: resolvedRoomId
             });
@@ -5703,8 +6020,70 @@
           }
         } catch (_) {}
         try {
+          if (lobbyObserverChannel && typeof lobbyObserverChannel.presenceState === 'function') {
+            mergePresenceMap(lobbyObserverChannel.presenceState(), DEFAULT_LOBBY_ID);
+          }
+        } catch (_) {}
+        try {
           if (activeRoomChannel && typeof activeRoomChannel.presenceState === 'function') {
-            mergePresenceMap(activeRoomChannel.presenceState(), activeTrackedLobbyId || state.roomCode || null);
+            mergePresenceMap(activeRoomChannel.presenceState(), activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID);
+          }
+        } catch (_) {}
+        try {
+          if (isLivekitConnected()) {
+            const roomIdFallback = activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID;
+            const seenOnlineNames = new Set(
+              Array.from(onlineByKey.values()).map((m) => String(m.name || '').trim().toLowerCase()).filter(Boolean)
+            );
+            for (const p of state.peers.values()) {
+              if (!p) continue;
+              const isMePeer = p.peerId === state.myPeerId;
+              const uid = String(isMePeer ? (state.session?.user?.id || getMyDungeonUserId() || '') : (p.userId || p.peerId || '')).trim();
+              const pname = String(isMePeer ? getMyCustomNick() : (p.name || 'Jogador')).trim();
+              const nameKey = pname.toLowerCase();
+              const isAlreadyOnline = (uid && onlineByKey.has(uid)) || (nameKey && seenOnlineNames.has(nameKey));
+              const isPeerLive = isMePeer ? Boolean(state.isStreaming) : Boolean(p.isStreaming || state.remoteStreams.get(p.peerId)?.stream?.getVideoTracks().length > 0);
+              if (isAlreadyOnline) {
+                for (const existing of onlineByKey.values()) {
+                  if ((uid && existing.userId === uid) || (nameKey && String(existing.name || '').trim().toLowerCase() === nameKey)) {
+                    existing.inLobby = true;
+                    existing.roomId = existing.roomId || roomIdFallback;
+                    existing.roomName = existing.roomName || formatRoomLabel(roomIdFallback);
+                    if (isPeerLive) {
+                      existing.isLive = true;
+                      existing.status = 'live';
+                    }
+                  }
+                }
+                continue;
+              }
+              if (!uid && !nameKey) continue;
+              const dictKey = uid || nameKey;
+              const classId = getValidAvatar(p.classId || p.avatar, DEFAULT_AVATAR);
+              const rawAvatar = isMePeer ? getMyDiscordAvatarUrl() : ((typeof p.avatarUrl === 'string' && /^https:\/\//i.test(p.avatarUrl)) ? p.avatarUrl : null);
+              const prevKnown = knownPeers[dictKey] || null;
+              const avatarUrl = rawAvatar || (prevKnown && prevKnown.avatarUrl) || null;
+              onlineByKey.set(dictKey, {
+                id: dictKey,
+                userId: uid,
+                name: pname,
+                avatarUrl,
+                classId,
+                inLobby: true,
+                isLive: isPeerLive,
+                roomName: formatRoomLabel(roomIdFallback),
+                status: p.isAfk ? 'afk' : (isPeerLive ? 'live' : 'in_room'),
+                roomId: roomIdFallback
+              });
+              seenOnlineNames.add(nameKey);
+              knownPeers[dictKey] = {
+                id: dictKey,
+                name: pname,
+                avatarUrl,
+                classId,
+                lastSeen: Date.now()
+              };
+            }
           }
         } catch (_) {}
 
@@ -5766,21 +6145,10 @@
             const isMe = m.userId && m.userId === myUid;
             const roomId = m.roomId || null;
             const roomLabel = roomId ? formatRoomLabel(roomId) : '';
-            let dotClass = 'online';
-            let subText = 'Online';
-            let subClass = '';
-            if (m.status === 'afk') {
-              dotClass = 'afk';
-              subText = 'AFK';
-            } else if (m.status === 'live') {
-              dotClass = 'live';
-              subText = roomLabel ? `AO VIVO · ${roomLabel}` : 'AO VIVO';
-              subClass = ' live';
-            } else if (roomId) {
-              dotClass = 'in-room';
-              subText = isMe ? 'Na sala' : (roomLabel || 'Na sala');
-              subClass = ' in-room';
-            }
+            const presInfo = resolveUserPresence(m);
+            const dotClass = presInfo.dotClass;
+            const subText = presInfo.label;
+            const subClass = presInfo.subClass;
             const canJoin = Boolean(!isMe && roomId && roomId !== myRoom);
             const row = document.createElement(canJoin ? 'button' : 'div');
             if (canJoin) row.type = 'button';
@@ -5988,8 +6356,7 @@
           const fallbackSvg = skillSvgMap[previewObj.id] || skillSvgMap.plague_doctor;
           previewSkill.innerHTML = `
             <span class="skill-icon-slot" data-skill-icon aria-hidden="true">
-              <img src="./skills/${previewObj.id}.png" alt="${escapeHtml(skillName)}" style="image-rendering: pixelated;" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';" />
-              <span style="display: none; align-items: center; justify-content: center; width: 100%; height: 100%;">${fallbackSvg}</span>
+              <span style="display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%;">${fallbackSvg}</span>
             </span>
             <span class="skill-card-body">
               <span class="skill-card-header">
@@ -6386,9 +6753,11 @@
 
           room.on(RoomEvent.ParticipantConnected, (participant) => {
             if (!participant || participant.identity === state.myPeerId) return;
+            const extractedUid = String(participant.identity || '').replace(/^abyss-/, '');
             if (!state.peers.has(participant.identity)) {
               state.peers.set(participant.identity, {
                 peerId: participant.identity,
+                userId: extractedUid,
                 name: participant.name || 'Jogador',
                 avatar: DEFAULT_AVATAR,
                 level: 0,
@@ -6397,7 +6766,7 @@
                 hasAudio: false
               });
             }
-            renderParticipants();
+            refreshAllPresenceUI();
             renderStreamSwitcher();
           });
 
@@ -6407,14 +6776,53 @@
             state.remoteStreams.delete(pid);
             state.peers.delete(pid);
             if (state.focusedPeerId === pid) focusStream(null);
-            renderParticipants();
+            refreshAllPresenceUI();
             renderStreamSwitcher();
-            renderEmptyStage();
+          });
+
+          room.on(RoomEvent.TrackPublished, (publication, participant) => {
+            if (!participant || participant.identity === state.myPeerId) return;
+            if (!publication || (publication.source !== Track.Source.ScreenShare && publication.kind !== 'video')) return;
+            const pid = participant.identity;
+            const extractedUid = String(pid).replace(/^abyss-/, '');
+            const prevPeer = state.peers.get(pid) || {
+              peerId: pid,
+              userId: extractedUid,
+              name: participant.name || 'Jogador',
+              avatar: DEFAULT_AVATAR,
+              level: 0,
+              xp: 0,
+              hasAudio: false
+            };
+            prevPeer.name = participant.name || prevPeer.name;
+            prevPeer.isStreaming = true;
+            state.peers.set(pid, prevPeer);
+            if (state.focusedPeerId === pid) {
+              try { publication.setSubscribed(true); } catch (_) {}
+            }
+            refreshAllPresenceUI();
+            renderStreamSwitcher();
+          });
+
+          room.on(RoomEvent.TrackUnpublished, (publication, participant) => {
+            if (!participant || participant.identity === state.myPeerId) return;
+            if (!publication || (publication.source !== Track.Source.ScreenShare && publication.kind !== 'video')) return;
+            const pid = participant.identity;
+            const prevPeer = state.peers.get(pid);
+            if (prevPeer) {
+              prevPeer.isStreaming = false;
+              prevPeer.hasAudio = false;
+            }
+            state.remoteStreams.delete(pid);
+            if (state.focusedPeerId === pid) focusStream(null);
+            refreshAllPresenceUI();
+            renderStreamSwitcher();
           });
 
           room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
             if (!participant || participant.identity === state.myPeerId) return;
             const pid = participant.identity;
+            const extractedUid = String(pid).replace(/^abyss-/, '');
             const existing = state.remoteStreams.get(pid);
             const stream = existing?.stream || new MediaStream();
             const mst = track.mediaStreamTrack;
@@ -6427,26 +6835,30 @@
 
             const prevPeer = state.peers.get(pid) || {
               peerId: pid,
+              userId: extractedUid,
               name: participant.name || 'Jogador',
               avatar: DEFAULT_AVATAR,
               level: 0,
               xp: 0
             };
             prevPeer.name = participant.name || prevPeer.name;
-            prevPeer.isStreaming = hasVideo;
+            prevPeer.isStreaming = hasVideo || prevPeer.isStreaming;
             prevPeer.hasAudio = hasAudio;
             state.peers.set(pid, prevPeer);
 
-            if (hasVideo && !state.focusedPeerId) {
-              focusStream(pid);
-            } else if (state.focusedPeerId === pid && dom.mainVideo) {
+            // Fluxo Discord: só reproduz quando o usuário clicou em "Assistir"
+            if (state.focusedPeerId === pid && dom.mainVideo && hasVideo) {
+              dom.emptyStage.classList.add('hidden');
+              dom.mainVideo.classList.remove('hidden');
               dom.mainVideo.srcObject = stream;
+              dom.mainVideo.muted = state.viewerMuted;
+              dom.mainVideo.volume = state.viewerVolume;
               dom.mainVideo.play().catch(() => {});
               updatePlayerOverlayAndMeta();
+              startTelemetryLoop();
             }
-            renderParticipants();
+            refreshAllPresenceUI();
             renderStreamSwitcher();
-            renderEmptyStage();
           });
 
           room.on(RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
@@ -6534,50 +6946,81 @@
             }
             focusStream(null);
             untrackLobbyPresence();
-            syncGlobalPresence(null);
+            publishPresence({
+              inLobby: false,
+              isLive: false,
+              isStreaming: false,
+              isAfk: false,
+              roomId: null,
+              roomName: null,
+              streamTitle: null,
+              streamIcon: null
+            });
             if (!state.isLeaving) {
               setConnectionStatus('error', 'Desconectado');
               if (dom.roleTag) dom.roleTag.textContent = 'OFFLINE';
             }
             updateLivekitToggleButton();
             updateBroadcastButtonUI();
-            renderEmptyStage();
-            renderParticipants();
-            renderPartyXpPanel();
-            renderGlobalOnlineList();
+            refreshAllPresenceUI();
           });
 
-          await room.connect(livekitServerUrl, token);
+          await room.connect(livekitServerUrl, token, { autoSubscribe: false });
           state.isJoining = false;
           setConnectionStatus('online', 'Conectado');
           if (dom.roleTag) dom.roleTag.textContent = 'LIVEKIT';
           updateLivekitToggleButton();
           updateBroadcastButtonUI();
-          renderEmptyStage();
-          sendCurrentPresence();
-          renderParticipants();
-          renderPartyXpPanel();
-          renderGlobalOnlineList();
 
           for (const participant of room.remoteParticipants.values()) {
             if (participant.identity === state.myPeerId) continue;
+            const extractedUid = String(participant.identity || '').replace(/^abyss-/, '');
+            const hasScreenPub = Array.from(participant.trackPublications?.values?.() || []).some(
+              (pub) => pub && (pub.source === Track.Source.ScreenShare || pub.kind === 'video')
+            );
+            const hasAudioPub = Array.from(participant.trackPublications?.values?.() || []).some(
+              (pub) => pub && (pub.source === Track.Source.ScreenShareAudio || pub.kind === 'audio')
+            );
             if (!state.peers.has(participant.identity)) {
               state.peers.set(participant.identity, {
                 peerId: participant.identity,
+                userId: extractedUid,
                 name: participant.name || 'Jogador',
                 avatar: DEFAULT_AVATAR,
                 level: 0,
                 xp: 0,
-                isStreaming: false,
-                hasAudio: false
+                isStreaming: hasScreenPub,
+                hasAudio: hasAudioPub
               });
+            } else {
+              const ex = state.peers.get(participant.identity);
+              ex.isStreaming = ex.isStreaming || hasScreenPub;
+              ex.hasAudio = ex.hasAudio || hasAudioPub;
             }
           }
-          renderParticipants();
+          publishPresence({
+            inLobby: true,
+            isLive: false,
+            isStreaming: false,
+            roomId: roomName || DEFAULT_LOBBY_ID,
+            streamTitle: null,
+            streamIcon: null
+          });
           renderStreamSwitcher();
         } catch (err) {
           console.error('[LIVEKIT] Falha ao conectar:', err);
           state.isJoining = false;
+          activeTrackedLobbyId = null;
+          publishPresence({
+            inLobby: false,
+            isLive: false,
+            isStreaming: false,
+            isAfk: false,
+            roomId: null,
+            roomName: null,
+            streamTitle: null,
+            streamIcon: null
+          });
           setConnectionStatus('error', 'Erro LiveKit');
           showToast('Não foi possível conectar ao servidor de mídia LiveKit.', true);
         }
@@ -7594,7 +8037,14 @@
         if (state.isStreaming && !dungeonState.hostTickTimer) startDungeonHost();
         state.streamTitle = pickedSourceTitle || cleanStreamTitle(videoTrack.label) || '';
         state.streamIcon = pickedSourceIcon;
-        sendCurrentPresence();
+        publishPresence({
+          inLobby: true,
+          isLive: true,
+          isStreaming: true,
+          roomId: activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID,
+          streamTitle: state.streamTitle || null,
+          streamIcon: state.streamIcon || null
+        });
         startStreamXpLoop();
 
         dom.localAudioWarning.classList.toggle('hidden', hasAudio || isElectronRuntime);
@@ -7827,9 +8277,20 @@
           me.streamTitle = '';
           me.streamIcon = null;
         }
+        state.isStreaming = false;
         state.streamTitle = '';
         state.streamIcon = null;
-        sendCurrentPresence();
+
+        const connectedInRoom = isLivekitConnected();
+        const stopRoomId = connectedInRoom ? (activeTrackedLobbyId || state.roomCode || DEFAULT_LOBBY_ID) : null;
+        publishPresence({
+          inLobby: connectedInRoom,
+          isLive: false,
+          isStreaming: false,
+          streamTitle: null,
+          streamIcon: null,
+          roomId: stopRoomId
+        });
 
         updateBroadcastButtonUI();
         broadcastDataToPeers({
@@ -7848,7 +8309,9 @@
           focusStream(firstRemoteWithVideo ? firstRemoteWithVideo[0] : null);
         }
 
+        renderGlobalOnlineList();
         renderParticipants();
+        renderPartyXpPanel();
         renderStreamSwitcher();
         renderEmptyStage();
       }
@@ -8099,15 +8562,54 @@
       }
 
       // Player Focus & Telemetry
+      function setRemoteParticipantSubscription(peerId, subscribed) {
+        if (!livekitRoom || !peerId || peerId === state.myPeerId) return;
+        const rp = livekitRoom.remoteParticipants?.get?.(peerId);
+        if (!rp || !rp.trackPublications) return;
+        for (const pub of rp.trackPublications.values()) {
+          if (!pub || typeof pub.setSubscribed !== 'function') continue;
+          if (
+            pub.source === Track.Source.ScreenShare ||
+            pub.source === Track.Source.ScreenShareAudio ||
+            pub.kind === 'video' ||
+            pub.kind === 'audio'
+          ) {
+            try { pub.setSubscribed(Boolean(subscribed)); } catch (_) {}
+          }
+        }
+      }
+
       function focusStream(peerId) {
+        const prevFocused = state.focusedPeerId;
+        if (prevFocused && prevFocused !== state.myPeerId && prevFocused !== peerId) {
+          setRemoteParticipantSubscription(prevFocused, false);
+        }
+
         let targetStream = null;
         let isLocalPreview = false;
 
         if (peerId === state.myPeerId && state.isStreaming && state.localStream) {
           targetStream = state.localStream;
           isLocalPreview = true;
-        } else if (state.remoteStreams.has(peerId)) {
-          targetStream = state.remoteStreams.get(peerId).stream;
+        } else if (peerId && peerId !== state.myPeerId && isLivekitConnected()) {
+          setRemoteParticipantSubscription(peerId, true);
+          const remoteData = state.remoteStreams.get(peerId);
+          if (remoteData?.stream?.getVideoTracks().length > 0) {
+            targetStream = remoteData.stream;
+          } else {
+            // Aguarda TrackSubscribed após assinar sob demanda
+            state.focusedPeerId = peerId;
+            dom.emptyStage.classList.add('hidden');
+            dom.mainVideo.classList.remove('hidden');
+            dom.mainVideo.srcObject = null;
+            dom.remoteNoAudioBadge.classList.add('hidden');
+            const peer = state.peers.get(peerId);
+            dom.focusedName.textContent = `${peer?.name || 'Transmissão'} — Carregando vídeo...`;
+            updateBroadcastButtonUI();
+            renderParticipants();
+            renderStreamSwitcher();
+            return;
+          }
         }
 
         if (!targetStream) {
@@ -8157,26 +8659,89 @@
 
       function renderEmptyStage() {
         if (!dom.emptyLiveList || !dom.emptyStageTitle || !dom.emptyStageDesc) return;
-        const livePeers = [];
-        for (const [peerId] of state.remoteStreams.entries()) {
-          const p = state.peers.get(peerId);
-          livePeers.push({
-            peerId,
-            name: p ? p.name : 'Jogador',
-            streamTitle: p ? p.streamTitle : '',
-            streamIcon: p ? p.streamIcon : null
-          });
+        const connected = isLivekitConnected();
+        const myUid = String(state.session?.user?.id || getMyDungeonUserId() || '');
+
+        if (!connected) {
+          const lobbyMembers = getGlobalPresenceMembers().filter((m) => m.inLobby === true && m.userId !== myUid);
+          const liveMembers = lobbyMembers.filter((m) => m.isLive === true);
+          if (liveMembers.length > 0) {
+            dom.emptyStageTitle.textContent = liveMembers.length === 1
+              ? `${liveMembers[0].name} está ao vivo`
+              : `${liveMembers.length} pessoas ao vivo no Lobby`;
+            dom.emptyStageDesc.textContent = `${lobbyMembers.length} ${lobbyMembers.length === 1 ? 'pessoa no Lobby' : 'pessoas no Lobby'} · Entre na sala para assistir.`;
+            dom.emptyLiveList.innerHTML = '';
+            dom.emptyLiveList.classList.remove('hidden');
+            for (const live of liveMembers) {
+              const card = document.createElement('div');
+              card.className = 'empty-live-card';
+              card.innerHTML = `
+                <div>
+                  <div class="empty-live-name">${escapeHtml(live.name)}</div>
+                  <div class="empty-live-badge">${buildLiveBadgeHtml(live.streamTitle, live.streamIcon)}</div>
+                </div>
+                <button type="button" class="btn-primary" style="width: auto; height: 34px; padding: 0 14px; font-size: 12px;">Entrar no Lobby</button>
+              `;
+              card.querySelector('button')?.addEventListener('click', () => {
+                document.getElementById('toggleLivekitBtn')?.click();
+              });
+              dom.emptyLiveList.appendChild(card);
+            }
+          } else if (lobbyMembers.length > 0) {
+            dom.emptyStageTitle.textContent = `${lobbyMembers.length} ${lobbyMembers.length === 1 ? 'pessoa no Lobby' : 'pessoas no Lobby'}`;
+            dom.emptyStageDesc.textContent = 'Entre na sala para participar ou iniciar uma transmissão.';
+            dom.emptyLiveList.classList.add('hidden');
+            dom.emptyLiveList.innerHTML = '';
+          } else {
+            dom.emptyStageTitle.textContent = 'Ninguém no Lobby agora';
+            dom.emptyStageDesc.textContent = 'Entre na sala para aguardar amigos ou transmitir sua tela.';
+            dom.emptyLiveList.classList.add('hidden');
+            dom.emptyLiveList.innerHTML = '';
+          }
+          if (dom.emptyStartBtn) {
+            dom.emptyStartBtn.disabled = false;
+            dom.emptyStartBtn.className = liveMembers.length > 0 ? 'btn-secondary' : 'btn-primary';
+            dom.emptyStartBtn.style.width = 'auto';
+            dom.emptyStartBtn.style.padding = '0 22px';
+            dom.emptyStartBtn.textContent = 'Entrar na sala';
+          }
+          return;
         }
 
+        const liveByPeerId = new Map();
+        for (const [peerId, data] of state.remoteStreams.entries()) {
+          if (data?.stream?.getVideoTracks().length > 0) {
+            const p = state.peers.get(peerId);
+            liveByPeerId.set(peerId, {
+              peerId,
+              name: p ? p.name : 'Jogador',
+              streamTitle: p ? p.streamTitle : '',
+              streamIcon: p ? p.streamIcon : null
+            });
+          }
+        }
+        for (const p of state.peers.values()) {
+          if (!p || p.peerId === state.myPeerId || !p.isStreaming) continue;
+          if (!liveByPeerId.has(p.peerId)) {
+            liveByPeerId.set(p.peerId, {
+              peerId: p.peerId,
+              name: p.name || 'Jogador',
+              streamTitle: p.streamTitle || '',
+              streamIcon: p.streamIcon || null
+            });
+          }
+        }
+        const livePeers = Array.from(liveByPeerId.values());
+
         if (livePeers.length === 0) {
-          const connected = isLivekitConnected();
           dom.emptyStageTitle.textContent = 'Aguardando transmissão';
-          dom.emptyStageDesc.textContent = connected
-            ? 'Inicie a captura da janela do seu jogo ou aguarde um amigo transmitir nesta sala.'
-            : 'Conecte-se à sala para transmitir ou assistir amigos.';
+          dom.emptyStageDesc.textContent = 'Inicie a captura da janela do seu jogo ou aguarde um amigo transmitir nesta sala.';
           if (dom.emptyStartBtn) {
-            dom.emptyStartBtn.disabled = !connected;
-            dom.emptyStartBtn.textContent = connected ? 'Transmitir janela' : 'Conecte-se para transmitir';
+            dom.emptyStartBtn.disabled = false;
+            dom.emptyStartBtn.className = 'btn-primary';
+            dom.emptyStartBtn.style.width = 'auto';
+            dom.emptyStartBtn.style.padding = '0 22px';
+            dom.emptyStartBtn.textContent = 'Transmitir janela';
           }
           dom.emptyLiveList.classList.add('hidden');
           dom.emptyLiveList.innerHTML = '';
@@ -8185,6 +8750,13 @@
 
         dom.emptyStageTitle.textContent = livePeers.length === 1 ? 'Transmissão ao vivo disponível' : `${livePeers.length} transmissões ao vivo`;
         dom.emptyStageDesc.textContent = 'Clique em Assistir para abrir o vídeo no player.';
+        if (dom.emptyStartBtn) {
+          dom.emptyStartBtn.disabled = false;
+          dom.emptyStartBtn.className = 'btn-secondary';
+          dom.emptyStartBtn.style.width = 'auto';
+          dom.emptyStartBtn.style.padding = '0 18px';
+          dom.emptyStartBtn.textContent = 'Transmitir minha tela';
+        }
         dom.emptyLiveList.innerHTML = '';
         dom.emptyLiveList.classList.remove('hidden');
 
@@ -8274,8 +8846,7 @@
         const isWatching = Boolean(
           connected &&
           state.focusedPeerId &&
-          state.focusedPeerId !== state.myPeerId &&
-          state.remoteStreams.has(state.focusedPeerId)
+          state.focusedPeerId !== state.myPeerId
         );
         if (!connected) {
           dom.toggleStreamBtn?.classList.remove('hidden');
@@ -8308,30 +8879,66 @@
 
       function renderParticipants() {
         if (isEditingNick) return;
+        const connected = isLivekitConnected();
+        const myUid = String(getMyDungeonUserId());
+        const globalLobbyMembers = getGlobalPresenceMembers().filter((m) => m.inLobby === true);
         const { byUid: presenceByUid, byName: presenceByName } = getPresenceMemberMap();
         const dedupedByUid = new Map();
-        for (const p of state.peers.values()) {
-          const isMeEntry = p.peerId === state.myPeerId;
-          const uid = String(isMeEntry ? getMyDungeonUserId() : (p.userId || p.peerId));
-          const presEntry = !isMeEntry ? presenceByUid.get(uid) : null;
-          const joinedAt = Number(presEntry?.joinedAt || p.joinedAt || 0);
-          const prev = dedupedByUid.get(uid);
-          if (!prev || joinedAt >= prev.joinedAt) {
-            dedupedByUid.set(uid, { peer: p, joinedAt });
+
+        // Fonte primária: membros com inLobby === true no abyss-global-presence (funciona mesmo desconectado)
+        for (const m of globalLobbyMembers) {
+          const uid = String(m.userId || '').replace(/^abyss-/, '').trim();
+          if (!uid) continue;
+          if (!connected && uid === myUid) continue;
+          dedupedByUid.set(uid, {
+            peer: {
+              peerId: m.peerId || `abyss-${uid}`,
+              userId: uid,
+              name: m.name || 'Jogador',
+              avatar: m.classId || DEFAULT_AVATAR,
+              avatarUrl: m.avatarUrl || null,
+              level: m.level || 0,
+              xp: m.xp || 0,
+              joinedAt: m.joinedAt || 0,
+              isStreaming: Boolean(m.isLive),
+              isWatching: Boolean(m.isWatching),
+              isAfk: Boolean(m.isAfk),
+              streamTitle: m.streamTitle || '',
+              streamIcon: m.streamIcon || null
+            },
+            joinedAt: Number(m.joinedAt || 0),
+            updatedAt: Number(m.updatedAt || 0)
+          });
+        }
+
+        // Mescla peers do LiveKit quando conectado (priorizando estado local para o próprio usuário)
+        if (connected) {
+          for (const p of state.peers.values()) {
+            const isMeEntry = p.peerId === state.myPeerId;
+            const uid = String(isMeEntry ? myUid : (p.userId || p.peerId)).replace(/^abyss-/, '').trim();
+            if (!uid) continue;
+            const presEntry = !isMeEntry ? presenceByUid.get(uid) : null;
+            const joinedAt = Number(presEntry?.joinedAt || p.joinedAt || 0);
+            const prev = dedupedByUid.get(uid);
+            const mergedPeer = prev ? { ...prev.peer, ...p, peerId: p.peerId, userId: uid } : { ...p, userId: uid };
+            if (!isMeEntry && prev?.peer?.isStreaming) mergedPeer.isStreaming = mergedPeer.isStreaming || prev.peer.isStreaming;
+            if (!isMeEntry && prev?.peer?.avatarUrl && !mergedPeer.avatarUrl) mergedPeer.avatarUrl = prev.peer.avatarUrl;
+            dedupedByUid.set(uid, { peer: mergedPeer, joinedAt, updatedAt: prev?.updatedAt || 0 });
           }
         }
+
         const list = Array.from(dedupedByUid.values())
           .map((entry) => entry.peer)
-          .filter((p) => isLivekitConnected() || p.peerId !== state.myPeerId);
+          .filter((p) => connected || (p.peerId !== state.myPeerId && String(p.userId || '') !== myUid));
         list.sort((a, b) => {
-          const aMe = a.peerId === state.myPeerId;
-          const bMe = b.peerId === state.myPeerId;
-          const aUid = String(aMe ? getMyDungeonUserId() : (a.userId || a.peerId));
-          const bUid = String(bMe ? getMyDungeonUserId() : (b.userId || b.peerId));
+          const aMe = a.peerId === state.myPeerId || String(a.userId || '') === myUid;
+          const bMe = b.peerId === state.myPeerId || String(b.userId || '') === myUid;
+          const aUid = String(aMe ? myUid : (a.userId || a.peerId));
+          const bUid = String(bMe ? myUid : (b.userId || b.peerId));
           const aPres = !aMe ? (presenceByUid.get(aUid) || null) : null;
           const bPres = !bMe ? (presenceByUid.get(bUid) || null) : null;
-          const aLive = aMe ? Boolean(state.isStreaming) : Boolean((a.isStreaming || aPres?.isStreaming) && state.remoteStreams.has(a.peerId));
-          const bLive = bMe ? Boolean(state.isStreaming) : Boolean((b.isStreaming || bPres?.isStreaming) && state.remoteStreams.has(b.peerId));
+          const aLive = aMe ? Boolean(state.isStreaming) : Boolean(a.isStreaming || aPres?.isStreaming);
+          const bLive = bMe ? Boolean(state.isStreaming) : Boolean(b.isStreaming || bPres?.isStreaming);
           if (aLive !== bLive) return aLive ? -1 : 1;
           return 0;
         });
@@ -8347,13 +8954,15 @@
         if (myFooterEl) myFooterEl.innerHTML = '';
 
         for (const p of list) {
-          const isMe = p.peerId === state.myPeerId;
+          const isMe = connected && (p.peerId === state.myPeerId || String(p.userId || '') === myUid);
           const pKeyName = String(p.name || '').trim().toLowerCase();
           const presMember = !isMe
             ? (presenceByUid.get(String(p.userId || '')) || presenceByUid.get(String(p.peerId || '')) || presenceByName.get(pKeyName) || null)
             : null;
-          const isLive = isMe ? state.isStreaming : Boolean((p.isStreaming && state.remoteStreams.has(p.peerId)) || (presMember && presMember.isStreaming && state.remoteStreams.has(p.peerId)));
-          const isFocused = state.focusedPeerId === p.peerId;
+          const isLive = isMe
+            ? Boolean(state.isStreaming)
+            : Boolean(p.isStreaming || presMember?.isStreaming || (connected && state.remoteStreams.get(p.peerId)?.stream?.getVideoTracks().length > 0));
+          const isFocused = connected && state.focusedPeerId === p.peerId;
 
           const item = document.createElement('div');
           item.className = 'participant-item';
@@ -8382,7 +8991,7 @@
           const isPeerWatching = isMe ? localWatchInfo.isWatching : Boolean(presMember?.isWatching || p.isWatching || p.xpStatus === 'watching');
           const rawDiscordAvatar = isMe
             ? getMyDiscordAvatarUrl()
-            : (presMember?.avatarUrl || null);
+            : (p.avatarUrl || presMember?.avatarUrl || null);
           const safeDiscordAvatar = (typeof rawDiscordAvatar === 'string' && /^https:\/\//i.test(rawDiscordAvatar))
             ? rawDiscordAvatar
             : null;
@@ -8427,11 +9036,11 @@
                 <span class="mono" style="color: var(--text-primary); font-weight: 700; font-size: 12px; white-space: nowrap;">${isMaxLvl ? `LVL ${MAX_LEVEL} · MAX` : `Lvl ${levelVal}`}</span>
                 <span class="mono" style="color: var(--text-moss); font-weight: 600; font-size: 12px; white-space: nowrap;">${isMaxLvl ? 'MAX' : `XP ${xpVal} / ${xpReq}`}</span>
               </span>
-              <span class="participant-row-bottom" style="flex-wrap: wrap; gap: 6px;">
+              <span class="participant-row-bottom" style="flex-wrap: wrap; gap: 8px; margin-top: 2px;">
                 <span style="display: inline-flex; align-items: center; min-width: 0; flex-shrink: 0;">${statusBadgeHtml}</span>
-                <span style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                  ${isLive && !isMe ? '<span class="watch-pill watch-pill-compact">Assistir</span>' : ''}
-                  ${!isMe && isDungeonHost() ? '<button type="button" class="kick-btn" title="Remover participante da sala">✕</button>' : ''}
+                <span style="display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                  ${isLive && !isMe && connected ? '<span class="watch-pill watch-pill-compact">Assistir</span>' : ''}
+                  ${!isMe && connected && isDungeonHost() ? '<button type="button" class="kick-btn" title="Remover participante da sala">✕</button>' : ''}
                 </span>
               </span>
             </span>
@@ -8515,7 +9124,13 @@
           }
 
           if (isLive && !isMe && !isPeerAfk) {
-            item.addEventListener('click', () => focusStream(p.peerId));
+            item.addEventListener('click', () => {
+              if (!isLivekitConnected()) {
+                showToast('Entrar no Lobby para assistir.', true);
+                return;
+              }
+              focusStream(p.peerId);
+            });
           }
           if (isPeerAfk && cryptListEl) {
             cryptCount += 1;
@@ -8816,6 +9431,10 @@
       });
 
       dom.emptyStartBtn.addEventListener('click', () => {
+        if (!isLivekitConnected()) {
+          document.getElementById('toggleLivekitBtn')?.click();
+          return;
+        }
         if (!state.isStreaming) startBroadcast();
       });
 
@@ -9066,37 +9685,37 @@
       function getLobbyActiveHeroes() {
         const heroMap = new Map();
         try {
-          if (presenceChannel) {
-            const map = presenceChannel.presenceState();
-            for (const [key, entries] of Object.entries(map)) {
-              if (!Array.isArray(entries) || entries.length === 0) continue;
-              const latest = entries[entries.length - 1];
-              if (latest && latest.lobbyId === activeTrackedLobbyId) {
-                const uid = latest.userId || key;
-                if (heroMap.has(uid)) continue;
-                const classId = getValidAvatar(latest.avatar || DEFAULT_AVATAR);
-                const level = Number.isFinite(Number(latest.level)) ? Math.max(0, Number(latest.level)) : 0;
-                const st = getHeroStats(classId, level);
-                heroMap.set(uid, {
-                  userId: uid,
-                  name: latest.name || AVATAR_LABELS[classId] || 'Herói',
-                  avatarUrl: (typeof latest.avatarUrl === 'string' && /^https:\/\//i.test(latest.avatarUrl)) ? latest.avatarUrl : null,
-                  classId,
-                  level,
-                  joinedAt: Number(latest.joinedAt) || 0,
-                  hp: st.maxHp,
-                  maxHp: st.maxHp,
-                  mp: 0,
-                  maxMp: 100,
-                  atk: st.atk,
-                  def: st.def,
-                  dead: false,
-                  buffDmgReduce: 0
-                });
-              }
-            }
+          const lobbyMembers = getGlobalPresenceMembers().filter((m) => m.inLobby === true);
+          for (const m of lobbyMembers) {
+            const uid = String(m.userId || '').trim();
+            if (!uid || heroMap.has(uid)) continue;
+            const classId = getValidAvatar(m.classId || DEFAULT_AVATAR);
+            const level = Number.isFinite(Number(m.level)) ? Math.max(0, Number(m.level)) : 0;
+            const st = getHeroStats(classId, level);
+            heroMap.set(uid, {
+              userId: uid,
+              name: m.name || AVATAR_LABELS[classId] || 'Herói',
+              avatarUrl: m.avatarUrl || null,
+              classId,
+              level,
+              joinedAt: Number(m.joinedAt) || 0,
+              inLobby: true,
+              isStreaming: Boolean(m.isLive),
+              isWatching: Boolean(m.isWatching),
+              isAfk: Boolean(m.isAfk),
+              hp: st.maxHp,
+              maxHp: st.maxHp,
+              mp: 0,
+              maxMp: 100,
+              atk: st.atk,
+              def: st.def,
+              dead: false,
+              buffDmgReduce: 0
+            });
           }
-        } catch (_) {}
+        } catch (err) {
+          console.error('[PRESENCE ERROR] Erro ao ler getLobbyActiveHeroes:', err);
+        }
         if (heroMap.size === 0 && activeTrackedLobbyId) {
           const classId = getValidAvatar(state.avatar);
           const p = getClassProgress(classId);
@@ -9874,12 +10493,22 @@
         try {
           const resolvedId = resolveLobbyId(lobbyId);
           const channelName = getRoomChannelName(resolvedId);
+          const myUserId = String(getMyDungeonUserId());
+          if (activeRoomChannel && activeRoomChannelUserId === myUserId && presenceSubscribed) {
+            presenceChannel = activeRoomChannel;
+            sendCurrentPresence();
+            startPassiveXpLoop();
+            renderPartyXpPanel();
+            logLobbySync(channelName);
+            refreshAllPresenceUI();
+            return;
+          }
           if (activeRoomChannel) {
             try { await supabaseClient.removeChannel(activeRoomChannel); } catch (_) {}
             activeRoomChannel = null;
           }
           if (!state.roomJoinedAt) state.roomJoinedAt = Date.now();
-          const myUserId = String(getMyDungeonUserId());
+          activeRoomChannelUserId = myUserId;
           const ch = supabaseClient.channel(channelName, {
             config: {
               broadcast: { self: true },
@@ -9939,25 +10568,17 @@
 
           ch
             .on('presence', { event: 'sync' }, () => {
-              handleRoomPresenceDiff();
-              updateLobbyPresenceBadges();
-              logLobbySync(channelName);
-              renderPartyXpPanel();
-              renderGlobalOnlineList();
-              if (!isEditingNick) renderParticipants();
+              const pState = ch.presenceState ? ch.presenceState() : {};
+              console.log('[PRESENCE SYNC]', Object.keys(pState), pState);
+              if (!isLivekitConnected()) logPreConnectPresence();
+              if (isLivekitConnected() && activeTrackedLobbyId) {
+                handleRoomPresenceDiff();
+                logLobbySync(channelName);
+              }
+              refreshAllPresenceUI();
             })
-            .on('presence', { event: 'join' }, () => {
-              updateLobbyPresenceBadges();
-              renderPartyXpPanel();
-              renderGlobalOnlineList();
-              if (!isEditingNick) renderParticipants();
-            })
-            .on('presence', { event: 'leave' }, () => {
-              updateLobbyPresenceBadges();
-              renderPartyXpPanel();
-              renderGlobalOnlineList();
-              if (!isEditingNick) renderParticipants();
-            })
+            .on('presence', { event: 'join' }, refreshAllPresenceUI)
+            .on('presence', { event: 'leave' }, refreshAllPresenceUI)
             .on('broadcast', { event: 'peer-action' }, async ({ payload }) => {
               if (!payload || !payload.targetId || !payload.action) return;
               const targetUid = String(payload.targetId);
@@ -10034,13 +10655,19 @@
               checkUrlRoomParam();
               showToast('Você foi removido da sala pelo administrador', true);
             })
-            .subscribe((status) => {
+            .subscribe((status, err) => {
+              console.log('[PRESENCE STATUS]', channelName, status, err || '');
               presenceSubscribed = status === 'SUBSCRIBED';
               if (presenceSubscribed) {
-                sendCurrentPresence();
-                startPassiveXpLoop();
-                renderPartyXpPanel();
-                logLobbySync(channelName);
+                if (!isLivekitConnected()) logPreConnectPresence();
+                if (activeTrackedLobbyId && isLivekitConnected()) {
+                  sendCurrentPresence();
+                  startPassiveXpLoop();
+                  logLobbySync(channelName);
+                }
+                refreshAllPresenceUI();
+              } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                console.error('[PRESENCE ERROR]', status, err || '');
               }
             });
         } catch (_) {}
@@ -10056,7 +10683,6 @@
           dom.roomCodeHeader.textContent = formatRoomLabel(lobbyId);
         }
         joinRoomChannel(resolved);
-        syncGlobalPresence(activeTrackedLobbyId);
       }
 
       function untrackLobbyPresence() {
@@ -10066,7 +10692,29 @@
             Promise.resolve(presenceChannel.untrack()).catch(() => {});
           }
         } catch (_) {}
-        syncGlobalPresence(null);
+        publishPresence({
+          inLobby: false,
+          isLive: false,
+          isStreaming: false,
+          isAfk: false,
+          roomId: null,
+          roomName: null,
+          streamTitle: null,
+          streamIcon: null
+        });
+      }
+
+      function ensureLobbyObserverChannel() {
+        try {
+          if (!supabaseClient) return;
+          const uid = state.session?.user?.id ? String(state.session.user.id) : null;
+          if (activeRoomChannel && (!uid || activeRoomChannelUserId === uid)) return;
+          if (isJoiningRoom) return;
+          // Abre abyss-dungeon-lobby-1 em modo leitura (sem chamar track() até clicar em Conectar)
+          joinRoomChannel(DEFAULT_LOBBY_ID);
+        } catch (err) {
+          console.error('[PRESENCE ERROR]', 'observer-init', err);
+        }
       }
 
       function initLobbyPresence() {
@@ -10090,41 +10738,43 @@
           const lobbyPresenceCh = supabaseClient.channel(PRESENCE_CHANNEL_NAME, {
             config: { presence: { key: clientKey } }
           });
+          lobbyObserverChannel = lobbyPresenceCh;
           if (!activeRoomChannel) {
             presenceChannel = lobbyPresenceCh;
           }
 
           lobbyPresenceCh
-            .on('presence', { event: 'sync' }, updateLobbyPresenceBadges)
-            .on('presence', { event: 'join' }, updateLobbyPresenceBadges)
-            .on('presence', { event: 'leave' }, updateLobbyPresenceBadges)
-            .subscribe((status) => {
+            .on('presence', { event: 'sync' }, () => {
+              const pState = lobbyPresenceCh.presenceState ? lobbyPresenceCh.presenceState() : {};
+              console.log('[PRESENCE SYNC]', Object.keys(pState), pState);
+              if (!isLivekitConnected()) logPreConnectPresence();
+              refreshAllPresenceUI();
+            })
+            .on('presence', { event: 'join' }, refreshAllPresenceUI)
+            .on('presence', { event: 'leave' }, refreshAllPresenceUI)
+            .subscribe((status, err) => {
+              console.log('[PRESENCE STATUS]', PRESENCE_CHANNEL_NAME, status, err || '');
               try {
+                if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                  console.error('[PRESENCE ERROR]', status, err || '');
+                }
                 if (!activeRoomChannel) {
                   presenceSubscribed = status === 'SUBSCRIBED';
                   if (presenceSubscribed && activeTrackedLobbyId) {
                     sendCurrentPresence();
                   }
                 }
+                if (status === 'SUBSCRIBED' && !isLivekitConnected()) {
+                  logPreConnectPresence();
+                }
               } catch (_) {}
             });
 
-          const globalKey = String(getMyDungeonUserId() || clientKey);
-          globalOnlineChannel = supabaseClient.channel('abyss:online', {
-            config: { presence: { key: globalKey } }
-          });
-          globalOnlineChannel
-            .on('presence', { event: 'sync' }, renderGlobalOnlineList)
-            .on('presence', { event: 'join' }, renderGlobalOnlineList)
-            .on('presence', { event: 'leave' }, renderGlobalOnlineList)
-            .subscribe((status) => {
-              globalOnlineSubscribed = status === 'SUBSCRIBED';
-              if (globalOnlineSubscribed) {
-                syncGlobalPresence();
-                renderGlobalOnlineList();
-              }
-            });
-        } catch (_) {}
+          ensureGlobalPresenceChannel();
+          ensureLobbyObserverChannel();
+        } catch (err) {
+          console.error('[GLOBAL PRESENCE] Erro ao inicializar:', err);
+        }
       }
 
       function disconnectRoomOnQuit() {
@@ -10172,8 +10822,11 @@
             const ch = activeRoomChannel || presenceChannel;
             const gch = globalOnlineChannel;
             const sb = supabaseClient;
+            const lch = lobbyObserverChannel;
             activeTrackedLobbyId = null;
             activeRoomChannel = null;
+            activeRoomChannelUserId = null;
+            lobbyObserverChannel = null;
             presenceChannel = null;
             presenceSubscribed = false;
             globalOnlineChannel = null;
