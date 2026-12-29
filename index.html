@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Abyss Live - Transmissão de Jogos P2P</title>
+  <title>Abyss Live - Streaming</title>
   <link rel="icon" href="./icon.ico" />
-  <meta name="description" content="Transmissão de jogos e janelas com áudio original em baixa latência via WebRTC P2P diretamente no navegador." />
-  <meta property="og:title" content="Abyss Live - Transmissão de Jogos P2P" />
-  <meta property="og:description" content="Transmissão de jogos e janelas com áudio original em baixa latência via WebRTC P2P diretamente no navegador." />
+  <meta name="description" content="Transmissão de jogos e janelas com áudio original em baixa latência via LiveKit." />
+  <meta property="og:title" content="Abyss Live - Streaming" />
+  <meta property="og:description" content="Transmissão de jogos e janelas com áudio original em baixa latência via LiveKit." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -57,6 +57,9 @@
 
     html, body {
       height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
       background-color: #0b0e0f;
       color: var(--text-primary);
       font-family: var(--font-sans);
@@ -944,7 +947,7 @@
 
     /* Compact Sidebar */
     .sidebar {
-      width: 288px;
+      width: 324px;
       flex-shrink: 0;
       background-color: var(--bg-surface);
       border-right: 1px solid var(--border-subtle);
@@ -2415,11 +2418,35 @@
       padding: 0 18px;
       background-color: var(--bg-surface);
       border-bottom: 1px solid var(--border-subtle);
+      box-shadow: none !important;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
       flex-shrink: 0;
+    }
+
+    #stageContainer,
+    #stageContainer .video-viewport,
+    #stageContainer #mainVideo,
+    #stageContainer .stage-controls {
+      box-shadow: none !important;
+      outline: none !important;
+    }
+
+    #stageContainer,
+    #stageContainer .video-viewport,
+    #stageContainer #mainVideo {
+      border-color: transparent !important;
+    }
+
+    .participant-item.is-self {
+      cursor: pointer;
+    }
+
+    .participant-item.is-self:hover {
+      background-color: rgba(34, 42, 36, 0.85);
+      border-color: var(--border-moss);
     }
 
     /* Dungeon / Boss Co-op Bar (Taskbar Hero style) */
@@ -2610,11 +2637,14 @@
       flex: 1;
       min-height: 0;
       width: 100%;
-      background-color: var(--bg-video);
+      background: #000000 !important;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
     }
 
     .video-viewport video {
@@ -2622,7 +2652,21 @@
       height: 100%;
       object-fit: contain;
       display: block;
-      background-color: #000000;
+      background: #000000 !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      transform: translateZ(0);
+    }
+
+    .stage,
+    .stage:focus,
+    .stage:focus-visible,
+    .video-viewport video:focus,
+    .video-viewport video:focus-visible {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
     }
 
     .empty-stage {
@@ -3215,6 +3259,44 @@
       box-shadow: none !important;
     }
 
+    .hero-switch-btn {
+      width: 100%;
+      margin-top: 4px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-moss);
+      background-color: var(--accent-moss-soft);
+      color: #c9e2c3;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .hero-switch-btn:hover {
+      background-color: var(--accent-moss);
+    }
+
+    .livekit-toggle-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-moss);
+      background-color: var(--accent-moss-soft);
+      color: #c9e2c3;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .livekit-toggle-btn.connected {
+      border-color: rgba(239, 68, 68, 0.45);
+      background-color: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+    }
+
     .toast {
       position: fixed;
       bottom: 70px;
@@ -3590,7 +3672,7 @@
         </div>
         <div style="text-align: left;">
           <h1 class="brand-title">Abyss Live</h1>
-          <p class="brand-subtitle">Transmissão P2P</p>
+          <p class="brand-subtitle">Abyss Live - Streaming</p>
         </div>
       </div>
 
@@ -3619,7 +3701,7 @@
           </div>
           <div>
             <h1 class="brand-title">Abyss Live</h1>
-            <p class="brand-subtitle">Transmissão P2P</p>
+            <p class="brand-subtitle">Abyss Live - Streaming</p>
           </div>
         </div>
         <button id="logoutBtn" type="button" class="icon-btn danger" title="Encerrar sessão">Sair</button>
@@ -3635,7 +3717,18 @@
         <input id="displayNameInput" class="input-field" type="text" maxlength="24" placeholder="Conectado via Discord" autocomplete="nickname" readonly />
       </div>
 
-      <div class="character-select-section">
+      <div id="lobbyError" class="lobby-error hidden" role="alert"></div>
+    </section>
+  </main>
+
+  <!-- Modal flutuante de seleção de herói -->
+  <div id="heroSelectModal" class="picker-backdrop hidden" role="dialog" aria-modal="true" aria-label="Character Select">
+    <div class="picker-modal" style="max-width: 820px; width: 95vw; padding: 20px;">
+      <div class="picker-header" style="padding: 0 0 12px 0; margin-bottom: 12px;">
+        <h2 class="picker-title">Character Select</h2>
+        <button id="closeHeroSelectModalBtn" type="button" class="icon-btn">Fechar</button>
+      </div>
+      <div class="character-select-section" style="margin-bottom: 0;">
         <div id="globalXpStrip" class="global-xp-strip" aria-label="Perfil, Nível e XP Global">
           <span id="globalXpAvatarWrap" class="global-xp-avatar" aria-hidden="true">A</span>
           <div class="global-xp-main">
@@ -3647,18 +3740,15 @@
               <span class="global-xp-track">
                 <span id="globalXpFill" class="global-xp-fill" style="width: 0%;"></span>
               </span>
-              <span id="globalXpText" class="global-xp-label">0 / 120 XP (0%)</span>
+              <span id="globalXpText" class="global-xp-label">0 / 120 XP</span>
             </div>
           </div>
-        </div>
-        <div class="character-select-header">
-          <span class="form-label" style="margin-bottom: 0;">Character Select</span>
         </div>
         <div class="character-select-layout">
           <div id="characterGrid" class="character-grid" role="radiogroup" aria-label="Character Select" style="max-width: none; width: 100%; margin: 0;"></div>
           <div id="characterPreviewCard" class="character-preview-card">
             <div class="character-preview-avatar">
-              <img id="characterPreviewImg" src="./avatars/bronze/plague_doctor.png?v=2" alt="Plague Doctor" />
+              <img id="characterPreviewImg" src="./avatars/bronze/plague_doctor.png" alt="Plague Doctor" />
             </div>
             <div class="character-preview-info" style="width: 100%;">
               <div class="character-preview-top" style="justify-content: center;">
@@ -3666,52 +3756,13 @@
               </div>
               <div id="characterPreviewLockBadge" class="hidden" style="margin-top: 6px; text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary);"></div>
               <div id="characterPreviewSkill" class="skill-dedicated-card"></div>
+              <button id="confirmHeroSelectBtn" type="button" class="btn-primary" style="width: 100%; height: 36px; margin-top: 10px; font-size: 13px;">Confirmar</button>
             </div>
           </div>
         </div>
       </div>
-
-      <button id="quickJoinBtn" type="button" class="btn-primary hidden">
-        Entrar na sala <span id="quickJoinCode" class="mono"></span>
-      </button>
-
-      <div id="manualRoomActions">
-        <div class="lobbies-section-title">Salas disponíveis</div>
-        <div class="lobby-presets-row">
-          <button id="lobby1Btn" type="button" class="btn-secondary lobby-preset-btn" data-lobby-id="abyss-live-lobby1-9x7k">
-            <svg class="lobby-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="2" />
-              <path d="M16.24 7.76a6 6 0 0 1 0 8.49" />
-              <path d="M7.76 16.24a6 6 0 0 1 0-8.49" />
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              <path d="M4.93 19.07a10 10 0 0 1 0-14.14" />
-            </svg>
-            <span class="lobby-card-title">Lobby 1</span>
-            <span class="lobby-online-pill">
-              <span class="lobby-online-dot" aria-hidden="true"></span>
-              <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby1-9x7k">0 online</span>
-            </span>
-          </button>
-          <button id="lobby2Btn" type="button" class="btn-secondary lobby-preset-btn" data-lobby-id="abyss-live-lobby2-4m2p">
-            <svg class="lobby-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="2" />
-              <path d="M16.24 7.76a6 6 0 0 1 0 8.49" />
-              <path d="M7.76 16.24a6 6 0 0 1 0-8.49" />
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              <path d="M4.93 19.07a10 10 0 0 1 0-14.14" />
-            </svg>
-            <span class="lobby-card-title">Lobby 2</span>
-            <span class="lobby-online-pill">
-              <span class="lobby-online-dot" aria-hidden="true"></span>
-              <span class="lobby-online-badge" data-lobby-count="abyss-live-lobby2-4m2p">0 online</span>
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <div id="lobbyError" class="lobby-error hidden" role="alert"></div>
-    </section>
-  </main>
+    </div>
+  </div>
 
   <!-- Workspace da Sala -->
   <div id="workspaceScreen" class="workspace hidden" style="position: relative; z-index: 1;">
@@ -3719,7 +3770,7 @@
       <div class="sidebar-header">
         <div class="room-meta">
           <div class="room-label">SALA LIVEKIT</div>
-          <div id="roomCodeHeader" class="room-code-display">------</div>
+          <div id="roomCodeHeader" class="room-code-display">Lobby</div>
         </div>
         <div class="header-actions">
           <button id="copyLinkBtn" type="button" class="icon-btn" title="Copiar link de convite">
@@ -3729,13 +3780,7 @@
             </svg>
             <span id="copyLinkLabel">Copiar link</span>
           </button>
-          <button id="leaveRoomBtn" type="button" class="icon-btn danger" title="Sair da sala" aria-label="Sair da sala">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </button>
+          <button id="leaveRoomBtn" type="button" class="icon-btn danger hidden" title="Sair da sala" aria-label="Sair da sala" style="display: none;"></button>
         </div>
       </div>
 
@@ -3759,12 +3804,16 @@
         <div id="partyAllBuffsPanel" class="party-all-buffs" role="region" aria-label="Buffs e Sinergia"></div>
       </div>
 
+      <div style="padding: 8px 10px; border-top: 1px solid var(--border-subtle); background-color: rgba(15, 18, 17, 0.96); flex-shrink: 0;">
+        <button id="toggleLivekitBtn" type="button" class="livekit-toggle-btn" style="width: 100%; height: 36px; font-size: 13px;" title="Conectar ou desconectar do LiveKit">Conectar</button>
+      </div>
+
       <div class="sidebar-footer">
         <span class="conn-indicator">
           <span id="connDot" class="conn-dot"></span>
           <span id="connStatusText">Conectando...</span>
         </span>
-        <span id="roleTag" class="mono">P2P</span>
+        <span id="roleTag" class="mono">OFFLINE</span>
       </div>
     </aside>
 
@@ -3827,9 +3876,10 @@
 
         <div class="stage-controls-center">
           <span id="streamTelemetry" class="stage-telemetry" style="font-size: 11px; color: var(--text-secondary); white-space: nowrap;"></span>
-          <select id="profileSelect" class="profile-select" aria-label="Perfil de transmissão" style="width: auto; height: 34px; margin-bottom: 0; font-size: 12px; padding: 0 10px;">
-            <option value="720p60" selected>720p · 60 fps · 5 Mbps</option>
-            <option value="1080p60">1080p · 60 fps · 10 Mbps</option>
+          <select id="profileSelect" class="profile-select" aria-label="Perfil de transmissão" style="width: auto; height: 34px; margin-bottom: 0; font-size: 12px; padding: 0 12px;">
+            <option value="1080p60_5m" selected>1080p · 60 fps · 5 Mbps</option>
+            <option value="720p60_4m">720p · 60 fps · 4 Mbps</option>
+            <option value="1080p60_8m">1080p · 60 fps · 8 Mbps</option>
           </select>
 
           <button id="toggleStreamBtn" type="button" class="btn-primary broadcast-btn" style="width: auto; height: 34px; padding: 0 14px; font-size: 12px;">
@@ -3939,25 +3989,20 @@
 
       const SUPABASE_URL = 'https://jrvbtpgmollredtengec.supabase.co';
       const SUPABASE_KEY = 'sb_publishable_-2Fk8uG94TgvGdWFroEB9Q_g3BLMJE-';
-      const FIXED_LOBBIES = ['lobby-1', 'lobby-2'];
-      const PRESET_LOBBIES = new Set([
-        'abyss-live-lobby1-9x7k',
-        'abyss-live-lobby2-4m2p'
-      ]);
-      function resolveLobbyId(raw) {
-        const s = String(raw || '').toLowerCase();
-        if (s.includes('lobby-2') || s.includes('lobby 2') || s.includes('lobby2') || s.includes('sala 2') || s.includes('4m2p')) return 'lobby-2';
+      const DEFAULT_LOBBY_ID = 'abyss-live-lobby1-9x7k';
+      const FIXED_LOBBIES = ['lobby-1'];
+      const PRESET_LOBBIES = new Set([DEFAULT_LOBBY_ID]);
+      function resolveLobbyId() {
         return 'lobby-1';
       }
-      const getRoomChannelName = (lobbyId) => `abyss-dungeon-${resolveLobbyId(lobbyId)}`;
+      const getRoomChannelName = () => 'abyss-dungeon-lobby-1';
       let activeRoomChannel = null;
       let isJoiningRoom = false;
       const PRESET_LOBBY_LABELS = {
-        'abyss-live-lobby1-9x7k': 'Lobby 1',
-        'abyss-live-lobby2-4m2p': 'Lobby 2'
+        'abyss-live-lobby1-9x7k': 'Lobby'
       };
-      function formatRoomLabel(roomId) {
-        return PRESET_LOBBY_LABELS[roomId] || roomId;
+      function formatRoomLabel() {
+        return 'Lobby';
       }
       const PRESENCE_CHANNEL_NAME = 'abyss-lobby-presence';
 
@@ -3995,7 +4040,7 @@
       }
 
       function getAvatarSrc(slug) {
-        return `./avatars/bronze/${getValidAvatar(slug)}.png?v=2`;
+        return `./avatars/bronze/${getValidAvatar(slug)}.png`;
       }
 
       function loadAvatarProgress() {
@@ -4074,8 +4119,9 @@
       const MAX_PARTICIPANTS = MAX_ROOM_PARTICIPANTS;
 
       const PROFILES = {
-        '1080p60': { width: 1920, height: 1080, fps: 60, maxBitrate: 10000000, label: '1080p 60fps 10Mbps' },
-        '720p60': { width: 1280, height: 720, fps: 60, maxBitrate: 5000000, label: '720p 60fps 5Mbps' }
+        '1080p60_5m': { width: 1920, height: 1080, fps: 60, maxBitrate: 5000000, label: '1080p · 60 fps · 5 Mbps' },
+        '720p60_4m': { width: 1280, height: 720, fps: 60, maxBitrate: 4000000, label: '720p · 60 fps · 4 Mbps' },
+        '1080p60_8m': { width: 1920, height: 1080, fps: 60, maxBitrate: 8000000, label: '1080p · 60 fps · 8 Mbps' }
       };
 
       const RANKS_TABLE = [
@@ -4133,7 +4179,7 @@
         isLeaving: false,
         reconnectAttempts: 0,
         reconnectTimer: null,
-        profileKey: '720p60',
+        profileKey: '1080p60_5m',
         isStreaming: false,
         localStream: null,
         localHasAudio: false,
@@ -4519,12 +4565,141 @@
         }
       }
 
-      function showLobbyScreen() {
-        dom.authScreen.classList.add('hidden');
-        dom.workspaceScreen.classList.add('hidden');
-        dom.lobbyScreen.classList.remove('hidden');
+      function isLivekitConnected() {
+        return Boolean(livekitRoom && livekitRoom.state === 'connected');
+      }
+
+      function updateLivekitToggleButton() {
+        const btn = document.getElementById('toggleLivekitBtn');
+        if (!btn) return;
+        const connected = isLivekitConnected();
+        btn.textContent = connected ? 'Desconectar' : 'Conectar';
+        btn.classList.toggle('connected', connected);
+      }
+
+      let pendingHeroId = null;
+
+      function openHeroSelectModal() {
+        const modal = document.getElementById('heroSelectModal');
+        if (!modal) return;
+        pendingHeroId = getValidAvatar(state.avatar);
+        previewedCharacterId = pendingHeroId;
+        renderCharacterSelect();
+        modal.classList.remove('hidden');
+      }
+
+      function closeHeroSelectModal() {
+        const modal = document.getElementById('heroSelectModal');
+        if (!modal) return;
+        pendingHeroId = null;
+        previewedCharacterId = null;
+        modal.classList.add('hidden');
+      }
+
+      document.getElementById('confirmHeroSelectBtn')?.addEventListener('click', async () => {
+        if (!pendingHeroId) {
+          closeHeroSelectModal();
+          return;
+        }
+        const chosen = getValidAvatar(pendingHeroId);
+        const reqLvl = CLASS_UNLOCK_LEVELS[chosen] ?? 0;
+        const globalLevel = getGlobalXpState().level;
+        if (globalLevel < reqLvl) {
+          showToast(`Classe bloqueada · Requer LVL ${reqLvl}`, true);
+          return;
+        }
+        state.avatar = chosen;
+        localStorage.setItem(STORAGE_KEYS.avatar, chosen);
+        const me = state.peers.get(state.myPeerId);
+        if (me) {
+          me.avatar = chosen;
+          me.classId = chosen;
+        }
         renderCharacterSelect();
         renderProfileUI();
+        renderParticipants();
+        renderPartyXpPanel();
+        closeHeroSelectModal();
+        await syncRpgProfile();
+      });
+
+      document.getElementById('closeHeroSelectModalBtn')?.addEventListener('click', closeHeroSelectModal);
+      document.getElementById('heroSelectModal')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'heroSelectModal') closeHeroSelectModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeHeroSelectModal();
+      });
+
+      document.getElementById('toggleLivekitBtn')?.addEventListener('click', async () => {
+        if (!state.session) {
+          showAuthScreen('Faça login com o Discord para conectar.');
+          return;
+        }
+        const btn = document.getElementById('toggleLivekitBtn');
+        if (btn && btn.disabled) return;
+        if (isLivekitConnected()) {
+          if (btn) btn.disabled = true;
+          try {
+            stopPassiveXpLoop();
+            if (state.isStreaming || state.localStream) stopBroadcast();
+            focusStream(null);
+            await livekitRoom.disconnect();
+          } catch (err) {
+            console.error('[LIVEKIT] Erro ao desconectar:', err);
+          } finally {
+            livekitRoom = null;
+            livekitPublishedVideoPub = null;
+            livekitPublishedAudioPub = null;
+            untrackLobbyPresence();
+            state.roomCode = '';
+            syncGlobalPresence(null);
+            setConnectionStatus('error', 'Desconectado');
+            if (dom.roleTag) dom.roleTag.textContent = 'OFFLINE';
+            updateLivekitToggleButton();
+            updateBroadcastButtonUI();
+            renderEmptyStage();
+            renderParticipants();
+            renderPartyXpPanel();
+            renderGlobalOnlineList();
+            if (btn) btn.disabled = false;
+          }
+        } else {
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Conectando...';
+          }
+          setConnectionStatus('reconnecting', 'Conectando...');
+          try {
+            await enterRoom(DEFAULT_LOBBY_ID);
+          } finally {
+            updateLivekitToggleButton();
+            updateBroadcastButtonUI();
+            renderEmptyStage();
+            renderParticipants();
+            renderPartyXpPanel();
+            renderGlobalOnlineList();
+            if (btn) btn.disabled = false;
+          }
+        }
+      });
+
+      function showLobbyScreen() {
+        dom.authScreen.classList.add('hidden');
+        dom.lobbyScreen.classList.add('hidden');
+        dom.workspaceScreen.classList.remove('hidden');
+        if (dom.roomCodeHeader) dom.roomCodeHeader.textContent = formatRoomLabel(DEFAULT_LOBBY_ID);
+        if (!isLivekitConnected()) {
+          setConnectionStatus('error', 'Desconectado');
+          if (dom.roleTag) dom.roleTag.textContent = 'OFFLINE';
+        }
+        updateLivekitToggleButton();
+        updateBroadcastButtonUI();
+        renderEmptyStage();
+        renderCharacterSelect();
+        renderProfileUI();
+        renderParticipants();
+        renderPartyXpPanel();
         if (dom.authError) {
           dom.authError.textContent = '';
           dom.authError.classList.add('hidden');
@@ -4630,14 +4805,16 @@
             p_avatar: getValidAvatar(state.avatar)
           });
           if (error) {
+            console.error('[PROFILE RPC]', error);
             showToast(`Erro ao carregar perfil/XP: ${error.message}`, true);
             return;
           }
           if (!data) return;
           const row = Array.isArray(data) ? data[0] : data;
           if (!row) return;
-          if (Number.isFinite(Number(row.xp))) state.xp = Math.max(0, Number(row.xp));
-          if (Number.isFinite(Number(row.level))) state.level = Math.max(0, Number(row.level));
+          state.xp = Number.isFinite(Number(row.xp)) ? Math.max(0, Math.floor(Number(row.xp))) : 0;
+          state.level = Number.isFinite(Number(row.level)) ? Math.min(MAX_LEVEL, Math.max(0, Math.floor(Number(row.level)))) : 0;
+          saveLocalPassiveXp();
 
           const me = state.peers.get(state.myPeerId);
           if (me) {
@@ -4922,8 +5099,18 @@
         return getXpForNextLevel(level);
       }
 
+      const SUPABASE_PROJECT_KEY = 'jrvbtpgmollredtengec';
+
       function loadLocalPassiveXp() {
         try {
+          if (localStorage.getItem('abyss_xp_project') !== SUPABASE_PROJECT_KEY) {
+            localStorage.removeItem('abyss_xp');
+            localStorage.removeItem('abyss_level');
+            localStorage.setItem('abyss_xp_project', SUPABASE_PROJECT_KEY);
+            state.level = 0;
+            state.xp = 0;
+            return;
+          }
           const savedXp = Number(localStorage.getItem('abyss_xp'));
           const savedLvl = Number(localStorage.getItem('abyss_level'));
           if (Number.isFinite(savedLvl) && savedLvl >= 0) {
@@ -4944,6 +5131,7 @@
             : Math.min(getXpForNextLevel(safeLvl), Math.max(0, Math.floor(Number(state.xp) || 0)));
           state.level = safeLvl;
           state.xp = safeXp;
+          localStorage.setItem('abyss_xp_project', SUPABASE_PROJECT_KEY);
           localStorage.setItem('abyss_xp', String(safeXp));
           localStorage.setItem('abyss_level', String(safeLvl));
         } catch (_) {}
@@ -4967,7 +5155,8 @@
         const myUid = String(getMyDungeonUserId());
         const myClassId = getValidAvatar(state.avatar, DEFAULT_AVATAR);
         const { isWatching, watchingName } = getWatchingContext();
-        const isEarning = Boolean(state.isStreaming || isWatching);
+        const connected = isLivekitConnected();
+        const isEarning = Boolean(connected && (state.isStreaming || isWatching));
 
         if (isEarning) {
           if (!activeXpSessionStartedAt) activeXpSessionStartedAt = Date.now();
@@ -4975,10 +5164,35 @@
           activeXpSessionStartedAt = null;
         }
 
-        const activeMembers = roomMembers.filter((m) => {
+        const normalizedMembers = roomMembers.map((m) => {
+          const isSelf = String(m?.userId || '') === myUid;
+          if (!isSelf) return m;
+          return {
+            ...m,
+            name: getMyCustomNick(),
+            classId: myClassId,
+            avatar: myClassId,
+            isStreaming: Boolean(state.isStreaming),
+            isWatching: Boolean(isWatching),
+            isAfk: Boolean(state.isAfk)
+          };
+        });
+        if (connected && !state.isAfk && !normalizedMembers.some((m) => String(m?.userId || '') === myUid)) {
+          normalizedMembers.push({
+            userId: myUid,
+            name: getMyCustomNick(),
+            classId: myClassId,
+            avatar: myClassId,
+            isStreaming: Boolean(state.isStreaming),
+            isWatching: Boolean(isWatching),
+            isAfk: false
+          });
+        }
+
+        const activeMembers = normalizedMembers.filter((m) => {
           const isSelf = String(m?.userId || '') === myUid;
           if (isSelf) return isEarning;
-          return Boolean(m && (m.isStreaming || m.isWatching));
+          return Boolean(connected && !m?.isAfk && m && (m.isStreaming || m.isWatching));
         });
         const memberCount = activeMembers.length;
         const activeStreamers = activeMembers.filter((m) => {
@@ -5154,15 +5368,23 @@
         if (allBuffsEl) {
           const roomMembers = typeof getLobbyActiveHeroes === 'function' ? getLobbyActiveHeroes() : [];
           const myUid = String(getMyDungeonUserId());
-          const nonAfkMembers = roomMembers.filter((m) => {
-            const isSelf = String(m?.userId || '') === myUid;
-            return isSelf ? !state.isAfk : !m?.isAfk;
-          });
-          if (!nonAfkMembers.some((m) => String(m?.userId || '') === myUid) && !state.isAfk) {
+          const myClassCurrent = getValidAvatar(state.avatar, DEFAULT_AVATAR);
+          const nonAfkMembers = roomMembers
+            .filter((m) => {
+              const isSelf = String(m?.userId || '') === myUid;
+              if (isSelf) return isLivekitConnected() && !state.isAfk;
+              return !m?.isAfk;
+            })
+            .map((m) => {
+              const isSelf = String(m?.userId || '') === myUid;
+              if (!isSelf) return m;
+              return { ...m, name: getMyCustomNick(), classId: myClassCurrent, avatar: myClassCurrent };
+            });
+          if (isLivekitConnected() && !nonAfkMembers.some((m) => String(m?.userId || '') === myUid) && !state.isAfk) {
             nonAfkMembers.push({
               userId: myUid,
               name: getMyCustomNick(),
-              classId: getValidAvatar(state.avatar, DEFAULT_AVATAR),
+              classId: myClassCurrent,
               isStreaming: Boolean(state.isStreaming),
               isWatching: Boolean(info.isWatching),
               isAfk: false
@@ -5170,11 +5392,26 @@
           }
 
           const listItems = [];
+          if (info.isEarning && info.streamBonus > 0) {
+            listItems.push(
+              `<li><span class="party-buff-skill-head"><span class="party-buff-skill-left">✦ Transmitindo ao vivo</span><span class="party-buff-skill-val">+${Math.round(info.streamBonus * 100)}%</span></span></li>`
+            );
+          }
+          if (info.isEarning && info.watchBonus > 0) {
+            listItems.push(
+              `<li><span class="party-buff-skill-head"><span class="party-buff-skill-left">✦ Assistindo transmissão</span><span class="party-buff-skill-val">+${Math.round(info.watchBonus * 100)}%</span></span></li>`
+            );
+          }
+          if (info.isEarning && info.partyBonus > 0) {
+            listItems.push(
+              `<li><span class="party-buff-skill-head"><span class="party-buff-skill-left">✦ Party (${info.memberCount} ativos)</span><span class="party-buff-skill-val">+${Math.round(info.partyBonus * 100)}%</span></span></li>`
+            );
+          }
           const displayBuffs = Array.isArray(info.activeClassBuffs) && info.activeClassBuffs.length > 0
             ? info.activeClassBuffs
             : [];
 
-          let shownSkillsCount = 0;
+          let shownSkillsCount = listItems.length;
           if (displayBuffs.length > 0) {
             for (const cb of displayBuffs) {
               const leftText = `✦ ${cb.name} (${cb.ownerName || 'Aliado'})`;
@@ -5254,7 +5491,10 @@
         loadLocalPassiveXp();
         renderPartyXpPanel();
         passiveXpTimer = setInterval(() => {
-          if (!activeTrackedLobbyId && !state.roomCode) return;
+          if (!isLivekitConnected() || (!activeTrackedLobbyId && !state.roomCode)) {
+            renderPartyXpPanel();
+            return;
+          }
           const info = computePassiveXpBonus();
           if (info.gain <= 0) {
             const me = state.peers.get(state.myPeerId);
@@ -5359,11 +5599,14 @@
 
       function buildGlobalPresencePayload(overrideRoomId = undefined) {
         const myUid = String(getMyDungeonUserId() || '');
-        const myRoom = overrideRoomId !== undefined ? overrideRoomId : (activeTrackedLobbyId || state.roomCode || null);
+        const connected = isLivekitConnected();
+        const myRoom = overrideRoomId !== undefined
+          ? overrideRoomId
+          : (connected ? (activeTrackedLobbyId || state.roomCode || null) : null);
         let status = 'idle';
-        if (state.isAfk) status = 'afk';
-        else if (state.isStreaming) status = 'live';
-        else if (myRoom) status = 'in_room';
+        if (connected && state.isAfk) status = 'afk';
+        else if (connected && state.isStreaming) status = 'live';
+        else if (connected && myRoom) status = 'in_room';
         return {
           peerId: state.myPeerId || myUid,
           userId: myUid,
@@ -5372,7 +5615,7 @@
           classId: getValidAvatar(state.avatar, DEFAULT_AVATAR),
           level: Number.isFinite(Number(state.level)) ? Math.max(0, Math.floor(Number(state.level))) : 0,
           status,
-          roomId: myRoom,
+          roomId: connected ? myRoom : null,
           updatedAt: Date.now()
         };
       }
@@ -5644,10 +5887,12 @@
         let lvl = Number.isFinite(Number(state.level)) ? Math.max(0, Math.floor(Number(state.level))) : 0;
         let xp = Number.isFinite(Number(state.xp)) ? Math.max(0, Math.floor(Number(state.xp))) : 0;
         try {
-          const savedLvl = Number(localStorage.getItem('abyss_level'));
-          const savedXp = Number(localStorage.getItem('abyss_xp'));
-          if (Number.isFinite(savedLvl) && savedLvl >= 0) lvl = Math.floor(savedLvl);
-          if (Number.isFinite(savedXp) && savedXp >= 0) xp = Math.floor(savedXp);
+          if (localStorage.getItem('abyss_xp_project') === SUPABASE_PROJECT_KEY) {
+            const savedLvl = Number(localStorage.getItem('abyss_level'));
+            const savedXp = Number(localStorage.getItem('abyss_xp'));
+            if (Number.isFinite(savedLvl) && savedLvl >= 0) lvl = Math.floor(savedLvl);
+            if (Number.isFinite(savedXp) && savedXp >= 0) xp = Math.floor(savedXp);
+          }
         } catch (_) {}
         lvl = Math.min(MAX_LEVEL, Math.max(0, lvl));
         const isMax = lvl >= MAX_LEVEL;
@@ -5791,14 +6036,15 @@
                 freshBtn.classList.add('lock-feedback');
                 setTimeout(() => freshBtn.classList.remove('lock-feedback'), 260);
               }
+              const confirmBtn = document.getElementById('confirmHeroSelectBtn');
+              if (confirmBtn) confirmBtn.disabled = true;
               return;
             }
             playClassSelectSfx(av.id, true);
-            state.avatar = av.id;
-            localStorage.setItem(STORAGE_KEYS.avatar, av.id);
+            pendingHeroId = av.id;
+            const confirmBtn = document.getElementById('confirmHeroSelectBtn');
+            if (confirmBtn) confirmBtn.disabled = false;
             renderCharacterSelect();
-            renderProfileUI();
-            syncRpgProfile();
           });
           grid.appendChild(btn);
         }
@@ -5813,13 +6059,13 @@
         state.avatarProgress = loadAvatarProgress();
         renderCharacterSelect();
 
-        const hasV2Default = localStorage.getItem('abyss_profile_default_v2') === '1';
+        const hasV5Default = localStorage.getItem('abyss_profile_default_v5') === '1';
         const savedProfile = localStorage.getItem(STORAGE_KEYS.profile);
-        const resolvedProfile = (hasV2Default && savedProfile && PROFILES[savedProfile]) ? savedProfile : '720p60';
+        const resolvedProfile = (hasV5Default && savedProfile && PROFILES[savedProfile]) ? savedProfile : '1080p60_5m';
         state.profileKey = resolvedProfile;
         dom.profileSelect.value = resolvedProfile;
         localStorage.setItem(STORAGE_KEYS.profile, resolvedProfile);
-        if (!hasV2Default) localStorage.setItem('abyss_profile_default_v2', '1');
+        if (!hasV5Default) localStorage.setItem('abyss_profile_default_v5', '1');
 
         const savedVol = localStorage.getItem(STORAGE_KEYS.volume);
         if (savedVol !== null) {
@@ -5839,15 +6085,15 @@
         const params = new URLSearchParams(window.location.search);
         const code = sanitizeRoomCode(params.get('room'));
         if (code.length >= 3) {
-          dom.inviteBanner.classList.remove('hidden');
-          dom.inviteCodeBadge.textContent = code;
-          dom.quickJoinBtn.classList.remove('hidden');
-          dom.quickJoinCode.textContent = code;
-          dom.manualRoomActions.classList.add('hidden');
+          dom.inviteBanner?.classList.remove('hidden');
+          if (dom.inviteCodeBadge) dom.inviteCodeBadge.textContent = code;
+          dom.quickJoinBtn?.classList.remove('hidden');
+          if (dom.quickJoinCode) dom.quickJoinCode.textContent = code;
+          dom.manualRoomActions?.classList.add('hidden');
         } else {
-          dom.inviteBanner.classList.add('hidden');
-          dom.quickJoinBtn.classList.add('hidden');
-          dom.manualRoomActions.classList.remove('hidden');
+          dom.inviteBanner?.classList.add('hidden');
+          dom.quickJoinBtn?.classList.add('hidden');
+          dom.manualRoomActions?.classList.remove('hidden');
         }
       }
 
@@ -6044,10 +6290,29 @@
               simulcast: false,
               degradationPreference: 'maintain-framerate',
               videoEncoding: {
-                maxBitrate: profile?.maxBitrate || 5000000,
-                maxFramerate: profile?.fps || 60
+                maxBitrate: Math.max(2000000, profile?.maxBitrate || 5000000),
+                maxFramerate: 60
               }
             });
+            const sender = livekitPublishedVideoPub?.sender;
+            if (sender && typeof sender.getParameters === 'function' && typeof sender.setParameters === 'function') {
+              try {
+                const params = sender.getParameters();
+                if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+                const st = typeof videoTrack.getSettings === 'function' ? videoTrack.getSettings() : null;
+                const srcH = Number(st?.height) || 0;
+                const targetH = Number(profile?.height) || 720;
+                const scaleDown = srcH > targetH ? Math.max(1.0, Number((srcH / targetH).toFixed(2))) : 1.0;
+                params.degradationPreference = 'maintain-framerate';
+                params.encodings[0].maxFramerate = 60;
+                params.encodings[0].scaleResolutionDownBy = scaleDown;
+                params.encodings[0].maxBitrate = Math.max(2000000, profile?.maxBitrate || 5000000);
+                params.encodings[0].minBitrate = 2000000;
+                params.encodings[0].priority = 'high';
+                params.encodings[0].networkPriority = 'high';
+                await sender.setParameters(params);
+              } catch (_) {}
+            }
           } catch (err) {
             console.error('[LIVEKIT] Erro ao publicar vídeo:', err);
           }
@@ -6075,19 +6340,23 @@
           if (livekitPublishedVideoPub?.track) {
             await lp.unpublishTrack(livekitPublishedVideoPub.track, false);
           }
-        } catch (_) {}
+        } catch (err) {
+          console.error('[LIVEKIT] Erro ao despublicar vídeo:', err);
+        }
         try {
           if (livekitPublishedAudioPub?.track) {
             await lp.unpublishTrack(livekitPublishedAudioPub.track, false);
           }
-        } catch (_) {}
+        } catch (err) {
+          console.error('[LIVEKIT] Erro ao despublicar áudio:', err);
+        }
         livekitPublishedVideoPub = null;
         livekitPublishedAudioPub = null;
       }
 
       async function connectLiveKitRoom(roomName) {
         if (livekitRoom) {
-          try { await livekitRoom.disconnect(); } catch (_) {}
+          try { await livekitRoom.disconnect(); } catch (err) { console.error('[LIVEKIT] Erro ao limpar sessão anterior:', err); }
           livekitRoom = null;
         }
         try {
@@ -6259,15 +6528,36 @@
           });
 
           room.on(RoomEvent.Disconnected, () => {
-            if (!state.isLeaving) {
-              setConnectionStatus('reconnecting', 'Reconectando...');
+            stopPassiveXpLoop();
+            if (state.isStreaming || state.localStream) {
+              try { stopBroadcast(); } catch (err) { console.error('[LIVEKIT] Erro ao encerrar stream na desconexão:', err); }
             }
+            focusStream(null);
+            untrackLobbyPresence();
+            syncGlobalPresence(null);
+            if (!state.isLeaving) {
+              setConnectionStatus('error', 'Desconectado');
+              if (dom.roleTag) dom.roleTag.textContent = 'OFFLINE';
+            }
+            updateLivekitToggleButton();
+            updateBroadcastButtonUI();
+            renderEmptyStage();
+            renderParticipants();
+            renderPartyXpPanel();
+            renderGlobalOnlineList();
           });
 
           await room.connect(livekitServerUrl, token);
           state.isJoining = false;
           setConnectionStatus('online', 'Conectado');
           if (dom.roleTag) dom.roleTag.textContent = 'LIVEKIT';
+          updateLivekitToggleButton();
+          updateBroadcastButtonUI();
+          renderEmptyStage();
+          sendCurrentPresence();
+          renderParticipants();
+          renderPartyXpPanel();
+          renderGlobalOnlineList();
 
           for (const participant of room.remoteParticipants.values()) {
             if (participant.identity === state.myPeerId) continue;
@@ -6293,7 +6583,7 @@
         }
       }
 
-      function enterRoom(targetRoomId) {
+      async function enterRoom(targetRoomId) {
         if (!state.session) {
           showAuthScreen('Faça login com o Discord para entrar em um lobby.');
           return;
@@ -6353,7 +6643,7 @@
           trackLobbyPresence(code);
         } catch (_) {}
         syncRpgProfile();
-        connectLiveKitRoom(code);
+        await connectLiveKitRoom(code);
       }
 
       function schedulePeerReconnect() {
@@ -7026,9 +7316,9 @@
               'notepad', 'bloco de notas', 'task manager', 'gerenciador de tarefas',
               'control panel', 'painel de controle', 'command prompt', 'powershell',
               'windows terminal', 'program manager', 'microsoft text input application',
-              'windows input experience', 'search', 'pesquisa', 'snipping tool',
-              'ferramenta de captura', 'photos', 'fotos', 'paint', 'microsoft store',
-              'xbox game bar', 'action center'
+              'windows input experience', 'textinputhost', 'shell experience',
+              'search', 'pesquisa', 'snipping tool', 'ferramenta de captura',
+              'photos', 'fotos', 'paint', 'microsoft store', 'xbox game bar', 'action center'
             ];
             const GENERIC_FOLDER_NAMES = new Set([
               'downloads', 'documentos', 'documents', 'área de trabalho', 'area de trabalho',
@@ -7103,13 +7393,20 @@
                     ? `${src.processName}${src.pid ? ` · PID ${src.pid}` : ''}`
                     : (src.pid ? `PID ${src.pid}` : 'Janela'));
 
+                const hasThumb = Boolean(src.thumbnail);
+                const thumbHtml = hasThumb
+                  ? `<img class="picker-thumb" src="${src.thumbnail}" alt="${escapeHtml(src.name)}" />`
+                  : `<div class="picker-thumb" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text-secondary);font-size:11px;padding:8px;text-align:center;">
+                      ${src.appIcon ? `<img src="${src.appIcon}" alt="" style="width:28px;height:28px;object-fit:contain;opacity:0.9;" />` : ''}
+                      <span>Restaure a janela para capturar</span>
+                    </div>`;
                 card.innerHTML = `
-                  <img class="picker-thumb" src="${src.thumbnail}" alt="${escapeHtml(src.name)}" />
+                  ${thumbHtml}
                   <div class="picker-card-meta">
                     ${src.appIcon ? `<img class="picker-app-icon" src="${src.appIcon}" alt="" />` : ''}
                     <div class="picker-card-text">
                       <div class="picker-card-title">${escapeHtml(src.name)}</div>
-                      <div class="picker-card-proc">${escapeHtml(procLabel)}</div>
+                      <div class="picker-card-proc">${escapeHtml(procLabel)}${src.isMinimized ? ' · Minimizada' : ''}</div>
                     </div>
                   </div>
                 `;
@@ -7138,6 +7435,10 @@
 
       // Media Capture & Broadcast
       async function startBroadcast() {
+        if (!isLivekitConnected()) {
+          showToast('Conecte-se à sala para transmitir.', true);
+          return;
+        }
         if (state.isStreaming) return;
 
         const profile = PROFILES[state.profileKey];
@@ -7155,22 +7456,34 @@
           pickedSourceIcon = getSafeIcon(selected.appIcon);
           let videoStream = null;
           try {
-            // Captura somente vídeo da janela selecionada (zero microfone, zero áudio global)
+            // Captura janela/tela na proporção nativa (sem minWidth/minHeight para evitar letterbox verde I420 no Chromium)
             videoStream = await navigator.mediaDevices.getUserMedia({
               audio: false,
               video: {
                 mandatory: {
                   chromeMediaSource: 'desktop',
                   chromeMediaSourceId: selected.id,
-                  maxWidth: profile.width,
-                  maxHeight: profile.height,
-                  maxFrameRate: profile.fps
+                  minFrameRate: 60,
+                  maxFrameRate: 60
                 }
               }
             });
           } catch (_) {
-            showToast('Não foi possível capturar o vídeo da janela selecionada.', true);
-            return;
+            try {
+              videoStream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: {
+                  mandatory: {
+                    chromeMediaSource: 'desktop',
+                    chromeMediaSourceId: selected.id,
+                    maxFrameRate: 60
+                  }
+                }
+              });
+            } catch (__) {
+              showToast('Não foi possível capturar o vídeo da janela selecionada.', true);
+              return;
+            }
           }
 
           const tracks = [...videoStream.getVideoTracks()];
@@ -7197,9 +7510,9 @@
           try {
             stream = await navigator.mediaDevices.getDisplayMedia({
               video: {
-                width: { ideal: profile.width, max: profile.width },
-                height: { ideal: profile.height, max: profile.height },
-                frameRate: { ideal: profile.fps, max: profile.fps },
+                width: { ideal: profile.width, min: 854, max: profile.width },
+                height: { ideal: profile.height, min: 480, max: profile.height },
+                frameRate: { ideal: 60, min: 60, max: 60 },
                 cursor: 'always'
               },
               audio: {
@@ -7541,6 +7854,10 @@
       }
 
       async function switchWindowBroadcast() {
+        if (!isLivekitConnected()) {
+          showToast('Conecte-se à sala para transmitir.', true);
+          return;
+        }
         if (!state.isStreaming || !state.localStream) return;
 
         const profile = PROFILES[state.profileKey];
@@ -7575,9 +7892,7 @@
                 mandatory: {
                   chromeMediaSource: 'desktop',
                   chromeMediaSourceId: selected.id,
-                  maxWidth: profile.width,
-                  maxHeight: profile.height,
-                  maxFrameRate: profile.fps
+                  maxFrameRate: 60
                 }
               }
             });
@@ -7696,6 +8011,17 @@
           await publishLocalStreamToLiveKit(newVideoTrack, newAudioTrack, profile);
         }
 
+        const cleanupPreviousTracks = () => {
+          oldTracks.forEach((track) => {
+            if (track !== newVideoTrack && track !== newAudioTrack) {
+              try { track.stop(); } catch (err) { console.error('[SWITCH] Erro ao parar track antigo:', err); }
+            }
+          });
+          if (oldCleanup && oldCleanup !== newElectronAudioCleanup) {
+            try { oldCleanup(); } catch (err) { console.error('[SWITCH] Erro ao limpar áudio antigo:', err); }
+          }
+        };
+
         state.localStream = nextStream;
         state.streamSourceId = newSourceId;
         state.localHasAudio = newHasAudio;
@@ -7713,15 +8039,7 @@
           await dom.mainVideo.play().catch(() => {});
         }
 
-        // Encerra trilhas antigas somente no final
-        oldTracks.forEach((track) => {
-          if (track !== newVideoTrack && track !== newAudioTrack) {
-            try { track.stop(); } catch (_) {}
-          }
-        });
-        if (oldCleanup && oldCleanup !== newElectronAudioCleanup && !newElectronAudioCleanup) {
-          try { oldCleanup(); } catch (_) {}
-        }
+        cleanupPreviousTracks();
 
         const me = state.peers.get(state.myPeerId);
         state.streamTitle = nextSourceTitle || cleanStreamTitle(newVideoTrack.label) || state.streamTitle;
@@ -7851,8 +8169,15 @@
         }
 
         if (livePeers.length === 0) {
+          const connected = isLivekitConnected();
           dom.emptyStageTitle.textContent = 'Aguardando transmissão';
-          dom.emptyStageDesc.textContent = 'Inicie a captura da janela do seu jogo ou aguarde um amigo transmitir nesta sala.';
+          dom.emptyStageDesc.textContent = connected
+            ? 'Inicie a captura da janela do seu jogo ou aguarde um amigo transmitir nesta sala.'
+            : 'Conecte-se à sala para transmitir ou assistir amigos.';
+          if (dom.emptyStartBtn) {
+            dom.emptyStartBtn.disabled = !connected;
+            dom.emptyStartBtn.textContent = connected ? 'Transmitir janela' : 'Conecte-se para transmitir';
+          }
           dom.emptyLiveList.classList.add('hidden');
           dom.emptyLiveList.innerHTML = '';
           return;
@@ -7945,11 +8270,23 @@
 
       // UI Rendering
       function updateBroadcastButtonUI() {
+        const connected = isLivekitConnected();
         const isWatching = Boolean(
+          connected &&
           state.focusedPeerId &&
           state.focusedPeerId !== state.myPeerId &&
           state.remoteStreams.has(state.focusedPeerId)
         );
+        if (!connected) {
+          dom.toggleStreamBtn?.classList.remove('hidden');
+          dom.toggleStreamBtn.className = 'btn-secondary broadcast-btn';
+          dom.toggleStreamBtn.disabled = true;
+          dom.toggleStreamLabel.textContent = 'Conecte-se para transmitir';
+          dom.switchWindowBtn?.classList.add('hidden');
+          dom.leaveStreamBtn?.classList.add('hidden');
+          return;
+        }
+        dom.toggleStreamBtn.disabled = false;
         if (state.isStreaming) {
           dom.toggleStreamBtn?.classList.remove('hidden');
           dom.toggleStreamBtn.className = 'btn-danger btn-stream-danger broadcast-btn';
@@ -7983,7 +8320,9 @@
             dedupedByUid.set(uid, { peer: p, joinedAt });
           }
         }
-        const list = Array.from(dedupedByUid.values()).map((entry) => entry.peer);
+        const list = Array.from(dedupedByUid.values())
+          .map((entry) => entry.peer)
+          .filter((p) => isLivekitConnected() || p.peerId !== state.myPeerId);
         list.sort((a, b) => {
           const aMe = a.peerId === state.myPeerId;
           const bMe = b.peerId === state.myPeerId;
@@ -8088,15 +8427,23 @@
                 <span class="mono" style="color: var(--text-primary); font-weight: 700; font-size: 12px; white-space: nowrap;">${isMaxLvl ? `LVL ${MAX_LEVEL} · MAX` : `Lvl ${levelVal}`}</span>
                 <span class="mono" style="color: var(--text-moss); font-weight: 600; font-size: 12px; white-space: nowrap;">${isMaxLvl ? 'MAX' : `XP ${xpVal} / ${xpReq}`}</span>
               </span>
-              <span class="participant-row-bottom">
+              <span class="participant-row-bottom" style="flex-wrap: wrap; gap: 6px;">
                 <span style="display: inline-flex; align-items: center; min-width: 0; flex-shrink: 0;">${statusBadgeHtml}</span>
-                <span style="display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                <span style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
                   ${isLive && !isMe ? '<span class="watch-pill watch-pill-compact">Assistir</span>' : ''}
                   ${!isMe && isDungeonHost() ? '<button type="button" class="kick-btn" title="Remover participante da sala">✕</button>' : ''}
                 </span>
               </span>
             </span>
           `;
+
+          if (isMe) {
+            item.title = 'Clique para trocar de herói';
+            item.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              openHeroSelectModal();
+            });
+          }
 
           const kickBtn = item.querySelector('.kick-btn');
           if (kickBtn) {
@@ -8414,19 +8761,19 @@
       }
 
       // Event Bindings
-      dom.lobby1Btn.addEventListener('click', () => {
-        enterRoom('abyss-live-lobby1-9x7k');
+      dom.lobby1Btn?.addEventListener('click', () => {
+        enterRoom(DEFAULT_LOBBY_ID);
       });
 
-      dom.lobby2Btn.addEventListener('click', () => {
-        enterRoom('abyss-live-lobby2-4m2p');
+      dom.lobby2Btn?.addEventListener('click', () => {
+        enterRoom(DEFAULT_LOBBY_ID);
       });
 
-      dom.quickJoinBtn.addEventListener('click', () => {
-        enterRoom(dom.quickJoinCode.textContent);
+      dom.quickJoinBtn?.addEventListener('click', () => {
+        enterRoom(DEFAULT_LOBBY_ID);
       });
 
-      dom.clearInviteBtn.addEventListener('click', () => {
+      dom.clearInviteBtn?.addEventListener('click', () => {
         updateUrlRoom('');
         checkUrlRoomParam();
       });

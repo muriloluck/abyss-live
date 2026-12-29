@@ -305,17 +305,30 @@ function createWindow() {
 ipcMain.handle('capture:get-sources', async () => {
   const sources = await desktopCapturer.getSources({
     types: ['window', 'screen'],
-    thumbnailSize: { width: 320, height: 180 },
+    thumbnailSize: { width: 480, height: 270 },
     fetchWindowIcons: true
   });
 
   const selfTitle = mainWindow && !mainWindow.isDestroyed() ? mainWindow.getTitle() : '';
-  const filtered = sources.filter((s) => s.name && (s.id.startsWith('screen:') || s.name !== selfTitle));
+  const BLOCKED_TITLES = [
+    'program manager',
+    'windows input experience',
+    'microsoft text input application',
+    'settings',
+    'configurações',
+    'configuracoes',
+    'file explorer',
+    'explorador de arquivos',
+    'windows explorer',
+    'search',
+    'pesquisa',
+    'shell experience'
+  ];
 
   const hwnds = [];
   const hwndBySourceId = new Map();
 
-  for (const s of filtered) {
+  for (const s of sources) {
     const match = /^window:(\d+):/.exec(s.id);
     if (match) {
       hwnds.push(match[1]);
@@ -325,14 +338,32 @@ ipcMain.handle('capture:get-sources', async () => {
 
   const pidMap = await resolveWindowsPids(hwnds);
 
+  const filtered = sources.filter((s) => {
+    const isScreen = s.id.startsWith('screen:');
+    const rawName = String(s.name || '').trim();
+    if (!rawName) return false;
+    if (isScreen) return true;
+    if (selfTitle && rawName === selfTitle) return false;
+    const lower = rawName.toLowerCase();
+    const procInfo = hwndBySourceId.get(s.id) ? pidMap[hwndBySourceId.get(s.id)] : null;
+    const procLower = String(procInfo?.processName || '').trim().toLowerCase();
+    if (procLower === 'textinputhost' || procLower === 'shellexperiencehost' || procLower === 'searchhost' || procLower === 'explorer') {
+      return false;
+    }
+    if (BLOCKED_TITLES.some((pat) => lower === pat || lower.includes(pat))) return false;
+    return true;
+  });
+
   return filtered.map((s) => {
     const hwnd = hwndBySourceId.get(s.id);
     const procInfo = hwnd ? pidMap[hwnd] : null;
+    const hasThumb = Boolean(s.thumbnail && !s.thumbnail.isEmpty());
     return {
       id: s.id,
       type: s.id.startsWith('screen:') ? 'screen' : 'window',
       name: s.name,
-      thumbnail: s.thumbnail ? s.thumbnail.toDataURL() : '',
+      thumbnail: hasThumb ? s.thumbnail.toDataURL() : '',
+      isMinimized: !s.id.startsWith('screen:') && !hasThumb,
       appIcon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.resize({ width: 24, height: 24 }).toDataURL() : null,
       pid: procInfo && procInfo.pid ? procInfo.pid : null,
       processName: procInfo && procInfo.processName ? procInfo.processName : ''
@@ -627,7 +658,7 @@ app.on('before-quit', (event) => {
   if (hasFinishedCleanup || !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
     stopActiveAudioCapture();
     if (tray) {
-      try { tray.destroy(); } catch {}
+      try { tray.destroy(); } catch (err) { console.error('[TRAY] Erro ao destruir:', err); }
       tray = null;
     }
     return;
@@ -645,7 +676,7 @@ app.on('before-quit', (event) => {
       hasFinishedCleanup = true;
       stopActiveAudioCapture();
       if (tray) {
-        try { tray.destroy(); } catch {}
+        try { tray.destroy(); } catch (err) { console.error('[TRAY] Erro ao destruir:', err); }
         tray = null;
       }
       if (!isQuittingForUpdate) {

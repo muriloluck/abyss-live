@@ -179,8 +179,9 @@ export default function App() {
           flexWrap: 'wrap',
           gap: '12px',
           width: '100%',
+          height: '56px',
           boxSizing: 'border-box',
-          padding: '10px 18px',
+          padding: '0 18px',
           backgroundColor: 'rgba(24, 24, 27, 0.95)',
           borderBottom: '1px solid #2a2a30',
           backdropFilter: 'blur(8px)'
